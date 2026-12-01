@@ -93,6 +93,7 @@ try {
   await page.addInitScript((saved) => localStorage.setItem('fintech-kanban-session', JSON.stringify(saved)), session);
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
+  await page.locator('#projects [data-project="Extras project"]').click();
 
   // 1. Columns can be reordered and the order is saved per project.
   const columnOrder = () => page.locator('#board .column').evaluateAll((cols) => cols.map((c) => c.dataset.status));

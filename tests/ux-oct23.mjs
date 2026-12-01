@@ -125,7 +125,7 @@ try {
   assert(await page.locator('#addInboxTask').isVisible(), 'My tasks should have a «Задача без проекта» button');
 
   // 2b. The comment preview also works from the «Мои задачи» list (project task and a task without a project).
-  await page.evaluate(() => { standaloneTasks[0].comment = '25.10.2026 10:00 — Комментарий без проекта'; window.myTasksFilter = 'all'; renderMyTasks(); });
+  await page.evaluate(() => { standaloneTasks[0].comment = '25.10.2026 10:00 — Комментарий без проекта'; window.myTasksFilter = 'focus'; renderMyTasks(); });
   const myBadges = page.locator('#myTasksView .mytask-comments');
   assert(await myBadges.count() === 2, 'Both tasks with comments should show a badge in My tasks');
   const projectBadge = page.locator('#myTasksView .mytask-row', { hasText: 'С комментариями' }).locator('.mytask-comments');
