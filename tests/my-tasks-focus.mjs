@@ -33,6 +33,7 @@ let remoteState = {
       task(5, 'Обычная', { end: ddmmyy(20) }),
       task(6, 'Готовая', { status: 'Готово' }),
     ] },
+    { name: 'CRM', tasks: [task(7, 'Открытая CRM', { owner: 'Другой ответственный' }), task(8, 'Готовая CRM', { owner: 'Другой ответственный', status: 'Готово' })] },
   ],
   projectMeta: {},
   standaloneTasks: [task(50, 'Быстрая без проекта'), task(51, 'Вторая без проекта')],
@@ -63,6 +64,19 @@ try {
   await page.addInitScript((saved) => localStorage.setItem('fintech-kanban-session', JSON.stringify(saved)), session);
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
+  assert(await page.locator('#myTasksView').isVisible(), 'My tasks opens on startup');
+  const projectFilter = page.locator('#myTasksProject');
+  const visibleTasks = () => page.locator('#myTasksView .mytask-title').allTextContents();
+  await page.locator('[data-my-filter="all"]').click();
+  let visible = await visibleTasks();
+  assert(visible.includes('Открытая CRM') && visible.includes('Обычная') && !visible.some(title => title.startsWith('Готовая')), 'All includes open tasks from both projects, regardless of assignee');
+  await projectFilter.selectOption('CRM');
+  assert((await visibleTasks()).join() === 'Открытая CRM', 'CRM limits open tasks to the selected project');
+  await page.locator('[data-my-filter="done"]').click();
+  assert((await visibleTasks()).join() === 'Готовая CRM' && await projectFilter.inputValue() === 'CRM', 'Completed keeps the selected project');
+  await projectFilter.selectOption('');
+  visible = await visibleTasks();
+  assert(visible.includes('Готовая') && visible.includes('Готовая CRM') && !visible.includes('Открытая CRM'), 'All projects combines with Completed');
   await page.evaluate(() => { activeProject = 'Alpha'; switchView('tasks'); renderAll(); });
 
   assert(await page.evaluate(() => isPinned('Alpha', 4)), 'Pins stored in the cloud state are restored on load');
