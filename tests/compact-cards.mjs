@@ -63,6 +63,7 @@ try {
   assert(compact < normal * 0.75, `Compact cards are noticeably lower: ${normal} → ${compact}`);
   await page.reload();
   await page.locator('.app').waitFor({ state: 'visible' });
+  await page.locator('#projects [data-project="Main"]').click();
   assert(await page.evaluate(() => document.documentElement.dataset.density) === 'compact', 'The choice is remembered');
   await page.locator('#viewModeToggle').click();
   await page.locator('#viewModeToggle').click();

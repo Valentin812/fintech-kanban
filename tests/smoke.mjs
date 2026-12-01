@@ -149,6 +149,7 @@ try {
   await restorePage.goto(`${origin}/`);
   await restorePage.locator('.app').waitFor({ state: 'visible' });
 
+  await restorePage.locator('#projects [data-project="Smoke project"]').click();
   const taskCard = restorePage.locator('article.task[data-id="4242"]');
   if (!(await taskCard.getByText('Persisted smoke task', { exact: true }).isVisible())) {
     throw new Error('The task from mocked cloud state was not restored onto the board');
