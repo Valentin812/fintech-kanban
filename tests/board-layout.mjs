@@ -75,6 +75,7 @@ try {
   assert(await page.locator('#saveTask').isHidden(), 'No «Готово» button in the card on desktop');
   await page.reload();
   await page.locator('.app').waitFor({ state: 'visible' });
+  await page.locator('#projects [data-project="Main"]').click();
   assert(await page.evaluate(() => document.documentElement.dataset.layout) === 'rows', 'The choice is remembered');
   await page.locator('#viewModeToggle').click();
   assert(await page.evaluate(() => document.documentElement.dataset.layout) === 'columns', 'Switches back');
