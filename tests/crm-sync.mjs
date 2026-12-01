@@ -187,6 +187,7 @@ try {
   if (await page.locator('#myTasksView .crm-badge', { hasText: 'Этажи' }).count()) throw new Error('Old name must not be shown');
   await page.evaluate(() => { standaloneTasks.push({ id: 9001, title: 'Личная', status: 'Очередь' }); renderMyTasks(); });
   if (await page.locator('#myTasksView .mytask-row:visible').count() !== 3) throw new Error('All three rows expected');
+  if (!(await page.locator('.mytask-filter-buttons [data-crm-only]').count())) throw new Error('CRM must be in the quick filters row');
   await page.locator('[data-crm-only]').click();
   if (await page.locator('#myTasksView .mytask-row:visible').count() !== 2) throw new Error('Filter must hide non-CRM rows');
   await page.locator('[data-crm-only]').click();
