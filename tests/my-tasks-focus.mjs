@@ -66,6 +66,16 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   assert(await page.locator('#myTasksView').isVisible(), 'My tasks opens on startup');
   const projectFilter = page.locator('#myTasksProject');
+  const filterRows = await page.locator('.mytask-filters').evaluate((filters) => {
+    const project = filters.querySelector('#myTasksProject').getBoundingClientRect();
+    const visibility = filters.querySelector('#myTasksVisibility').getBoundingClientRect();
+    const buttons = [...filters.querySelectorAll('[data-my-filter]')];
+    return {
+      selectsOnSameRow: project.top === visibility.top,
+      buttonsBelow: buttons.every((button) => button.getBoundingClientRect().top >= Math.max(project.bottom, visibility.bottom)),
+    };
+  });
+  assert(filterRows.selectsOnSameRow && filterRows.buttonsBelow, 'Project and visibility share the first row above quick filters');
   const visibleTasks = () => page.locator('#myTasksView .mytask-title').allTextContents();
   await page.locator('[data-my-filter="all"]').click();
   let visible = await visibleTasks();
