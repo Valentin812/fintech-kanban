@@ -93,6 +93,7 @@ try {
   assert((await visibleTasks()).join() === 'Открытая CRM', 'Only hidden excludes regular tasks');
   await page.reload();
   await page.locator('.app').waitFor({ state: 'visible' });
+  await page.locator('[data-my-filter="all"]').click();
   await visibility.selectOption('hidden');
   assert((await visibleTasks()).join() === 'Открытая CRM', 'Hidden task survives reload');
   await page.getByRole('button', { name: 'Вернуть: Открытая CRM', exact: true }).click();
@@ -136,6 +137,19 @@ try {
   assert(hot.includes('Просроченная') && hot.includes('Помечу важной') && hot.includes('На завтра'), `Hot section: ${hot}`);
   assert(!hot.includes('Закреплю потом') && (await rows('rest')).join('|').includes('Обычная'), 'Tasks are listed once, plain ones go to the rest');
   assert(!(await page.locator('#myTasksView').textContent()).includes('Готовая'), 'Finished tasks stay out of the main view');
+  await page.getByRole('button', { name: 'Скрыть: Быстрая без проекта', exact: true }).click();
+  assert(!(await visibleTasks()).includes('Быстрая без проекта'), 'A standalone task can be hidden from the default Focus list');
+  await page.locator('[data-my-filter="noproject"]').click();
+  assert(!(await visibleTasks()).includes('Быстрая без проекта'), 'Hidden standalone tasks stay out of the regular standalone list');
+  await visibility.selectOption('hidden');
+  assert(await page.locator('[data-my-filter="noproject"]').getAttribute('aria-pressed') === 'true', 'Visibility keeps the current quick filter');
+  assert((await visibleTasks()).join() === 'Быстрая без проекта', 'The standalone filter can show only hidden tasks');
+  await page.locator('[data-my-filter="all"]').click();
+  assert((await visibleTasks()).join() === 'Быстрая без проекта', 'Hidden standalone tasks can also be found in All');
+  await page.getByRole('button', { name: 'Вернуть: Быстрая без проекта', exact: true }).click();
+  await visibility.selectOption('visible');
+  await page.locator('[data-my-filter="focus"]').click();
+  assert((await visibleTasks()).includes('Быстрая без проекта'), 'Restored standalone task returns to Focus');
   const accent = await page.locator('[data-my-filter="noproject"]').evaluate((e) => getComputedStyle(e).fontWeight);
   assert(Number(accent) >= 600, 'The no-project chip is emphasised');
 

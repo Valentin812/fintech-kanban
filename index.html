@@ -1996,11 +1996,6 @@ function renderMyTasks(){
  const tomorrow=localDateKey(new Date(Date.now()+864e5));const tkey=t=>pinKey(t.project||'',t.id);
  const groups=[['overdue','Просрочено',t=>isLate(t)],['soon','Ближайшие 7 дней',t=>!isDone(t)&&!isLate(t)&&t.end&&dateKey(t.end)<=soon],['later','Позже',t=>!isDone(t)&&!isLate(t)&&t.end&&dateKey(t.end)>soon&&dateKey(t.end)!=='9999-99-99'],['nodate','Без срока',t=>!isDone(t)&&(!t.end||dateKey(t.end)==='9999-99-99')],['done','Завершённые',t=>isDone(t)]];
  const isHot=t=>!isDone(t)&&(isLate(t)||!!t.important||(t.end&&dateKey(t.end)!=='9999-99-99'&&dateKey(t.end)<=tomorrow));
- const pinned=projectTasks.filter(t=>t.project&&isPinned(t.project,t.id));
- const focusSections=(()=>{const used=new Set();const take=list=>list.filter(t=>{const k=tkey(t);if(used.has(k))return false;used.add(k);return true});const byDate=(x,y)=>dateKey(x.end).localeCompare(dateKey(y.end))||String(x.title).localeCompare(String(y.title),'ru');
-  const fresh=take([...noProj,...assigned].filter(t=>t.crm&&(t.crm.seen===false||t.crm.upd)&&!isDone(t)).sort((x,y)=>(y.crm.at||0)-(x.crm.at||0)));
-  const a=take(noProj.filter(t=>!isDone(t)).sort(byDate)),b=take(pinned.filter(t=>!isDone(t)).sort(byDate)),c=take(assigned.filter(isHot).sort(byDate)),d=take(assigned.filter(t=>!isDone(t)).sort(byDate));
-  return [['crmnew','Новое из CRM',fresh],['noproject','Без проекта',a],['pinned','Закреплённые',b],['hot','Горят и просрочены',c],['rest','Остальные активные',d]]})();
  const hiddenStorageKey='fintech-kanban-hidden-tasks:'+String(cloudSession?.user?.id||'local');
  let hiddenKeys=new Set();
  try{
@@ -2008,27 +2003,32 @@ function renderMyTasks(){
   if(Array.isArray(saved))hiddenKeys=new Set(saved);
  }catch(e){}
  const isHidden=t=>hiddenKeys.has(tkey(t));
- const openProjectTasks=projectTasks.filter(t=>!isDone(t));
- const completedTasks=[...projectTasks,...assigned.filter(t=>!t.project)].filter(isDone);
  const filter=['focus','noproject','pinned','hot','active','overdue','done','all'].includes(window.myTasksFilter)?window.myTasksFilter:'focus';
- const canHide=filter==='all'||filter==='done';
- const visibility=canHide?(window.myTasksVisibility||'visible'):'visible';
+ const visibility=window.myTasksVisibility||'visible';
  const byVisibility=t=>visibility==='withHidden'||isHidden(t)===(visibility==='hidden');
- const counts={focus:focusSections.reduce((n,x)=>n+x[2].length,0),active:assigned.filter(t=>!isDone(t)).length,overdue:assigned.filter(isLate).length,done:completedTasks.filter(byVisibility).length,all:openProjectTasks.filter(byVisibility).length,pinned:pinned.length,hot:assigned.filter(isHot).length};
- counts.noproject=noProj.filter(t=>!isDone(t)).length;
+ const listedAssigned=assigned.filter(byVisibility);
+ const listedNoProj=noProj.filter(byVisibility);
+ const pinned=projectTasks.filter(t=>isPinned(t.project,t.id)&&byVisibility(t));
+ const openProjectTasks=[...projectTasks,...noProj.filter(isHidden)].filter(t=>!isDone(t)&&byVisibility(t));
+ const completedTasks=[...projectTasks,...noProj.filter(t=>isHidden(t)||assigned.includes(t))].filter(t=>isDone(t)&&byVisibility(t));
+ const focusSections=(()=>{const used=new Set();const take=list=>list.filter(t=>{const k=tkey(t);if(used.has(k)||!byVisibility(t))return false;used.add(k);return true});const byDate=(x,y)=>dateKey(x.end).localeCompare(dateKey(y.end))||String(x.title).localeCompare(String(y.title),'ru');
+  const fresh=take([...noProj,...assigned].filter(t=>t.crm&&(t.crm.seen===false||t.crm.upd)&&!isDone(t)).sort((x,y)=>(y.crm.at||0)-(x.crm.at||0)));
+  const a=take(noProj.filter(t=>!isDone(t)).sort(byDate)),b=take(pinned.filter(t=>!isDone(t)).sort(byDate)),c=take(assigned.filter(isHot).sort(byDate)),d=take(assigned.filter(t=>!isDone(t)).sort(byDate));
+  return [['crmnew','Новое из CRM',fresh],['noproject','Без проекта',a],['pinned','Закреплённые',b],['hot','Горят и просрочены',c],['rest','Остальные активные',d]]})();
+ const counts={focus:focusSections.reduce((n,x)=>n+x[2].length,0),active:listedAssigned.filter(t=>!isDone(t)).length,overdue:listedAssigned.filter(isLate).length,done:completedTasks.length,all:openProjectTasks.length,pinned:pinned.length,hot:listedAssigned.filter(isHot).length};
+ counts.noproject=listedNoProj.filter(t=>!isDone(t)).length;
  const visible=({
-  noproject:()=>noProj.filter(t=>!isDone(t)),
+  noproject:()=>listedNoProj.filter(t=>!isDone(t)),
   pinned:()=>pinned.filter(t=>!isDone(t)),
-  hot:()=>assigned.filter(isHot),
-  active:()=>assigned.filter(t=>!isDone(t)),
-  overdue:()=>assigned.filter(isLate),
-  done:()=>completedTasks.filter(byVisibility),
-  all:()=>openProjectTasks.filter(byVisibility)
+  hot:()=>listedAssigned.filter(isHot),
+  active:()=>listedAssigned.filter(t=>!isDone(t)),
+  overdue:()=>listedAssigned.filter(isLate),
+  done:()=>completedTasks,
+  all:()=>openProjectTasks
  })[filter]?.()||[];
  $('myTasksCount').textContent=counts.active||'';
  const statusClass=st=>({'Очередь':'queue','В работе':'progress','На анализе':'review','Готово':'done'})[st]||'custom';
  const visibilityAction=t=>{
-  if(!canHide)return '';
   const label=isHidden(t)?'Вернуть':'Скрыть';
   return `<span class="mytask-hide-action" role="button" tabindex="0" data-my-hide aria-label="${label}: ${esc(t.title)}">${label}</span>`;
  };
@@ -2041,7 +2041,6 @@ function renderMyTasks(){
  el.innerHTML=`<div class="viewhead"><div><h3>Мои задачи</h3><div class="mini">${({focus:'Сначала задачи без проекта, потом закреплённые, потом горящие и остальные',noproject:'Личные поручения и быстрые задачи, которые пока не относятся к проекту',pinned:'Задачи из проектов, которые вы закрепили',hot:'Просроченные, со сроком на сегодня-завтра и помеченные 🔥',all:'Открытые задачи из выбранных проектов',done:'Завершённые задачи из выбранных проектов'})[filter]||'Все задачи из ваших проектов, где вы ответственный'}</div></div><button class="btn primary" id="addInboxTask">＋ Задача без проекта</button></div><div class="mytask-filters" role="group" aria-label="Фильтр задач"><div class="mytask-filter-selects"><label class="mytask-project-filter">Проект <select id="myTasksProject"><option value="">Все проекты</option>${projects.map(name=>`<option value="${esc(name)}" ${project===name?'selected':''}>${esc(name)}</option>`).join('')}</select></label><label class="mytask-project-filter">Видимость <select id="myTasksVisibility"><option value="visible">Без скрытых</option><option value="withHidden" ${visibility==='withHidden'?'selected':''}>Включая скрытые</option><option value="hidden" ${visibility==='hidden'?'selected':''}>Только скрытые</option></select></label></div><div class="mytask-filter-buttons">${[['focus','Главное'],['noproject','📥 Без проекта'],['pinned','📌 Закреплённые'],['hot','🔥 Горящие'],['active','Активные'],['done','Завершённые'],['all','Все']].map(([k,l])=>`<button type="button" class="btn quick-filter${filter===k?' active':''}" aria-pressed="${filter===k}" data-my-filter="${k}">${l} · ${counts[k]}</button>`).join('')}</div></div>${sections||`<div class="empty-state">${visibility==='hidden'?'В этой подборке нет скрытых задач':empty}${hint}</div>`}`;
  $('myTasksVisibility').onchange=e=>{
   window.myTasksVisibility=e.target.value;
-  if(!canHide)window.myTasksFilter='all';
   renderMyTasks();
   $('myTasksVisibility').focus();
  };
@@ -2239,7 +2238,8 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
- {v:'2026.12.01-03',date:'01.12.2026',title:'Два ряда фильтров',items:['В «Моих задачах» проект и видимость находятся в верхнем ряду, а быстрые фильтры — под ними.']},
+ {v:'2026.12.01-05',date:'01.12.2026',title:'Два ряда фильтров',items:['В «Моих задачах» проект и видимость находятся в верхнем ряду, а быстрые фильтры — под ними.']},
+ {v:'2026.12.01-04',date:'01.12.2026',title:'Скрытие в любой подборке',items:['Кнопка «Скрыть» доступна в «Главном», «Без проекта» и остальных подборках «Моих задач».']},
  {v:'2026.12.01-02',date:'01.12.2026',title:'Скрытые задачи',items:['В «Моих задачах» можно скрывать отдельные задачи. Фильтр видимости позволяет показать только скрытые или включить их в общий список.']},
  {v:'2026.12.01-01',date:'01.12.2026',title:'Проекты в «Моих задачах»',items:['При входе открываются «Мои задачи».','«Все» показывает открытые задачи всех доступных проектов. Фильтр проекта можно сочетать с «Завершёнными».']},
  {v:'2026.11.18-01',date:'18.11.2026',title:'CRM: ссылки на задачи',items:['Ссылка в карточке CRM-задачи теперь ведёт прямо на эту задачу и обновляется сама, если адрес CRM изменился.']},
