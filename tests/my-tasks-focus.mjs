@@ -150,8 +150,8 @@ try {
   await visibility.selectOption('visible');
   await page.locator('[data-my-filter="focus"]').click();
   assert((await visibleTasks()).includes('Быстрая без проекта'), 'Restored standalone task returns to Focus');
-  const accent = await page.locator('[data-my-filter="noproject"]').evaluate((e) => getComputedStyle(e).fontWeight);
-  assert(Number(accent) >= 600, 'The no-project chip is emphasised');
+  const mark = (key) => page.locator('[data-my-filter="'+key+'"]').evaluate(e => getComputedStyle(e,'::before').content);
+  assert((await mark('focus')).includes('✓') && !(await mark('noproject')).includes('✓'), 'Only selected filters have a check mark');
 
   // Unpin from the list, filters work, and everything is saved with the state.
   await page.locator('#myTasksView [data-pin-toggle="2"]').click();
