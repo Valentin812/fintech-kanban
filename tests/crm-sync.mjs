@@ -181,6 +181,15 @@ try {
   if (t220.crm.pn !== 'Ремонты' || 'priority' in t220.crm) throw new Error('Project name stored, priority not');
   if (await page.evaluate(() => !projectMeta.__crm__?.enabled)) throw new Error('Enabled flag must be stored');
   if (crm.calls.some((c) => c.action === 'update' || c.action === 'checklist')) throw new Error('Nothing must be pushed back right after the pull: ' + JSON.stringify(crm.calls.filter((c) => c.action === 'update' || c.action === 'checklist')));
+  await page.locator('[data-my-filter="all"]').click();
+  await page.evaluate(() => { standaloneTasks.push({id:990012,title:'Closed CRM fixture',status:'Готово',crm:{id:'fixture'}}); renderMyTasks(); });
+  const crmFilter=page.locator('[data-crm-only]');
+  await crmFilter.click();
+  const crmRows=page.locator('#myTasksView .mytask-row:visible');
+  if (await crmRows.count() !== 2 || !(await crmFilter.textContent()).includes('CRM · 2') ||
+      !(await page.locator('[data-my-filter="all"]').textContent()).endsWith('· 2')) throw new Error('All + CRM counts open CRM tasks without a project and excludes completed tasks');
+  await crmFilter.click();
+  await page.evaluate(() => { standaloneTasks=standaloneTasks.filter(t=>t.id!==990012); });
   // Метка «внешняя CRM» в списке задач без проекта, фильтр и карточка.
   await page.evaluate(() => { switchView('inbox'); renderMyTasks(); });
   await page.locator('#myTasksView .crm-badge', { hasText: 'CRM №220' }).waitFor();

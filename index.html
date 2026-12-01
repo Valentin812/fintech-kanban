@@ -946,8 +946,8 @@ body[data-theme="cappuccino"] .home-progress>span,body[data-theme="cappuccino"] 
 #drawer .draweractions #pinTask[aria-pressed="true"],#drawer .draweractions #importantTask[aria-pressed="true"]{background:#fff4d6;border-color:#e8c46a;color:#6b4a00}
 .mytask-hide-action{color:inherit;border:1px solid var(--line);border-radius:8px;padding:3px 6px;font-size:12px;white-space:nowrap}.mytask-hide-action:hover,.mytask-hide-action:focus-visible{color:var(--blue)}
 .mytask-project-filter{display:inline-flex;align-items:center;gap:6px;max-width:100%}.mytask-project-filter select{max-width:min(65vw,240px);font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
-.mytask-filters .quick-filter[data-my-filter="noproject"]{border-color:var(--blue);color:var(--blue);font-weight:700}
-.mytask-filters .quick-filter[data-my-filter="noproject"].active{background:var(--blue);color:#fff}
+.mytask-filters .quick-filter[aria-pressed="true"]{background:#184da3;color:white;border-color:#184da3;font-weight:700}
+.mytask-filters .quick-filter[aria-pressed="true"]::before{content:"✓ ";font-weight:bold}
 .mytask-group-noproject>h4{color:var(--blue)}
 .mytask-group-noproject .mytask-list{border-left:4px solid var(--blue)}
 .mytask-group-pinned>h4{color:#a06a00}
@@ -1992,7 +1992,7 @@ function renderMyTasks(){
  const noProj=project?[]:(standaloneTasks||[]).map(t=>({...t,project:''}));
  const email=String(cloudSession?.user?.email||'').trim().toLocaleLowerCase();const meta=cloudSession?.user?.user_metadata||{};const names=myOwnerNames();const splitOwners=v=>String(v||'').split(/[;,\n]+/).map(x=>x.trim().toLocaleLowerCase()).filter(Boolean);const assigned=[...projectTasks,...noProj].filter(t=>{const owners=splitOwners(t.owner);return owners.some(owner=>names.includes(owner)||email&&owner===email)||!!(t.assigneeId&&t.assigneeId===cloudSession?.user?.id)||!!(Array.isArray(t.assignees)&&t.assignees.some(a=>String(typeof a==='object'?(a.id||a.email||a.name):a).trim().toLocaleLowerCase()===email||names.includes(String(typeof a==='object'?(a.name||a.email):a).trim().toLocaleLowerCase())));});
 
- const today=localDateKey();const soon=localDateKey(new Date(Date.now()+7*864e5));const isDone=t=>t.status==='Готово'||!!t.done;const isLate=t=>!isDone(t)&&t.end&&isPast(t.end);
+ const today=localDateKey();const soon=localDateKey(new Date(Date.now()+7*864e5));const isDone=t=>t.status==='Готово'||!!t.done||!!t.archived;const isLate=t=>!isDone(t)&&t.end&&isPast(t.end);
  const tomorrow=localDateKey(new Date(Date.now()+864e5));const tkey=t=>pinKey(t.project||'',t.id);
  const groups=[['overdue','Просрочено',t=>isLate(t)],['soon','Ближайшие 7 дней',t=>!isDone(t)&&!isLate(t)&&t.end&&dateKey(t.end)<=soon],['later','Позже',t=>!isDone(t)&&!isLate(t)&&t.end&&dateKey(t.end)>soon&&dateKey(t.end)!=='9999-99-99'],['nodate','Без срока',t=>!isDone(t)&&(!t.end||dateKey(t.end)==='9999-99-99')],['done','Завершённые',t=>isDone(t)]];
  const isHot=t=>!isDone(t)&&(isLate(t)||!!t.important||(t.end&&dateKey(t.end)!=='9999-99-99'&&dateKey(t.end)<=tomorrow));
@@ -2009,23 +2009,25 @@ function renderMyTasks(){
  const listedAssigned=assigned.filter(byVisibility);
  const listedNoProj=noProj.filter(byVisibility);
  const pinned=projectTasks.filter(t=>isPinned(t.project,t.id)&&byVisibility(t));
- const openProjectTasks=[...projectTasks,...noProj.filter(isHidden)].filter(t=>!isDone(t)&&byVisibility(t));
+ const openProjectTasks=[...projectTasks,...noProj].filter(t=>!isDone(t)&&byVisibility(t));
  const completedTasks=[...projectTasks,...noProj.filter(t=>isHidden(t)||assigned.includes(t))].filter(t=>isDone(t)&&byVisibility(t));
  const focusSections=(()=>{const used=new Set();const take=list=>list.filter(t=>{const k=tkey(t);if(used.has(k)||!byVisibility(t))return false;used.add(k);return true});const byDate=(x,y)=>dateKey(x.end).localeCompare(dateKey(y.end))||String(x.title).localeCompare(String(y.title),'ru');
   const fresh=take([...noProj,...assigned].filter(t=>t.crm&&(t.crm.seen===false||t.crm.upd)&&!isDone(t)).sort((x,y)=>(y.crm.at||0)-(x.crm.at||0)));
   const a=take(noProj.filter(t=>!isDone(t)).sort(byDate)),b=take(pinned.filter(t=>!isDone(t)).sort(byDate)),c=take(assigned.filter(isHot).sort(byDate)),d=take(assigned.filter(t=>!isDone(t)).sort(byDate));
   return [['crmnew','Новое из CRM',fresh],['noproject','Без проекта',a],['pinned','Закреплённые',b],['hot','Горят и просрочены',c],['rest','Остальные активные',d]]})();
- const counts={focus:focusSections.reduce((n,x)=>n+x[2].length,0),active:listedAssigned.filter(t=>!isDone(t)).length,overdue:listedAssigned.filter(isLate).length,done:completedTasks.length,all:openProjectTasks.length,pinned:pinned.length,hot:listedAssigned.filter(isHot).length};
- counts.noproject=listedNoProj.filter(t=>!isDone(t)).length;
- const visible=({
-  noproject:()=>listedNoProj.filter(t=>!isDone(t)),
-  pinned:()=>pinned.filter(t=>!isDone(t)),
-  hot:()=>listedAssigned.filter(isHot),
-  active:()=>listedAssigned.filter(t=>!isDone(t)),
-  overdue:()=>listedAssigned.filter(isLate),
-  done:()=>completedTasks,
-  all:()=>openProjectTasks
- })[filter]?.()||[];
+ const scopes={
+  focus:focusSections.flatMap(([, , items])=>items),
+  noproject:listedNoProj.filter(t=>!isDone(t)),
+  pinned:pinned.filter(t=>!isDone(t)),
+  hot:listedAssigned.filter(isHot),
+  active:listedAssigned.filter(t=>!isDone(t)),
+  overdue:listedAssigned.filter(isLate),
+  done:completedTasks,
+  all:openProjectTasks
+ };
+ const counts=Object.fromEntries(Object.entries(scopes).map(([key,tasks])=>[key,tasks.length]));
+ const visible=scopes[filter];
+ el.taskFilterScopes=scopes;
  $('myTasksCount').textContent=counts.active||'';
  const statusClass=st=>({'Очередь':'queue','В работе':'progress','На анализе':'review','Готово':'done'})[st]||'custom';
  const visibilityAction=t=>{
@@ -2038,7 +2040,7 @@ function renderMyTasks(){
  const sections=filter==='focus'?focusSections.map(([key,title,items])=>items.length?`<section class="mytask-group mytask-group-${key}"><h4>${title} <span>${items.length}</span></h4>${listHtml(items)}</section>`:'').join(''):groups.map(([key,title,test])=>{const items=visible.filter(test).sort(key==='done'?(x,y)=>String(y.completedAt||'').localeCompare(String(x.completedAt||''))||String(x.title).localeCompare(String(y.title),'ru'):(x,y)=>dateKey(x.end).localeCompare(dateKey(y.end))||String(x.title).localeCompare(String(y.title),'ru'));return items.length?`<section class="mytask-group mytask-group-${key}"><h4>${title} <span>${items.length}</span></h4>${listHtml(items)}</section>`:''}).join('');
  const empty={focus:'Пока пусто. Создайте задачу без проекта, закрепите задачу из проекта (📌) или назначьте себя ответственным.',pinned:'Закреплённых задач пока нет. Нажмите 📌 на карточке задачи в проекте.',hot:'Горящих задач нет: ни просроченных, ни со сроком на сегодня-завтра, ни помеченных 🔥',noproject:'Задач без проекта пока нет. Создайте быструю задачу кнопкой справа или отправьте её Джарвису в Telegram.',active:'Активных задач нет — всё сделано 🎉',overdue:'Просроченных задач нет',done:'Завершённых задач пока нет',all:'В выбранных проектах нет открытых задач'}[filter];
  const hint=assigned.length||filter==='all'||filter==='done'?'':'<p class="mini" style="margin-top:8px">Здесь собираются задачи, где вы указаны ответственным. Если в задачах вы записаны иначе (например, «Иванов И.»), объедините это имя со своим аккаунтом в разделе «Участники».</p>';
- el.innerHTML=`<div class="viewhead"><div><h3>Мои задачи</h3><div class="mini">${({focus:'Сначала задачи без проекта, потом закреплённые, потом горящие и остальные',noproject:'Личные поручения и быстрые задачи, которые пока не относятся к проекту',pinned:'Задачи из проектов, которые вы закрепили',hot:'Просроченные, со сроком на сегодня-завтра и помеченные 🔥',all:'Открытые задачи из выбранных проектов',done:'Завершённые задачи из выбранных проектов'})[filter]||'Все задачи из ваших проектов, где вы ответственный'}</div></div><button class="btn primary" id="addInboxTask">＋ Задача без проекта</button></div><div class="mytask-filters" role="group" aria-label="Фильтр задач"><div class="mytask-filter-selects"><label class="mytask-project-filter">Проект <select id="myTasksProject"><option value="">Все проекты</option>${projects.map(name=>`<option value="${esc(name)}" ${project===name?'selected':''}>${esc(name)}</option>`).join('')}</select></label><label class="mytask-project-filter">Видимость <select id="myTasksVisibility"><option value="visible">Без скрытых</option><option value="withHidden" ${visibility==='withHidden'?'selected':''}>Включая скрытые</option><option value="hidden" ${visibility==='hidden'?'selected':''}>Только скрытые</option></select></label></div><div class="mytask-filter-buttons">${[['focus','Главное'],['noproject','📥 Без проекта'],['pinned','📌 Закреплённые'],['hot','🔥 Горящие'],['active','Активные'],['done','Завершённые'],['all','Все']].map(([k,l])=>`<button type="button" class="btn quick-filter${filter===k?' active':''}" aria-pressed="${filter===k}" data-my-filter="${k}">${l} · ${counts[k]}</button>`).join('')}</div></div>${sections||`<div class="empty-state">${visibility==='hidden'?'В этой подборке нет скрытых задач':empty}${hint}</div>`}`;
+ el.innerHTML=`<div class="viewhead"><div><h3>Мои задачи</h3><div class="mini">${({focus:'Сначала задачи без проекта, потом закреплённые, потом горящие и остальные',noproject:'Личные поручения и быстрые задачи, которые пока не относятся к проекту',pinned:'Задачи из проектов, которые вы закрепили',hot:'Просроченные, со сроком на сегодня-завтра и помеченные 🔥',all:'Все открытые задачи с учётом выбранного проекта и видимости',done:'Завершённые задачи из выбранных проектов'})[filter]||'Все задачи из ваших проектов, где вы ответственный'}</div></div><button class="btn primary" id="addInboxTask">＋ Задача без проекта</button></div><div class="mytask-filters" role="group" aria-label="Фильтр задач"><div class="mytask-filter-selects"><label class="mytask-project-filter">Проект <select id="myTasksProject"><option value="">Все проекты</option>${projects.map(name=>`<option value="${esc(name)}" ${project===name?'selected':''}>${esc(name)}</option>`).join('')}</select></label><label class="mytask-project-filter">Видимость <select id="myTasksVisibility"><option value="visible">Без скрытых</option><option value="withHidden" ${visibility==='withHidden'?'selected':''}>Включая скрытые</option><option value="hidden" ${visibility==='hidden'?'selected':''}>Только скрытые</option></select></label></div><div class="mytask-filter-buttons">${[['focus','Главное'],['noproject','📥 Без проекта'],['pinned','📌 Закреплённые'],['hot','🔥 Горящие'],['active','Активные'],['done','Завершённые'],['all','Все']].map(([k,l])=>`<button type="button" class="btn quick-filter${filter===k?' active':''}" aria-pressed="${filter===k}" data-my-filter="${k}">${l} · ${counts[k]}</button>`).join('')}</div></div>${sections||`<div class="empty-state">${visibility==='hidden'?'В этой подборке нет скрытых задач':empty}${hint}</div>`}`;
  $('myTasksVisibility').onchange=e=>{
   window.myTasksVisibility=e.target.value;
   renderMyTasks();
@@ -2238,6 +2240,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.01-06',date:'01.12.2026',title:'Фильтры и счётчики задач',items:['«Все» включает открытые задачи без проекта. Активные фильтры отмечены галочкой, а счётчики учитывают выбранные условия.']},
  {v:'2026.12.01-05',date:'01.12.2026',title:'Два ряда фильтров',items:['В «Моих задачах» проект и видимость находятся в верхнем ряду, а быстрые фильтры — под ними.']},
  {v:'2026.12.01-04',date:'01.12.2026',title:'Скрытие в любой подборке',items:['Кнопка «Скрыть» доступна в «Главном», «Без проекта» и остальных подборках «Моих задач».']},
  {v:'2026.12.01-02',date:'01.12.2026',title:'Скрытые задачи',items:['В «Моих задачах» можно скрывать отдельные задачи. Фильтр видимости позволяет показать только скрытые или включить их в общий список.']},
@@ -4237,23 +4240,43 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
     for(const t of p?.tasks||[]){if(!t.crm)continue;const el=document.querySelector(`#board .task[data-id="${t.id}"] .tasktitle`);if(el&&!el.querySelector('.crm-badge'))el.insertAdjacentHTML('afterbegin',badge(t))}
     // «Мои задачи»: значок на строках и фильтр «Только внешняя CRM».
     const my=$('myTasksView');
-    if(my&&my.querySelector('.mytask-row')){
-      let any=false;
+    if(my?.taskFilterScopes){
+      const fl=my.querySelector('.mytask-filter-buttons');
+      if(!fl)return;
+      const scopes=my.taskFilterScopes;
+      const selected=fl.querySelector('[data-my-filter][aria-pressed="true"]')?.dataset.myFilter;
+      const candidates=scopes[selected]||[];
+      const matches=t=>(!S.only||!!t.crm)&&(!S.gone||isGone(t));
+      const crm=candidates.filter(t=>t.crm&&(!S.gone||isGone(t)));
+      const fresh=crm.filter(t=>!t.done&&!t.archived&&t.status!=='Готово'&&(t.crm.seen===false||t.crm.upd)).length;
+      fl.querySelectorAll('[data-my-filter]').forEach(button=>{
+        const key=button.dataset.myFilter;
+        const count=scopes[key].filter(matches).length;
+        button.textContent=button.textContent.replace(/\d+$/,String(count));
+      });
       my.querySelectorAll('.mytask-row').forEach(row=>{
         const pr=row.dataset.myProject,id=row.dataset.myOpen;
         const t=pr?(data.find(p=>p.name===pr)?.tasks||[]).find(x=>String(x.id)===id):(standaloneTasks||[]).find(x=>String(x.id)===id);
-        const has=!!t?.crm;if(has)any=true;
+        const has=!!t?.crm;
         if(has&&!row.querySelector('.crm-badge'))row.querySelector('.mytask-title')?.insertAdjacentHTML('afterbegin',badge(t));
         if(has&&!row.querySelector('.crm-fresh')&&(t.crm.seen===false||t.crm.upd))row.querySelector('.mytask-title')?.insertAdjacentHTML('afterbegin',`<span class="crm-fresh${t.crm.seen===false?'':' upd'}" title="${t.crm.seen===false?'Новая задача из CRM':'Изменена в CRM'}" role="img" aria-label="${t.crm.seen===false?'Новая':'Изменена'}"></span>`);
         row.style.display=((S.only&&!has)||(S.gone&&!isGone(t)))?'none':''});
-      my.querySelectorAll('.mytask-group').forEach(g=>{g.style.display=[...g.querySelectorAll('.mytask-row')].every(r=>r.style.display==='none')?'none':''});
+      my.querySelectorAll('.mytask-group').forEach(group=>{
+        const count=[...group.querySelectorAll('.mytask-row')].filter(row=>row.style.display!=='none').length;
+        group.style.display=count?'':'none';
+        const badge=group.querySelector('h4 span');
+        if(badge)badge.textContent=String(count);
+      });
+      const empty=my.querySelector('[data-crm-empty]');
+      if(candidates.length&&(S.only||S.gone)&&!candidates.some(matches)){
+        if(!empty)my.insertAdjacentHTML('beforeend','<div class="empty-state" data-crm-empty>Нет задач по выбранным фильтрам</div>');
+      }else empty?.remove();
       const gh=my.querySelector('.mytask-group-crmnew h4');if(gh&&!gh.querySelector('[data-crm-seen-all]'))gh.insertAdjacentHTML('beforeend',' <button type="button" class="smallbtn" data-crm-seen-all="1">Отметить просмотренным</button>');
-      const fl=my.querySelector('.mytask-filter-buttons');
-      if(fl&&!fl.querySelector('[data-crm-only]')&&(enabled()||any||S.only)){const b=document.createElement('button');b.type='button';b.className='btn quick-filter';b.dataset.crmOnly='1';fl.appendChild(b)}
-      const live=x=>x.status!=='Готово'&&!x.done&&!x.archived;const goneN=crmTasks().filter(x=>isGone(x)&&live(x)).length;let gb=fl?.querySelector('[data-crm-gone]');
+      if(!fl.querySelector('[data-crm-only]')&&(enabled()||crm.length||S.only)){const b=document.createElement('button');b.type='button';b.className='btn quick-filter';b.dataset.crmOnly='1';fl.appendChild(b)}
+      const live=x=>x.status!=='Готово'&&!x.done&&!x.archived;const goneN=candidates.filter(x=>isGone(x)&&live(x)).length;let gb=fl?.querySelector('[data-crm-gone]');
       if(fl&&!gb&&(goneN||S.gone)){gb=document.createElement('button');gb.type='button';gb.className='btn quick-filter';gb.dataset.crmGone='1';fl.appendChild(gb)}
       if(gb){if(!goneN&&!S.gone)gb.remove();else{gb.textContent='🚫 Нет в CRM · '+goneN;gb.title='Задачи, которые удалены в CRM или больше не у вас';gb.classList.toggle('active',!!S.gone);gb.setAttribute('aria-pressed',String(!!S.gone))}}
-      const ob=fl?.querySelector('[data-crm-only]');if(ob){ob.textContent='🔗 CRM · '+crmTasks().length+(crmTasks().filter(x=>live(x)&&(x.crm.seen===false||x.crm.upd)).length?' · '+crmTasks().filter(x=>live(x)&&(x.crm.seen===false||x.crm.upd)).length+' новых':'');ob.classList.toggle('active',S.only);ob.setAttribute('aria-pressed',String(S.only))}}}
+      const ob=fl?.querySelector('[data-crm-only]');if(ob){ob.textContent='🔗 CRM'+(selected==='done'?'':' · '+crm.length)+(fresh?' · '+fresh+' новых':'');ob.classList.toggle('active',S.only);ob.setAttribute('aria-pressed',String(S.only))}}}
   function drawerInfo(t,shared){
     let box=$('crmInfo');const head=document.querySelector('#drawer .drawerhead');
     const canLink=!!t&&!t.crm&&enabled()&&signed()&&!shared&&!t.parent;
