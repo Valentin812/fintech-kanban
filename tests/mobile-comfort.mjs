@@ -190,6 +190,10 @@ try {
   const pin = await page.locator('#pinTask').boundingBox();
   assert(save.width > 300 && pin.width < save.width * 0.7, `Drawer actions use a 2-column grid: save ${save.width}, pin ${pin.width}`);
   assert(pin.height >= 40, `Drawer buttons are tall enough: ${pin.height}`);
+  const actionOrders = await page.locator('#drawer .draweractions .btn:visible').evaluateAll((buttons) => buttons.map((button) => [button.id, Number(getComputedStyle(button).order)]));
+  const completeMobileOrder = actionOrders.find(([id]) => id === 'completeTask')[1];
+  assert(actionOrders.filter(([id]) => id !== 'completeTask').every(([, order]) => completeMobileOrder > order), 'Complete button comes after every other visible mobile action');
+  assert(await page.locator('#completeTask').evaluate((button) => getComputedStyle(button).gridColumn) === '1 / -1', 'Complete action keeps its full-width mobile row');
   const grow = await page.evaluate(() => { const d = document.getElementById('dDescription'); const h0 = d.offsetHeight; d.value = Array.from({ length: 25 }, (_, i) => 'Строка описания ' + (i + 1)).join('\n'); d.dispatchEvent(new Event('input', { bubbles: true })); return { h0, h1: d.offsetHeight, max: innerHeight * 0.6 }; });
   assert(grow.h1 > grow.h0 + 100 && grow.h1 <= grow.max + 4, 'Description grows with its text up to 60% of the screen: ' + JSON.stringify(grow));
   await page.evaluate(() => { const d = document.getElementById('dDescription'); d.value = ''; d.dispatchEvent(new Event('input', { bubbles: true })); });

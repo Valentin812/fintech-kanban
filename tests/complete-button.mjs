@@ -71,6 +71,9 @@ try {
   // «Завершить» on a board task: Готово + off the board + completion date; undo restores everything.
   await page.evaluate(() => openTask(5));
   assert(await page.locator('#completeTask').textContent() === '✔ Завершить', 'Complete button is offered');
+  const orders = await page.locator('#drawer .draweractions .btn:visible').evaluateAll((buttons) => buttons.filter((button) => button.id !== 'completeTask').map((button) => Number(getComputedStyle(button).order)));
+  const completeOrder = await page.locator('#completeTask').evaluate((button) => Number(getComputedStyle(button).order));
+  assert(orders.every((order) => completeOrder > order), 'Complete button comes after every other visible action');
   await page.locator('#completeTask').click();
   let s5 = await T(5);
   assert(s5.status === 'Готово' && s5.archived && /^\d{4}-\d\d-\d\d/.test(s5.completedAt), 'Task is done, archived and dated: ' + JSON.stringify(s5));
