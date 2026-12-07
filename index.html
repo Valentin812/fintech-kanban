@@ -1332,7 +1332,7 @@ body[data-theme="pixel"] .sel-pop{background:#413a5e;border:2px solid #7466c0;bo
 .myday-taskinfo,.myday-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
 .myday-reminders{border-top-color:#bd7a10}
 .myday-urgent{border-top-color:#d75147}
-.myday-new{border-top-color:#3986d4}
+.myday-new,.myday-jarvis{border-top-color:#3986d4}
 .myday-critical{border-top-color:#9763b9}
 .myday-suggestions{margin:0 0 14px}
 @media(max-width:600px){.myday-entry{align-items:flex-start;flex-wrap:wrap}.myday-taskinfo,.myday-actions{justify-content:flex-start}}
@@ -3846,7 +3846,7 @@ function jarvisDayProposals(request,apply) {
     const items = result?.date===localDateKey() ? proposalItems(result.actions) : [];
     host.hidden = !items.length;
     if (!items.length) { host.replaceChildren(); return; }
-    host.innerHTML = `<section class="myday-card myday-new" aria-label="Подсказки Джарвиса"><h4>Джарвис предлагает проекты</h4>
+    host.innerHTML = `<section class="myday-card myday-jarvis" aria-label="Подсказки Джарвиса"><h4>Джарвис предлагает проекты</h4>
       ${items.map(({a,task},i)=>`<div class="myday-entry">
         <div><button class="linkbtn" type="button" data-jarvis-day-open="${task.id}">${esc(task.title)}</button>
           <div class="mini">Проект «${esc(a.project)}» · ${esc(a.reason)}</div></div>
