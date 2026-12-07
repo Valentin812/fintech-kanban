@@ -63,6 +63,15 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.evaluate(() => { activeProject = 'Alpha'; switchView('tasks'); renderAll(); });
 
+  const deleteProjectTop = page.locator('#deleteProjectTop');
+  assert(await deleteProjectTop.isVisible(), 'Project delete action is visible in the project header');
+  assert((await deleteProjectTop.textContent()).includes('Удалить проект'), 'Project owner sees the delete label');
+  await deleteProjectTop.click();
+  await page.locator('#deleteProjectTitle').waitFor({ state: 'visible' });
+  assert(await page.locator('.friendly-dialog input[name="projectDeleteMode"][value="keep"]').isChecked(), 'Deleting a project defaults to preserving its tasks');
+  await page.locator('.friendly-dialog .friendly-cancel').click();
+  assert(await page.evaluate(() => data.some((p) => p.name === 'Alpha' && p.tasks.length === 2)), 'Cancel leaves the project and its tasks unchanged');
+
   await page.locator('#projectMenuBtn, #projectMenuButton, [aria-controls="projectMenu"]').first().click();
   assert(await page.locator('[data-project-action="__rename"]').isVisible(), 'Menu has the rename item');
   await page.locator('[data-project-action="__rename"]').click();
