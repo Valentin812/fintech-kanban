@@ -76,6 +76,10 @@ try {
     }
     if (url.pathname === '/functions/v1/assistant') {
       const body = JSON.parse(request.postData() || '{}');
+      if (body.mode === 'project_suggestions') {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({actions:[]}) });
+        return;
+      }
       globalThis.__asked = body;
       const last = body.messages[body.messages.length - 1].content;
       const reply = last.includes('ошибка')

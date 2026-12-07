@@ -1,6 +1,6 @@
 // node --experimental-strip-types tests/assistant-logic.mjs
 import assert from 'node:assert/strict';
-const { buildContext, sanitizeReply, knownStandaloneTaskIds, knownTaskIds, cleanMessages, knownMeetingIds, projectNames } = await import('../supabase/functions/assistant/logic.ts');
+const { buildContext, sanitizeReply, knownStandaloneTaskIds, knownTaskIds, cleanMessages, knownMeetingIds, projectNames, projectScanState } = await import('../supabase/functions/assistant/logic.ts');
 const state = {
   data: [{ name: 'Альфа', tasks: [
     { id: 1, title: 'Первая', status: 'Очередь', owner: 'Я', end: '30.10.2026', description: 'Подключить оплату в CRM' },
@@ -59,4 +59,10 @@ assert.deepEqual(mt.actions[0], { type: 'set_meeting', id: 'm1', fields: { summa
 assert.deepEqual(mt.actions[1].tasks, [{ title: 'Позвонить', project: 'Альфа' }, { title: 'Без проекта', project: '' }]);
 assert.deepEqual(mt.actions[2], { type: 'create_meeting', title: 'Планёрка', date: '2026-11-01', time: '10:30', prep: 'план', projects: ['Альфа'] });
 assert.deepEqual([mt.actions[3].date, mt.actions[3].time], ['', '']);
+const scan = projectScanState(state, [9, 1, 777, 10, 11, 12, "13"]);
+assert.deepEqual(scan.standaloneTasks.map(t=>t.id),[9], 'Automatic scans can only use requested, open standalone tasks');
+assert.deepEqual(projectScanState(state, [1, 2]).standaloneTasks, []);
+const scanContext = buildContext(scan, '2026-10-27', true);
+assert.ok(!scanContext.includes('Созвон с банком') && !scanContext.includes('позвонить'));
+assert.ok(scanContext.includes('Альфа: Продолжим в декабре') && scanContext.includes('Настроить карточку клиента'));
 console.log('Assistant logic OK');

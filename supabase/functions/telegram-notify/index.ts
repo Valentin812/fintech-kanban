@@ -62,11 +62,12 @@ Deno.serve(async (req) => {
 
   let payload: any;
   try { payload = await req.json(); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: corsHeaders }); }
+  const statusRequest = payload?.kind === "status_request";
   const owner = String(payload?.owner ?? "").trim();
   const taskTitle = clip(payload?.title, MAX_TITLE);
   const project = clip(payload?.project, MAX_PROJECT);
   const due = clip(payload?.due, MAX_DUE);
-  if (!owner || !taskTitle) return Response.json({ sent: false, reason: "missing_owner_or_title" }, { headers: corsHeaders });
+  if (!owner || (!statusRequest && !taskTitle)) return Response.json({ sent: false, reason: "missing_owner_or_title" }, { headers: corsHeaders });
 
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const { count: senderCount, error: senderCountError } = await admin
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
   }
 
   const normalizedOwner = owner.replace(/^@/, "").toLocaleLowerCase();
-  const { data: accounts, error: accountError } = await admin
+  const { data: accounts, error: accountError } = statusRequest ? {data:[],error:null} : await admin
     .from("messenger_accounts")
     .select("provider_user_id,user_id,username")
     .eq("provider", "telegram");
@@ -148,6 +149,33 @@ Deno.serve(async (req) => {
       .eq("user_id", sender.id)
       .maybeSingle();
     if (senderMembership) sharedLink = { project_id: sharedProjectId, task_id: sharedTaskId };
+  }
+
+  if (statusRequest) {
+    const fail = (error: string, status: number) => Response.json({ error }, { status, headers: corsHeaders });
+    if (!sharedLink || sharedTaskId <= 0) return fail("Запрос доступен только для задач общего проекта.", 403);
+    const [task, sharedProject, member] = await Promise.all([
+      userClient.from("shared_tasks").select("data").eq("project_id", sharedProjectId).eq("task_id", sharedTaskId).maybeSingle(),
+      userClient.from("shared_projects").select("name").eq("id", sharedProjectId).maybeSingle(),
+      admin.from("shared_project_members").select("role").eq("project_id", sharedProjectId).eq("user_id", matchingUser.id).maybeSingle(),
+    ]);
+    if (task.error || sharedProject.error || member.error) return fail("Не удалось проверить задачу.", 502);
+    const saved = task.data?.data;
+    if (!saved || !sharedProject.data || !member.data) return fail("Задача или участник общего проекта недоступны.", 403);
+    const aliases = [matchingUser.email, displayNameOf(matchingUser)].filter(Boolean).map(s => String(s).trim().toLocaleLowerCase());
+    const owners = typeof saved.owner === "string" ? saved.owner.split(/[;,\n]+/).map((s: string) => s.trim().toLocaleLowerCase()) : [];
+    if (!owners.some((s: string) => aliases.includes(s))) return fail("Укажите в задаче имя профиля или email ответственного.", 403);
+    if (saved.status === "Готово" || saved.done || saved.archived || saved.completedAt) return fail("Эта задача уже завершена.", 409);
+
+    const { error: logError } = await admin.from("telegram_notification_log").insert({ sender_id: sender.id, recipient_id: matchingUser.id });
+    if (logError) return fail("Не удалось отправить запрос.", 502);
+    const { error: insertError } = await admin.from("notifications").insert({
+      ...sharedLink, recipient_id: matchingUser.id, sender_id: sender.id, sender_name: senderLabel,
+      kind: "status_request", title: clip(saved.title, MAX_TITLE), project: clip(sharedProject.data.name, MAX_PROJECT),
+      due: clip(saved.end, MAX_DUE),
+    });
+    if (insertError) return fail("Не удалось отправить запрос.", 502);
+    return Response.json({ in_app: true }, { headers: corsHeaders });
   }
 
   // 1. In-app notification (always, Telegram or not).

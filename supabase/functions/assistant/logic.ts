@@ -15,9 +15,9 @@ const MAX_TASKS_IN_CONTEXT = 150;
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 // Только незавершённые задачи: личные проекты и «Мои задачи».
-export function buildContext(state: any, todayIso: string): string {
+export function buildContext(state: any, todayIso: string, projectScan = false): string {
   const rows: string[] = [];
-  const open = (t: any) => t && !t.archived && !t.completedAt && !t.parent;
+  const open = (t: any) => t && !t.archived && !t.completedAt && !t.done && t.status !== "Готово" && !t.crm?.cancelled && !t.parent;
   // Сначала задачи без проекта: они нужны для адресного поиска, даже если на доске много проектных задач.
   for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) {
     if (open(t)) rows.push(`#${t.id} | (без проекта) | ${clip(t.title, 120)} | ${clip(t.status, 20)} | ${clip(t.owner, 30)} | ${clip(t.end, 12)} | ${clip(t.description, 240)}`);
@@ -50,8 +50,8 @@ export function buildContext(state: any, todayIso: string): string {
     `Проекты для сопоставления:${projects.length ? "\n" + projects.join("\n") : " нет"}.`,
     `Открытые задачи (id | проект | название | статус | ответственный | срок | описание), показано ${Math.min(rows.length, MAX_TASKS_IN_CONTEXT)} из ${rows.length}:`,
     ...rows.slice(0, MAX_TASKS_IN_CONTEXT),
-    notes.length ? "Быстрые заметки:\n" + notes.join("\n") : "Быстрых заметок нет.",
-    meetings.length ? "Встречи (id | дата | название | проекты | итог | подготовка | задач):\n" + meetings.join("\n") : "Встреч нет.",
+    !projectScan && notes.length ? "Быстрые заметки:\n" + notes.join("\n") : projectScan ? "" : "Быстрых заметок нет.",
+    !projectScan && meetings.length ? "Встречи (id | дата | название | проекты | итог | подготовка | задач):\n" + meetings.join("\n") : projectScan ? "" : "Встреч нет.",
     keyNotes.length ? "Важное по проектам:\n" + keyNotes.join("\n") : "",
   ].join("\n");
 }
@@ -163,7 +163,7 @@ export function sanitizeReply(
 
 export function knownStandaloneTaskIds(state: any): Set<number> {
   const ids = new Set<number>();
-  const open = (t: any) => t && !t.archived && !t.completedAt && !t.parent && t.id !== undefined;
+  const open = (t: any) => t && !t.archived && !t.completedAt && !t.done && t.status !== "Готово" && !t.crm?.cancelled && !t.parent && t.id !== undefined;
   for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) if (open(t)) ids.add(Number(t.id));
   return ids;
 }
@@ -186,4 +186,15 @@ export function cleanMessages(input: unknown): ChatMessage[] {
     if (role && content) out.push({ role, content });
   }
   return out;
+}
+
+export function projectScanState(state: any, requestedIds: unknown) {
+  const valid = new Set((Array.isArray(requestedIds) ? requestedIds.slice(0, 150) : [])
+    .filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0));
+  const open = knownStandaloneTaskIds(state);
+  return {
+    ...state,
+    standaloneTasks: (Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : [])
+      .filter((t: any) => valid.has(Number(t?.id)) && open.has(Number(t?.id))),
+  };
 }

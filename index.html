@@ -1322,6 +1322,20 @@ body[data-theme="pixel"] .sel-pop{background:#413a5e;border:2px solid #7466c0;bo
   #tabsMore{display:block;position:sticky;right:0;flex:0 0 auto;margin-left:auto;padding:0 12px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--bg,#f4f6fb) 35%);font-weight:700}
   #tabsMoreMenu{position:absolute;right:12px;z-index:60;min-width:200px;padding:6px;border:1px solid var(--line,#d7deea);border-radius:12px;background:var(--card,#fff);box-shadow:0 10px 28px rgba(20,30,50,.18)}
   #tabsMoreMenu:not([hidden]){display:grid}#tabsMoreMenu button{border:0;background:transparent;text-align:left;font:inherit;padding:10px 12px;min-height:40px;border-radius:8px;color:inherit}#tabsMoreMenu button.active{font-weight:700;color:var(--blue,#2878f0)}}
+.myday-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.myday-card{max-width:960px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--border,#ccd8e7);border-top-width:3px;border-radius:12px;background:var(--card,#fff)}
+.myday-card h4{margin:0 0 4px;color:inherit}
+.myday-card p{margin:3px 0 7px}
+.myday-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border,#ccd8e7)}
+.myday-entry[hidden]{display:none}
+.myday-entry .linkbtn{padding:0;text-align:left;color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.myday-taskinfo,.myday-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
+.myday-reminders{border-top-color:#bd7a10}
+.myday-urgent{border-top-color:#d75147}
+.myday-new{border-top-color:#3986d4}
+.myday-critical{border-top-color:#9763b9}
+.myday-suggestions{margin:0 0 14px}
+@media(max-width:600px){.myday-entry{align-items:flex-start;flex-wrap:wrap}.myday-taskinfo,.myday-actions{justify-content:flex-start}}
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="qnPop" class="qn-pop" hidden></div><div class="app" hidden><nav id="mobileBar" aria-label="Основная навигация"><button type="button" data-mb="home"><span class="mb-icon" aria-hidden="true">⌂</span>Главная</button><button type="button" data-mb="tasks"><span class="mb-icon" aria-hidden="true">▦</span>Доска</button><button type="button" class="mb-add" data-mb="add" aria-label="Новая задача"><span class="mb-icon" aria-hidden="true">+</span></button><button type="button" data-mb="mytasks"><span class="mb-icon" aria-hidden="true">☰</span>Мои задачи<span class="mb-count" id="mbCount"></span></button><button type="button" data-mb="more" aria-expanded="false"><span class="mb-icon" aria-hidden="true">⋯</span>Ещё<span class="mb-count mb-dot" id="mbDot" hidden></span></button></nav><button type="button" id="qnFab" aria-label="Быстрая заметка" title="Быстрая заметка">⚡</button><aside class="sidebar"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2878f0"/><rect x="6.5" y="7" width="5" height="13" rx="1.6" fill="#fff"/><rect x="13.5" y="7" width="5" height="8" rx="1.6" fill="#fff" fill-opacity=".85"/><rect x="20.5" y="7" width="5" height="18" rx="1.6" fill="#fff" fill-opacity=".7"/></svg><span>Канбан проектов</span></div><button class="home-nav" id="homeNav" data-view="home"><span aria-hidden="true">⌂</span> Главная</button><button class="sidebar-inbox" id="standaloneNav" data-view="inbox" hidden style="display:none">Задачи без проектов <span id="standaloneCount"></span></button><button class="sidebar-inbox" id="myTasksNav" data-view="mytasks">Мои задачи <span id="myTasksCount"></span></button><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><div class="sidehead"><span>ПРОЕКТЫ</span><div class="side-actions"><button id="newProject" title="Создать проект" aria-label="Создать проект">＋</button><button id="exportBtn" title="Экспорт данных">↥</button><button id="importBtn" title="Импорт задач из JSON">↧</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="projectToTask" title="Преобразовать выбранный проект в задачу">⇢</button><button id="deleteProject" title="Удалить выбранный проект" aria-label="Удалить выбранный проект"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 10v6M14 10v6"/></svg></button></div></div><div class="sidebar-transform-hint">Преобразовать проект в задачу</div><div id="projects"></div></aside>
@@ -1329,7 +1343,7 @@ body[data-theme="pixel"] .sel-pop{background:#413a5e;border:2px solid #7466c0;bo
 <header class="projecthead" id="projectHeader"><button type="button" class="mb-proj-btn" id="mbProjectBtn" aria-expanded="false" aria-controls="projects"><span id="mbProjectName">Проект</span> <span aria-hidden="true">▾</span></button><div class="headrow"><div><div class="projecttitle-row"><div class="projecttitle" id="projectName">Автооплата ГП</div><button type="button" class="btn quick-task-btn" id="projectQuickTask" title="Быстро создать задачу в этом проекте">＋ Задача</button></div><div class="subtitle" id="subtitle">Задачи проекта из исходной таблицы</div></div><div class="projectstats" id="stats"></div></div><nav class="tabs" id="tabs"><button class="tab active" data-view="tasks">Задачи</button><button class="tab" data-view="overview">Обзор проекта</button><button class="tab" data-view="roadmap">Дорожная карта</button><button class="tab" data-view="documents">Документы</button><button class="tab" data-view="links">Ссылки</button><button class="tab" data-view="releases">Релизы</button><button class="tab" data-view="completed">Завершённые</button><button type="button" class="tab" id="tabsMore" aria-haspopup="true" aria-expanded="false" aria-label="Все вкладки проекта" title="Все вкладки">⋯</button></nav><div id="tabsMoreMenu" role="menu" hidden></div></header>
 <div class="toolbar" id="taskToolbar"><input id="taskSearch" placeholder="⌕  Поиск в текущем проекте…"><button class="btn toolbar-toggle" id="toolbarToggle" type="button" aria-expanded="false" aria-controls="taskToolbar">⚙ Фильтры</button><select id="ownerFilter"><option value="">Все ответственные</option></select><select id="sortFilter"><option value="source">Мой порядок</option><option value="date">Сначала ближайший срок</option><option value="owner">По ответственному</option><option value="title">По названию</option></select><div class="quick-filters" role="group" aria-label="Быстрые фильтры"><button class="btn quick-filter" type="button" data-quick-filter="mine" aria-pressed="false">Только мои</button><button class="btn quick-filter" type="button" data-quick-filter="overdue" aria-pressed="false">Просроченные</button><button class="btn quick-filter" type="button" id="viewModeToggle" title="Вид доски: стандартный, компактный, полосами — нажмите, чтобы переключить">▥ Стандарт</button></div><span class="hint" id="summary"></span></div>
 <section class="key-notes" id="keyNotes" hidden aria-label="Важное по проекту"></section><div id="statusStrip" role="tablist" aria-label="Колонки" hidden></div><section class="board viewpanel" id="board"></section><section class="viewpanel extra-view home-view" id="homeView" hidden></section><section class="viewpanel extra-view" id="overviewView" hidden></section><section class="viewpanel extra-view" id="inboxView" hidden></section><section class="viewpanel extra-view" id="myTasksView" hidden></section><section class="viewpanel extra-view" id="roadmapView" hidden></section><section class="viewpanel extra-view" id="documentsView" hidden></section><section class="viewpanel extra-view" id="linksView" hidden></section><section class="viewpanel extra-view" id="peopleView" hidden></section><section class="viewpanel extra-view" id="completedView" hidden></section><section class="viewpanel extra-view" id="releasesView" hidden></section><div class="footer" id="viewFooter">Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности</div></main></div>
-<div class="modal" id="cloudChoiceModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudChoiceTitle"><h3 id="cloudChoiceTitle">Данные уже есть в облаке</h3><p id="cloudChoiceDescription" class="mini" style="margin:0 0 16px;line-height:1.6">Выбери, какую версию проектов и задач использовать. Это заменит данные только на выбранной стороне.</p><div style="display:grid;gap:10px"><button class="btn primary" id="cloudUseRemote" style="padding:12px;text-align:left">Загрузить из облака <span style="display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:4px">Открыть облачную версию на этом устройстве</span></button><button class="btn" id="cloudUseLocal" style="padding:12px;text-align:left">Сохранить текущие данные в облако <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Заменить облачную версию данными этого браузера</span></button><button class="btn" id="cloudStartClean" hidden style="padding:12px;text-align:left">Начать с чистого Kanban <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Создать пустую доску без демонстрационных задач</span></button><button class="btn" id="cloudChoiceCancel">Не сейчас</button></div></div></div><div class="modal" id="cloudModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><h3 id="cloudTitle">Аккаунт</h3><div id="cloudAccountSummary" class="cloud-account-summary" hidden></div><p id="cloudIntro" class="mini">Войди в аккаунт, чтобы открыть свою доску на любом устройстве. Изменения синхронизируются автоматически.</p><div class="field" id="cloudEmailField"><label for="cloudEmail">Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="you@example.com"></div><div class="field" id="cloudPasswordField"><label for="cloudPassword">Пароль</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><div id="cloudStatus" class="mini" style="min-height:20px;margin:8px 0;color:#64748b"></div><div class="cloud-actions"><button class="btn primary" id="cloudLogin">Войти</button><button class="btn" id="cloudSignup">Создать аккаунт</button></div><div class="cloud-extra-actions"><section class="cloud-action-group" id="cloudIntegrationGroup"><div class="cloud-group-title">Интеграции</div><button class="btn" id="telegramLinkButton" hidden>Подключить Telegram</button><button class="btn" id="crmConnectButton" type="button">Подключить внешнюю CRM</button></section><section class="cloud-action-group cloud-security-group" id="cloudSecurityGroup"><div class="cloud-group-title">Безопасность и сеансы</div><button class="btn" id="cloudLogout" hidden>Выйти на этом устройстве</button><button class="btn danger" id="cloudLogoutAll" hidden>Завершить сеансы на других устройствах</button></section><section class="cloud-action-group" id="cloudAdminGroup" hidden><div class="cloud-group-title">Администрирование</div><button class="btn" id="adminUsersButton">Пользователи</button></section></div><div id="telegramLinkStatus" class="mini" style="margin-top:10px;overflow-wrap:anywhere"></div></div></div><div class="modal" id="adminModal"><div class="modalcard admin-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="admin-head"><h3 id="adminTitle">Пользователи</h3><button class="close" id="adminClose" aria-label="Закрыть">×</button></div><p class="mini admin-note">Заблокированный пользователь не сможет войти и отправлять уведомления. Его доска сохраняется, разблокировать можно в любой момент. Назначать и снимать администраторов может только владелец.</p><div id="adminStatus" class="mini admin-status"></div><div id="adminUsersList" class="admin-users"></div></div></div><div class="overlay" id="overlay"></div><aside class="drawer" id="drawer"><div class="drawerhead"><div style="flex:1"><div class="drawer-project-row"><div class="crumb" id="dProject"></div><button class="btn drawer-project-select" id="standaloneToProject" type="button" hidden>Выбрать проект…</button></div><h2 id="dTitle" contenteditable="plaintext-only" spellcheck="false" title="Нажмите, чтобы изменить название" role="textbox" aria-label="Название задачи"></h2></div><button class="close" id="closeDrawer">×</button></div>
+<div class="modal" id="cloudChoiceModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudChoiceTitle"><h3 id="cloudChoiceTitle">Данные уже есть в облаке</h3><p id="cloudChoiceDescription" class="mini" style="margin:0 0 16px;line-height:1.6">Выбери, какую версию проектов и задач использовать. Это заменит данные только на выбранной стороне.</p><div style="display:grid;gap:10px"><button class="btn primary" id="cloudUseRemote" style="padding:12px;text-align:left">Загрузить из облака <span style="display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:4px">Открыть облачную версию на этом устройстве</span></button><button class="btn" id="cloudUseLocal" style="padding:12px;text-align:left">Сохранить текущие данные в облако <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Заменить облачную версию данными этого браузера</span></button><button class="btn" id="cloudStartClean" hidden style="padding:12px;text-align:left">Начать с чистого Kanban <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Создать пустую доску без демонстрационных задач</span></button><button class="btn" id="cloudChoiceCancel">Не сейчас</button></div></div></div><div class="modal" id="cloudModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><h3 id="cloudTitle">Аккаунт</h3><div id="cloudAccountSummary" class="cloud-account-summary" hidden></div><p id="cloudIntro" class="mini">Войди в аккаунт, чтобы открыть свою доску на любом устройстве. Изменения синхронизируются автоматически.</p><div class="field" id="cloudEmailField"><label for="cloudEmail">Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="you@example.com"></div><div class="field" id="cloudPasswordField"><label for="cloudPassword">Пароль</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><div id="cloudStatus" class="mini" style="min-height:20px;margin:8px 0;color:#64748b"></div><div class="cloud-actions"><button class="btn primary" id="cloudLogin">Войти</button><button class="btn" id="cloudSignup">Создать аккаунт</button></div><div class="cloud-extra-actions"><section class="cloud-action-group" id="cloudIntegrationGroup"><div class="cloud-group-title">Интеграции</div><button class="btn" id="telegramLinkButton" hidden>Подключить Telegram</button><button class="btn" id="crmConnectButton" type="button">Подключить внешнюю CRM</button></section><section class="cloud-action-group cloud-security-group" id="cloudSecurityGroup"><div class="cloud-group-title">Безопасность и сеансы</div><button class="btn" id="cloudLogout" hidden>Выйти на этом устройстве</button><button class="btn danger" id="cloudLogoutAll" hidden>Завершить сеансы на других устройствах</button></section><section class="cloud-action-group" id="cloudAdminGroup" hidden><div class="cloud-group-title">Администрирование</div><button class="btn" id="adminUsersButton">Пользователи</button></section></div><div id="telegramLinkStatus" class="mini" style="margin-top:10px;overflow-wrap:anywhere"></div></div></div><div class="modal" id="adminModal"><div class="modalcard admin-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="admin-head"><h3 id="adminTitle">Пользователи</h3><button class="close" id="adminClose" aria-label="Закрыть">×</button></div><p class="mini admin-note">Заблокированный пользователь не сможет войти и отправлять уведомления. Его доска сохраняется, разблокировать можно в любой момент. Назначать и снимать администраторов может только владелец.</p><div id="adminStatus" class="mini admin-status"></div><div id="adminUsersList" class="admin-users"></div></div></div><div class="overlay" id="overlay"></div><aside class="drawer" id="drawer"><div class="drawerhead"><div style="flex:1"><div class="drawer-project-row"><div class="crumb" id="dProject"></div><button class="btn drawer-project-select" id="standaloneToProject" type="button" hidden>Выбрать проект…</button><button class="btn" id="requestTaskStatus" type="button" hidden>Запросить статус</button></div><h2 id="dTitle" contenteditable="plaintext-only" spellcheck="false" title="Нажмите, чтобы изменить название" role="textbox" aria-label="Название задачи"></h2></div><button class="close" id="closeDrawer">×</button></div>
 <div class="twocol"><div class="field"><label>Колонка</label><select id="dStatus"><option>Очередь</option><option>В работе</option><option>На анализе</option><option>Готово</option></select></div><div class="field owner-field"><label>Ответственный</label><input id="dOwner" placeholder="ФИО"><div id="dOwnerSuggestions" class="mention-menu" hidden></div><div class="mention-help">Начни вводить имя и выбери участника из списка. Можно указать несколько человек через запятую; @ тоже работает.</div></div></div>
 <div class="twocol"><div class="field"><label>Дата начала</label><input id="dStart" placeholder="дд.мм.гггг"></div><div class="field"><label>Срок</label><input id="dEnd" placeholder="дд.мм.гггг"></div></div>
 <div class="field"><label>Описание</label><textarea id="dDescription" placeholder="Описание задачи"></textarea></div><div class="sectiontitle">Чек-лист</div><div id="checklistItems" class="checklist-items"></div><div class="checklist-add"><input id="newChecklistItem" placeholder="Новый пункт — Ctrl+Enter добавить, Esc отмена"></div>
@@ -1383,25 +1397,25 @@ function myOwnerNames(){const email=String(cloudSession?.user?.email||'').trim()
 function seenDeadlineKeys(){try{return new Set(JSON.parse(localStorage.getItem('fintech-kanban-seen-deadlines')||'[]'))}catch(e){return new Set()}}
 function rememberDeadlines(keys){try{localStorage.setItem('fintech-kanban-seen-deadlines',JSON.stringify([...keys].slice(-300)))}catch(e){}}
 function deadlineItems(){const mine=new Set(myOwnerNames().map(personKey));const today=localDateKey(),tomorrow=localDateKey(new Date(Date.now()+864e5));const items=[];
- const scan=(t,project)=>{if(!t||!t.end||t.status==='Готово'||t.done)return;if(!splitOwners(t.owner).some(o=>mine.has(personKey(o))))return;const k=dateKey(t.end);if(k==='9999-99-99')return;const kind=k<today?'overdue':k===today?'today':k===tomorrow?'tomorrow':'';if(kind)items.push({key:`${t.id}:${t.end}:${kind}`,kind,date:k,task:t,project})};
+ const scan=(t,project)=>{if(!isDayTaskOpen(t)||!t.end)return;if(!splitOwners(t.owner).some(o=>mine.has(personKey(o))))return;const k=dateKey(t.end);if(k==='9999-99-99')return;const kind=k<today?'overdue':k===today?'today':k===tomorrow?'tomorrow':'';if(kind)items.push({key:`${t.id}:${t.end}:${kind}`,kind,date:k,task:t,project})};
  data.forEach(p=>(p.tasks||[]).forEach(t=>scan(t,p.name)));(standaloneTasks||[]).forEach(t=>scan(t,''));
  const rank={overdue:0,today:1,tomorrow:2};return items.sort((a,b)=>rank[a.kind]-rank[b.kind]||a.date.localeCompare(b.date))}
 function unreadNotifCount(){const seen=seenDeadlineKeys();return (inAppNotifications||[]).filter(n=>!n.read_at).length+deadlineItems().filter(d=>!seen.has(d.key)).length}
 function renderNotifBadge(){const b=$('notifBadge'),btn=$('notifButton');if(!b||!btn)return;const n=cloudSession?.access_token?unreadNotifCount():0;b.hidden=!n;b.textContent=n>99?'99+':String(n);btn.setAttribute('aria-label',n?`Уведомления: ${n} новых`:'Уведомления')}
 function syncNotificationsWithSession(){const btn=$('notifButton');if(!btn)return;const on=!!cloudSession?.access_token;btn.hidden=!on;if(on&&!notifPollTimer){loadNotifications();notifPollTimer=setInterval(loadNotifications,60000)}else if(!on&&notifPollTimer){clearInterval(notifPollTimer);notifPollTimer=null;inAppNotifications=[];notifSeenIds=new Set();notifFirstLoad=true;closeNotifPanel()}renderNotifBadge()}
-async function loadNotifications(){if(!cloudSession?.access_token)return;try{const rows=await cloudRequest('/rest/v1/notifications?select=id,sender_name,kind,title,project,due,created_at,read_at,project_id,task_id&order=created_at.desc&limit=50',{method:'GET'});const list=Array.isArray(rows)?rows:[];
- if(!notifFirstLoad){const fresh=list.filter(n=>!n.read_at&&!notifSeenIds.has(n.id));if(fresh.length)toast(fresh.length===1?`🔔 Вам назначена задача: ${fresh[0].title}`:`🔔 Новых уведомлений: ${fresh.length}`)}
- if(list.some(n=>n.kind==='invite'&&!notifSeenIds.has(n.id)&&!data.some(p=>p.shared?.id===n.project_id)))loadSharedProjects();notifFirstLoad=false;list.forEach(n=>notifSeenIds.add(n.id));inAppNotifications=list;renderNotifBadge();if(!$('notifPanel')?.hidden)renderNotifPanel()}catch(err){console.warn('Notifications unavailable',err)}importTelegramInbox()}
+async function loadNotifications(){if(!cloudSession?.access_token)return;const user=cloudSession.user.id;try{const rows=await cloudRequest('/rest/v1/notifications?select=id,sender_name,kind,title,project,due,created_at,read_at,project_id,task_id&order=created_at.desc&limit=50',{method:'GET'});const list=Array.isArray(rows)?rows:[];if(cloudSession?.user?.id!==user)return;
+ if(!notifFirstLoad){const fresh=list.filter(n=>!n.read_at&&!notifSeenIds.has(n.id));if(fresh.length)toast(fresh.length===1?`🔔 ${fresh[0].kind==='status_request'?'Вас попросили обновить статус': 'Новое уведомление'}: ${fresh[0].title}`:`🔔 Новых уведомлений: ${fresh.length}`)}
+ if(list.some(n=>n.kind==='invite'&&!notifSeenIds.has(n.id)&&!data.some(p=>p.shared?.id===n.project_id)))loadSharedProjects();notifFirstLoad=false;list.forEach(n=>notifSeenIds.add(n.id));const remindersBefore=dayPendingReminders().map(n=>n.id).join(',');inAppNotifications=list;renderNotifBadge();if(remindersBefore!==dayPendingReminders().map(n=>n.id).join(','))refreshDayReminders();if(!$('notifPanel')?.hidden)renderNotifPanel()}catch(err){console.warn('Notifications unavailable',err)}importTelegramInbox()}
 function notifWhen(iso){const d=new Date(iso);if(isNaN(d))return '';const diff=(Date.now()-d)/6e4;if(diff<1)return 'только что';if(diff<60)return `${Math.round(diff)} мин назад`;if(diff<1440)return `${Math.round(diff/60)} ч назад`;return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}
 function notifPanelEl(){let el=$('notifPanel');if(!el){el=document.createElement('div');el.id='notifPanel';el.className='notif-panel';el.setAttribute('role','dialog');el.setAttribute('aria-label','Уведомления');el.hidden=true;document.body.appendChild(el);
  el.addEventListener('click',e=>{const proj=e.target.closest('[data-notif-open-project]');if(proj){closeNotifPanel();activeProject=proj.dataset.notifOpenProject;switchView('tasks');renderAll();return}const item=e.target.closest('[data-notif-task]');if(item){const project=item.dataset.notifProject,id=Number(item.dataset.notifTask);closeNotifPanel();if(project){activeProject=project;if(typeof switchView==='function')switchView('tasks');renderAll();openTask(id)}else if(typeof switchView==='function')switchView('inbox');return}if(e.target.closest('#notifMarkAll'))markAllNotificationsRead()})}return el}
 function notifLate(date){const m=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return '';const n=new Date();n.setHours(0,0,0,0);const days=Math.round((n-new Date(+m[1],+m[2]-1,+m[3]))/864e5);if(days<1)return '';const w=days%10===1&&days%100!==11?'день':(days%10>=2&&days%10<=4&&(days%100<10||days%100>=20))?'дня':'дней';return ` на ${days} ${w}`}
 function renderNotifPanel(){const el=notifPanelEl(),seen=seenDeadlineKeys(),deadlines=deadlineItems(),assigned=inAppNotifications||[];const label={overdue:'Просрочено',today:'Срок сегодня',tomorrow:'Срок завтра'};
  const dl=deadlines.map(d=>`<button class="notif-item notif-${d.kind}${seen.has(d.key)?'':' is-new'}" type="button" data-notif-task="${d.task.id}" data-notif-project="${esc(d.project)}"><span class="notif-kind">${label[d.kind]}${d.kind==='overdue'?notifLate(d.date):''} · до ${esc(d.task.end)}</span><span class="notif-title">${esc(d.task.title)}</span><span class="notif-meta">${[d.project||'Мои задачи',d.task.status,d.task.owner].filter(Boolean).map(esc).join(' · ')}</span>${String(d.task.description||'').trim()?`<span class="notif-desc">${esc(String(d.task.description).replace(/\s+/g,' ').trim().slice(0,110))}${String(d.task.description).trim().length>110?'…':''}</span>`:''}</button>`).join('');
- const as=assigned.map(n=>{const sp=n.project_id?data.find(x=>x.shared?.id===n.project_id):null;const invite=n.kind==='invite';const attrs=sp?(invite?` data-notif-open-project="${esc(sp.name)}"`:(n.task_id?` data-notif-task="${esc(n.task_id)}" data-notif-project="${esc(sp.name)}"`:'')):'';const tag=attrs?'button':'div';return `<${tag} class="notif-item${n.read_at?'':' is-new'}"${attrs?' type="button"'+attrs:''}><span class="notif-kind">${invite?'Вас добавили в общий проект':'Вам назначена задача'} · ${esc(notifWhen(n.created_at))}</span><span class="notif-title">${esc(n.title)}</span><span class="notif-meta">${[invite?'':n.project,n.due?'срок '+n.due:'',n.sender_name?'от '+n.sender_name:''].filter(Boolean).map(esc).join(' · ')}</span></${tag}>`}).join('');
- el.innerHTML=`<div class="notif-head"><strong>Уведомления</strong>${unreadNotifCount()?'<button class="notif-link" id="notifMarkAll" type="button">Прочитать все</button>':''}</div>${deadlines.length?`<div class="notif-section">Сроки моих задач</div>${dl}`:''}${assigned.length?`<div class="notif-section">Назначения от коллег</div>${as}`:''}${!deadlines.length&&!assigned.length?'<div class="notif-empty">Новых уведомлений нет</div>':''}${!deadlines.length?'<div class="notif-hint">Напоминания о сроках приходят по задачам, где вы ответственный. Если в задачах вы записаны иначе (например, «Иванов И.»), объедините это имя со своим аккаунтом в разделе «Участники».</div>':''}`;
+ const as=assigned.map(n=>{const sp=n.project_id?data.find(x=>x.shared?.id===n.project_id):null;const invite=n.kind==='invite';const attrs=sp?(invite?` data-notif-open-project="${esc(sp.name)}"`:(n.task_id?` data-notif-task="${esc(n.task_id)}" data-notif-project="${esc(sp.name)}"`:'')):'';const tag=attrs?'button':'div';return `<${tag} class="notif-item${n.read_at?'':' is-new'}"${attrs?' type="button"'+attrs:''}><span class="notif-kind">${invite?'Вас добавили в общий проект':n.kind==='status_request'?'Просьба обновить статус':'Вам назначена задача'} · ${esc(notifWhen(n.created_at))}</span><span class="notif-title">${esc(n.title)}</span><span class="notif-meta">${[invite?'':n.project,n.due?'срок '+n.due:'',n.sender_name?'от '+n.sender_name:''].filter(Boolean).map(esc).join(' · ')}</span></${tag}>`}).join('');
+ el.innerHTML=`<div class="notif-head"><strong>Уведомления</strong>${unreadNotifCount()>dayPendingReminders().length?'<button class="notif-link" id="notifMarkAll" type="button">Отметить прочитанным</button>':''}</div>${deadlines.length?`<div class="notif-section">Сроки моих задач</div>${dl}`:''}${assigned.length?`<div class="notif-section">От коллег</div>${as}`:''}${!deadlines.length&&!assigned.length?'<div class="notif-empty">Новых уведомлений нет</div>':''}${!deadlines.length?'<div class="notif-hint">Напоминания о сроках приходят по задачам, где вы ответственный. Если в задачах вы записаны иначе (например, «Иванов И.»), объедините это имя со своим аккаунтом в разделе «Участники».</div>':''}`;
  const r=$('notifButton').getBoundingClientRect(),w=Math.min(360,window.innerWidth-16);el.style.width=w+'px';el.style.top=(r.bottom+6)+'px';el.style.left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8))+'px'}
-async function markAllNotificationsRead(){const keys=seenDeadlineKeys();deadlineItems().forEach(d=>keys.add(d.key));rememberDeadlines(keys);const unread=(inAppNotifications||[]).filter(n=>!n.read_at);const now=new Date().toISOString();unread.forEach(n=>n.read_at=now);renderNotifBadge();if(unread.length&&cloudSession?.access_token){try{await cloudRequest('/rest/v1/notifications?read_at=is.null&recipient_id=eq.'+encodeURIComponent(cloudSession.user.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:now})})}catch(err){console.warn('Could not mark notifications read',err)}}}
+async function markAllNotificationsRead(){const keys=seenDeadlineKeys();deadlineItems().forEach(d=>keys.add(d.key));rememberDeadlines(keys);const unread=(inAppNotifications||[]).filter(n=>!n.read_at&&n.kind!=='status_request');const now=new Date().toISOString();unread.forEach(n=>n.read_at=now);renderNotifBadge();if(unread.length&&cloudSession?.access_token){try{await cloudRequest('/rest/v1/notifications?read_at=is.null&kind=neq.status_request&recipient_id=eq.'+encodeURIComponent(cloudSession.user.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:now})})}catch(err){console.warn('Could not mark notifications read',err)}}}
 function openNotifPanel(){const el=notifPanelEl();renderNotifPanel();el.hidden=false;$('notifButton').setAttribute('aria-expanded','true');markAllNotificationsRead()}
 function closeNotifPanel(){const el=$('notifPanel');if(el)el.hidden=true;$('notifButton')?.setAttribute('aria-expanded','false')}
 $('notifButton').addEventListener('click',e=>{e.stopPropagation();if($('notifPanel')&&!$('notifPanel').hidden)closeNotifPanel();else openNotifPanel()});
@@ -1453,7 +1467,7 @@ function cancelDrawer(){
 function closeDrawerSafely(){if($('drawer').classList.contains('open')&&drawerDirty())$('saveTask').onclick();else closeDrawer()}
 var autosaveTimer=null;
 function autosaveDrawer(){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>{const t=currentDrawerTask();if(!t||!$('drawer').classList.contains('open'))return;const standalone=selectedStandaloneId!==null;const previousOwner=String(t.owner||'').trim();const v=id=>($(id)?.value||'').trim();
- const next={status:$('dStatus').value,owner:v('dOwner'),start:v('dStart'),end:v('dEnd'),description:v('dDescription')};if(Object.keys(next).every(k=>String(t[k]||'').trim()===next[k]))return;Object.assign(t,next);save();
+ const next={status:$('dStatus').value,owner:v('dOwner'),start:v('dStart'),end:v('dEnd'),description:v('dDescription')};if(Object.keys(next).every(k=>String(t[k]||'').trim()===next[k]))return;Object.assign(t,next);if(next.owner!==previousOwner)t.delegatedBy=cloudSession?.user?.id||'';save();syncDrawerFlags();
  if(!standalone&&t.owner&&t.owner!==previousOwner)notifyTelegramAssignment({owner:t.owner,previousOwner,title:t.title,project:activeProject,due:t.end||'',taskId:t.id});
  if(standalone){renderInbox();renderProjects()}else renderBoard();const note=$('autosaveNote');if(note){note.textContent='Сохранено ✓';note.classList.add('saved');setTimeout(()=>{note.textContent='Изменения сохраняются автоматически';note.classList.remove('saved')},1600)}},500)}
 (function(){const h=$('dTitle');if(!h)return;let orig='';
@@ -1986,8 +2000,186 @@ function wireStyledSelects(view){
  view.addEventListener('mousedown',e=>{const s=e.target.closest?.('select');if(!s||s.multiple||s.disabled||!fine())return;e.preventDefault();openSelectPopup(s)});
  view.addEventListener('keydown',e=>{const s=e.target.closest?.('select');if(!s||s.multiple||s.disabled||!fine())return;if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'&&e.altKey){e.preventDefault();openSelectPopup(s)}});
 }
+function isDayTaskOpen(t) {
+  return !!t && !t.parent && !t.done && !t.archived && !t.completedAt && t.status !== 'Готово' && !t.crm?.cancelled;
+}
+function dayHiddenKeys() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('fintech-kanban-hidden-tasks:'+String(cloudSession?.user?.id||'local')) || '[]');
+    return new Set(Array.isArray(saved) ? saved : []);
+  } catch { return new Set(); }
+}
+function dayPendingReminders() {
+  return inAppNotifications.filter(n => n.kind === 'status_request' && !n.read_at);
+}
+function myDayTabs(showDay) {
+  const count = dayPendingReminders().length;
+  return `<div class="myday-tabs" role="group" aria-label="Вид моих задач">
+    <button class="btn${showDay?' primary':''}" type="button" data-my-day="yes" aria-pressed="${showDay}">Мой день${count?` · 🔔 ${count}`:''}</button>
+    <button class="btn${showDay?'':' primary'}" type="button" data-my-day="no" aria-pressed="${!showDay}">Список задач</button>
+  </div>`;
+}
+function wireMyDayTabs(el) {
+  el.querySelectorAll('[data-my-day]').forEach(button => button.onclick = () => {
+    window.myTasksDay = button.dataset.myDay === 'yes';
+    renderMyTasks();
+    el.querySelector(`[data-my-day="${button.dataset.myDay}"]`)?.focus();
+  });
+}
+function openMyDayTask(project, id) {
+  if (!project) { openStandaloneTask(Number(id)); return; }
+  if (!data.find(p => p.name === project)?.tasks.some(t => String(t.id) === String(id))) return;
+  activeProject = project;
+  renderProjects();
+  openTask(Number(id));
+}
+async function acknowledgeDayReminder(ids) {
+  const user = cloudSession?.user?.id;
+  if (!user || !ids.length) return;
+  const readAt = new Date().toISOString();
+  await cloudRequest(`/rest/v1/notifications?kind=eq.status_request&recipient_id=eq.${encodeURIComponent(user)}&id=in.(${ids.map(encodeURIComponent).join(',')})`, {
+    method:'PATCH', headers:{Prefer:'return=minimal'}, body:JSON.stringify({read_at:readAt})
+  });
+  if (cloudSession?.user?.id !== user) return;
+  const seen = new Set(ids);
+  inAppNotifications = inAppNotifications.map(n => seen.has(String(n.id)) ? {...n,read_at:readAt} : n);
+  refreshDayReminders();
+  renderNotifBadge();
+  if ($('notifPanel') && !$('notifPanel').hidden) renderNotifPanel();
+}
+function refreshDayReminders() {
+  if (activeView !== 'mytasks') return;
+  if (window.myTasksDay) renderDayReminders($('myDayReminders'));
+  const tab = $('myTasksView').querySelector('[data-my-day="yes"]');
+  const count = dayPendingReminders().length;
+  if (tab) tab.textContent = `Мой день${count?` · 🔔 ${count}`:''}`;
+}
+function renderDayReminders(host) {
+  if (!host) return;
+  const reminders = new Map();
+  for (const n of dayPendingReminders()) {
+    const key = n.project_id && n.task_id ? `${n.project_id}:${n.task_id}` : String(n.id);
+    if (!reminders.has(key)) reminders.set(key,{notification:n,ids:[]});
+    reminders.get(key).ids.push(String(n.id));
+  }
+  host.querySelector('h4 span').textContent = reminders.size;
+  const list = host.querySelector('.myday-reminder-list');
+  list.replaceChildren();
+  if (!reminders.size) {
+    list.innerHTML = '<p class="mini">Новых просьб обновить статус нет.</p>';
+    return;
+  }
+  for (const {notification:n,ids} of reminders.values()) {
+    const project = n.project_id ? data.find(p => p.shared?.id === n.project_id) : null;
+    const task = project?.tasks.find(t => String(t.id) === String(n.task_id));
+    const row = document.createElement('div');
+    row.className = 'myday-entry';
+    row.innerHTML = `<div>${task?`<button class="linkbtn" type="button" data-day-open>${esc(task.title)}</button>`:`<strong>${esc(n.title)}</strong>`}
+      <div class="mini">${[n.sender_name && `От ${n.sender_name}`,notifWhen(n.created_at),n.project,n.due&&`до ${n.due}`,ids.length>1&&`×${ids.length}`].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <button class="btn" type="button" data-day-ack>Понятно</button>`;
+    row.querySelector('[data-day-open]')?.addEventListener('click',()=>openMyDayTask(project.name,task.id));
+    const ack = row.querySelector('[data-day-ack]');
+    ack.onclick = async () => {
+      ack.disabled = true;
+      try { await acknowledgeDayReminder(ids); }
+      catch { ack.disabled = false; toast('Не удалось подтвердить напоминание'); }
+    };
+    list.append(row);
+  }
+}
+function renderMyDay(el) {
+  const userId = cloudSession?.user?.id;
+  const names = new Set(myOwnerNames().map(personKey));
+  const ownerMatches = owner => splitOwners(owner).some(name=>names.has(personKey(name)));
+  const assignedToMe = t => ownerMatches(t.owner) || (userId && t.assigneeId===userId) ||
+    (Array.isArray(t.assignees) && t.assignees.some(a=>typeof a==='object' && a ? (userId && a.id===userId)||ownerMatches(a.name)||ownerMatches(a.email) : a===userId||ownerMatches(a)));
+  const hidden = dayHiddenKeys();
+  const open = [...allTasks(),...standaloneTasks.map(t=>({...t,project:''}))]
+    .filter(t=>isDayTaskOpen(t)&&!hidden.has(pinKey(t.project,t.id)))
+    .sort((a,b)=>dateKey(a.end).localeCompare(dateKey(b.end))||String(a.title).localeCompare(String(b.title),'ru'));
+  const mine = open.filter(assignedToMe);
+  const today = localDateKey();
+  const limit = new Date();
+  limit.setDate(limit.getDate()+7);
+  const through = localDateKey(limit);
+  const urgent = t => dateKey(t.end)<=today;
+  const critical = t => t.important || Number(t.crm?.priority)===5;
+  const delegated = t => (t.crm?.requester && ownerMatches((projectMeta.__crmNames__||{})[personKey(t.crm.requester)]||t.crm.requester)) ||
+    (userId && t.delegatedBy===userId);
+  const control = open.filter(t=>splitOwners(t.owner).some(n=>!names.has(personKey(n)))&&delegated(t)&&(urgent(t)||critical(t)));
+  const groups = [
+    ['urgent','Горит','Просроченные задачи и задачи со сроком сегодня',mine.filter(urgent)],
+    ['new','Новое мне','Задачи, назначенные вам и ещё не взятые в работу',mine.filter(t=>t.crm ? t.crm.st==='new' : ['Новые','Новая','Очередь'].includes(t.status))],
+    ['critical','Критичные','Задачи с важностью 5/5 в CRM и задачи, помеченные важными',mine.filter(critical)],
+    ['upcoming','Ближайшие 7 дней','Задачи со сроком от завтра до конца ближайших семи дней',mine.filter(t=>dateKey(t.end)>today&&dateKey(t.end)<=through)],
+    ['control','На моём контроле','Ваши поручения коллегам, которые горят или отмечены как важные',control]
+  ];
+  const section = ([key,title,hint,tasks]) => `<section class="myday-card myday-${key}">
+    <h4>${title} · ${tasks.length}</h4><p class="mini">${hint}</p>
+    ${tasks.length ? tasks.map((t,i)=>`<div class="myday-entry"${i>=5?' hidden':''}>
+      <div><button class="linkbtn" type="button" data-day-task="${esc(t.id)}" data-day-project="${esc(t.project)}">${t.crm?.id?`№${esc(t.crm.id)} · `:''}${esc(t.title)}</button>
+      <div class="mini">${[t.project||t.crm?.pn||'Без проекта',t.owner,t.crm?.requester&&`От ${t.crm.requester}`].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="myday-taskinfo"><span class="pill">${esc(statusLabel(t.status||'Очередь'))}</span>${t.end?`<span${dateKey(t.end)<today?' class="mytask-late"':''}>${dateKey(t.end)<today?'просрочено · ':''}${esc(t.end)}${t.crm?.dueTime?` · ${esc(t.crm.dueTime)}`:''}</span>`:''}</div>
+    </div>`).join(''):'<p class="mini">Задач в этой группе нет.</p>'}
+    ${tasks.length>5?`<button type="button" class="btn" data-day-more>Показать ещё · ${tasks.length-5}</button>`:''}
+  </section>`;
+  el.innerHTML = `<div class="viewhead"><h3>Мои задачи</h3><button class="btn primary" id="addInboxTask" type="button">＋ Задача без проекта</button></div>
+    ${myDayTabs(true)}<div id="jarvisDaySuggestions" class="myday-suggestions" hidden></div>
+    <section class="myday-card myday-reminders" id="myDayReminders"><h4>🔔 Напоминания · <span></span></h4>
+    <p class="mini">Вас попросили обновить статус задачи.</p><div class="myday-reminder-list"></div></section>
+    ${groups.map(section).join('')}<p class="mini">Одна задача может быть в нескольких группах.</p>`;
+  $('addInboxTask').onclick = openStandaloneTaskCreate;
+  wireMyDayTabs(el);
+  renderDayReminders($('myDayReminders'));
+  window.renderJarvisDaySuggestions?.();
+  el.querySelectorAll('[data-day-task]').forEach(b=>b.onclick=()=>openMyDayTask(b.dataset.dayProject,b.dataset.dayTask));
+  el.querySelectorAll('[data-day-more]').forEach(b=>b.onclick=()=>{
+    const more = [...b.parentElement.querySelectorAll('.myday-entry[hidden]')];
+    more.forEach(row=>row.hidden=false);
+    more[0]?.querySelector('button')?.focus();
+    b.remove();
+  });
+}
+function reminderTargets(t) {
+  const mine = new Set(myOwnerNames().map(personKey));
+  return splitOwners(t?.owner).filter(n=>!mine.has(personKey(n)));
+}
+function sendDayStatusRequest() {
+  const task = currentDrawerTask(), project = active();
+  if (selectedStandaloneId !== null || !project?.shared || !isDayTaskOpen(task)) return;
+  const recipients = reminderTargets(task);
+  if (!recipients.length) return;
+  const user = cloudSession?.user?.id;
+  const dialog = friendlyFormDialog({
+    title:'Попросить обновить статус',
+    description:task.title,
+    fields:[{label:'Ответственный',type:'select',options:recipients.map(n=>({label:n,value:n}))}],
+    submitLabel:'Отправить',
+    onSubmit:([name],wrap)=>{
+      const submit = wrap.querySelector('button[type="submit"]');
+      const error = wrap.querySelector('.friendly-error');
+      if (submit.disabled || cloudSession?.user?.id !== user) return false;
+      submit.disabled = true;
+      error.textContent = '';
+      const person = allParticipants().find(p=>personKey(p.name)===personKey(name));
+      cloudRequest('/functions/v1/telegram-notify',{
+        method:'POST',body:JSON.stringify({kind:'status_request',owner:person?.email||name,
+          shared_project_id:project.shared.id,task_id:task.id})
+      }).then(result=>{
+        if (!result?.in_app) throw new Error('Проверьте, что ответственный связан с аккаунтом и состоит в общем проекте.');
+        dialog.close();
+        toast('Запрос отправлен');
+      }).catch(err=>{
+        error.textContent = err.message || 'Не удалось отправить запрос';
+      }).finally(()=>{submit.disabled=false});
+      return false;
+    }
+  });
+  dialog.wrap.addEventListener('click',e=>{if(e.target===dialog.wrap){e.stopImmediatePropagation();dialog.close()}},true);
+}
 function renderMyTasks(){
  const el=$('myTasksView');if(!el)return;
+ if(window.myTasksDay){el.taskFilterScopes=null;renderMyDay(el);return;}
  const projects=data.map(p=>p.name);
  const project=projects.includes(window.myTasksProject)?window.myTasksProject:'';
  const projectTasks=allTasks().filter(t=>!project||t.project===project);
@@ -2042,7 +2234,9 @@ function renderMyTasks(){
  const sections=filter==='focus'?focusSections.map(([key,title,items])=>items.length?`<section class="mytask-group mytask-group-${key}"><h4>${title} <span>${items.length}</span></h4>${listHtml(items)}</section>`:'').join(''):groups.map(([key,title,test])=>{const items=visible.filter(test).sort(key==='done'?(x,y)=>String(y.completedAt||'').localeCompare(String(x.completedAt||''))||String(x.title).localeCompare(String(y.title),'ru'):(x,y)=>dateKey(x.end).localeCompare(dateKey(y.end))||String(x.title).localeCompare(String(y.title),'ru'));return items.length?`<section class="mytask-group mytask-group-${key}"><h4>${title} <span>${items.length}</span></h4>${listHtml(items)}</section>`:''}).join('');
  const empty={focus:'Пока пусто. Создайте задачу без проекта, закрепите задачу из проекта (📌) или назначьте себя ответственным.',pinned:'Закреплённых задач пока нет. Нажмите 📌 на карточке задачи в проекте.',hot:'Горящих задач нет: ни просроченных, ни со сроком на сегодня-завтра, ни помеченных 🔥',noproject:'Задач без проекта пока нет. Создайте быструю задачу кнопкой справа или отправьте её Джарвису в Telegram.',active:'Активных задач нет — всё сделано 🎉',overdue:'Просроченных задач нет',done:'Завершённых задач пока нет',all:'В выбранных проектах нет открытых задач'}[filter];
  const hint=assigned.length||filter==='all'||filter==='done'?'':'<p class="mini" style="margin-top:8px">Здесь собираются задачи, где вы указаны ответственным. Если в задачах вы записаны иначе (например, «Иванов И.»), объедините это имя со своим аккаунтом в разделе «Участники».</p>';
- el.innerHTML=`<div class="viewhead"><div><h3>Мои задачи</h3><div class="mini">${({focus:'Сначала задачи без проекта, потом закреплённые, потом горящие и остальные',noproject:'Личные поручения и быстрые задачи, которые пока не относятся к проекту',pinned:'Задачи из проектов, которые вы закрепили',hot:'Просроченные, со сроком на сегодня-завтра и помеченные 🔥',all:'Все открытые задачи с учётом выбранного проекта и видимости',done:'Завершённые задачи из выбранных проектов'})[filter]||'Все задачи из ваших проектов, где вы ответственный'}</div></div><button class="btn primary" id="addInboxTask">＋ Задача без проекта</button></div><div class="mytask-filters" role="group" aria-label="Фильтр задач"><div class="mytask-filter-selects"><label class="mytask-project-filter">Проект <select id="myTasksProject"><option value="">Все проекты</option>${projects.map(name=>`<option value="${esc(name)}" ${project===name?'selected':''}>${esc(name)}</option>`).join('')}</select></label><label class="mytask-project-filter">Видимость <select id="myTasksVisibility"><option value="visible">Без скрытых</option><option value="withHidden" ${visibility==='withHidden'?'selected':''}>Включая скрытые</option><option value="hidden" ${visibility==='hidden'?'selected':''}>Только скрытые</option></select></label></div><div class="mytask-filter-buttons">${[['focus','Главное'],['noproject','📥 Без проекта'],['pinned','📌 Закреплённые'],['hot','🔥 Горящие'],['active','Активные'],['done','Завершённые'],['all','Все']].map(([k,l])=>`<button type="button" class="btn quick-filter${filter===k?' active':''}" aria-pressed="${filter===k}" data-my-filter="${k}">${l} · ${counts[k]}</button>`).join('')}</div></div>${sections||`<div class="empty-state">${visibility==='hidden'?'В этой подборке нет скрытых задач':empty}${hint}</div>`}`;
+ el.innerHTML=`<div class="viewhead"><div><h3>Мои задачи</h3><div class="mini">${({focus:'Сначала задачи без проекта, потом закреплённые, потом горящие и остальные',noproject:'Личные поручения и быстрые задачи, которые пока не относятся к проекту',pinned:'Задачи из проектов, которые вы закрепили',hot:'Просроченные, со сроком на сегодня-завтра и помеченные 🔥',all:'Все открытые задачи с учётом выбранного проекта и видимости',done:'Завершённые задачи из выбранных проектов'})[filter]||'Все задачи из ваших проектов, где вы ответственный'}</div></div><button class="btn primary" id="addInboxTask">＋ Задача без проекта</button></div>${myDayTabs(false)}<div id="jarvisDaySuggestions" class="myday-suggestions" hidden></div><div class="mytask-filters" role="group" aria-label="Фильтр задач"><div class="mytask-filter-selects"><label class="mytask-project-filter">Проект <select id="myTasksProject"><option value="">Все проекты</option>${projects.map(name=>`<option value="${esc(name)}" ${project===name?'selected':''}>${esc(name)}</option>`).join('')}</select></label><label class="mytask-project-filter">Видимость <select id="myTasksVisibility"><option value="visible">Без скрытых</option><option value="withHidden" ${visibility==='withHidden'?'selected':''}>Включая скрытые</option><option value="hidden" ${visibility==='hidden'?'selected':''}>Только скрытые</option></select></label></div><div class="mytask-filter-buttons">${[['focus','Главное'],['noproject','📥 Без проекта'],['pinned','📌 Закреплённые'],['hot','🔥 Горящие'],['active','Активные'],['done','Завершённые'],['all','Все']].map(([k,l])=>`<button type="button" class="btn quick-filter${filter===k?' active':''}" aria-pressed="${filter===k}" data-my-filter="${k}">${l} · ${counts[k]}</button>`).join('')}</div></div>${sections||`<div class="empty-state">${visibility==='hidden'?'В этой подборке нет скрытых задач':empty}${hint}</div>`}`;
+ wireMyDayTabs(el);
+ window.renderJarvisDaySuggestions?.();
  $('myTasksVisibility').onchange=e=>{
   window.myTasksVisibility=e.target.value;
   renderMyTasks();
@@ -2145,7 +2339,7 @@ function createProject(){ $('projectNameInput').value='';$('projectNameError').t
 function closeProjectCreate(){ $('projectModal').classList.remove('show');$('projectNameInput').value='';$('projectNameError').textContent=''}
 function confirmProjectCreate(){const name=$('projectNameInput').value.trim();if(!name){$('projectNameError').textContent='Введите название проекта.';$('projectNameInput').focus();return}if(data.some(p=>p.name.toLowerCase()===name.toLowerCase())){$('projectNameError').textContent='Проект с таким названием уже существует.';$('projectNameInput').focus();return}data.push({name,tasks:[]});projectMeta[name]={milestones:[],docs:[],links:[],projectDescription:'',projectEssence:'',expectedResult:'',keyMetrics:'',currentFocus:''};activeProject=name;save();closeProjectCreate();renderAll();switchView('tasks');toast('Проект создан')}
 function renderHomeDashboard(){const el=$('homeView');const allTasks=[...data.flatMap(p=>(p.tasks||[]).filter(t=>!t.parent).map(t=>({...t,_project:p.name}))),...standaloneTasks.map(t=>({...t,_project:'Без проекта'}))];const today=new Date();today.setHours(0,0,0,0);const parseDate=value=>{if(!value)return null;const m=String(value).match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);if(m)return new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));const d=new Date(value);return Number.isNaN(d.getTime())?null:new Date(d.getFullYear(),d.getMonth(),d.getDate())};const openTasks=allTasks.filter(t=>!['Готово','Завершено','Выполнено'].includes(t.status));const overdue=allTasks.filter(t=>{const d=parseDate(t.end);return d&&d<today&&!['Готово','Завершено','Выполнено'].includes(t.status)});const soon=allTasks.filter(t=>{const d=parseDate(t.end);return d&&d>=today&&d<=new Date(today.getTime()+7*86400000)&&!['Готово','Завершено','Выполнено'].includes(t.status)});const dueTasks=[...overdue,...soon.filter(t=>!overdue.includes(t))].sort((a,b)=>(parseDate(a.end)||new Date(8640000000000000))-(parseDate(b.end)||new Date(8640000000000000))).slice(0,8);const statusDone=t=>['Готово','Завершено','Выполнено'].includes(t.status);const projectStats=data.map(p=>{const tasks=(p.tasks||[]).filter(t=>!t.parent);const done=tasks.filter(statusDone).length;return {name:p.name,total:tasks.length,done,pct:tasks.length?Math.round(done/tasks.length*100):0,open:tasks.length-done}}).sort((a,b)=>b.open-a.open).slice(0,8);const escTxt=x=>esc(String(x||''));const dayLabel=d=>{if(!d)return 'Без срока';if(d<today)return 'Просрочено';if(d.getTime()===today.getTime())return 'Сегодня';return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})};el.innerHTML=`<div class="home-welcome"><div><h2>Главная</h2><p>Обзор проектов и ближайших задач</p></div><div class="home-actions"><button class="btn" id="homeOpenProjects">Все проекты</button><button class="btn primary" id="homeQuickTask">＋ Новая задача</button></div></div><div class="home-stats"><div class="home-stat"><div class="home-stat-label">Проекты</div><div class="home-stat-value">${data.length}</div><div class="home-stat-note">В текущем портфеле</div></div><div class="home-stat"><div class="home-stat-label">Активные задачи</div><div class="home-stat-value">${openTasks.length}</div><div class="home-stat-note">По всем проектам</div></div><div class="home-stat"><div class="home-stat-label">Срок на 7 дней</div><div class="home-stat-value">${soon.length}</div><div class="home-stat-note">Незавершённые задачи</div></div><div class="home-stat home-stat-action" role="button" tabindex="0" data-home-overdue title="Показать просроченные задачи"><div class="home-stat-label">Просрочено</div><div class="home-stat-value">${overdue.length}</div><div class="home-stat-note">Требуют внимания</div></div></div><div class="home-columns"><div><section class="home-panel"><div class="home-panel-head"><div><h3>Сроки и фокус</h3><small>Просроченные и ближайшие задачи</small></div><button class="smallbtn" id="homeShowAllTasks">Все задачи</button></div>${dueTasks.length?dueTasks.map(t=>{const d=parseDate(t.end),isOver=d&&d<today;return `<div class="home-task" data-home-task="${escTxt(t.id)}" data-home-project="${escTxt(t._project)}"><span class="home-task-dot ${isOver?'overdue':d?'soon':''}"></span><div class="home-task-main"><div class="home-task-title">${escTxt(t.title)}</div><div class="home-task-meta">${escTxt(t._project)} · ${escTxt(t.owner||'Без ответственного')}</div></div><div class="home-task-date">${dayLabel(d)}</div></div>`}).join(''):'<div class="home-empty">Нет просроченных задач и сроков на ближайшую неделю 🎉</div>'}</section></div><div><section class="home-panel"><div class="home-panel-head"><div><h3>Портфель проектов</h3><small>По количеству незавершённых задач</small></div></div>${projectStats.length?projectStats.map(p=>`<div class="home-project-row" data-home-project-row="${escTxt(p.name)}"><div class="home-project-top"><div class="home-project-name">${escTxt(p.name)}</div><span class="pill">${p.pct}%</span></div><div class="home-project-meta">${p.done} из ${p.total} задач завершено · ${p.open} открыто</div><div class="home-progress"><span style="width:${p.pct}%"></span></div></div>`).join(''):'<div class="home-empty">Пока нет проектов</div>'}</section><section class="home-panel"><div class="home-panel-head"><h3>Быстрый переход</h3></div><div class="home-task" id="homeOpenInbox"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Задачи без проекта</div><div class="home-task-meta">${standaloneTasks.length} задач</div></div><span>→</span></div><div class="home-task" id="homeOpenTeam"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Участники команды</div><div class="home-task-meta">Список ответственных</div></div><span>→</span></div><div class="home-task" id="homeOpenRoadmap"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Дорожная карта</div><div class="home-task-meta">Этапы выбранного проекта</div></div><span>→</span></div></section></div></div>`;const allProjectsBtn=$('homeOpenProjects');allProjectsBtn.onclick=()=>{const first=data[0];if(first){activeProject=first.name;renderAll();switchView('tasks')}};$('homeQuickTask').onclick=openStandaloneTaskCreate;$('homeShowAllTasks').onclick=()=>switchView('inbox');$('homeOpenInbox').onclick=()=>switchView('inbox');$('homeOpenTeam').onclick=()=>switchView('people');$('homeOpenRoadmap').onclick=()=>switchView('roadmap');document.querySelectorAll('[data-home-project-row]').forEach(row=>row.onclick=()=>{activeProject=row.dataset.homeProject;renderAll();switchView('tasks')});document.querySelectorAll('[data-home-task]').forEach(row=>row.onclick=()=>{const project=row.dataset.homeProject;if(project!=='Без проекта'&&data.some(p=>p.name===project)){activeProject=project;renderAll();switchView('tasks');const task=data.find(p=>p.name===project)?.tasks.find(t=>String(t.id)===row.dataset.homeTask);if(task)openTask(task.id)}else{switchView('inbox')}})}
-function switchView(view){if(view==='inbox'){window.myTasksFilter='noproject';window.myTasksProject='';view='mytasks'}activeView=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('[data-project]').forEach(b=>b.classList.toggle('active',!['inbox','home','mytasks','people'].includes(view)&&b.dataset.project===activeProject));$('projectHeader').hidden=['inbox','home','mytasks','people'].includes(view);$('taskToolbar').hidden=view!=='tasks';$('standaloneNav').classList.toggle('active',view==='inbox');['board','overviewView','inboxView','myTasksView','roadmapView','documentsView','linksView','peopleView','homeView'].forEach((id,i)=>{let v=['tasks','overview','inbox','mytasks','roadmap','documents','links','people','home'][i];$(id).hidden=v!==view});$('myTasksNav').classList.toggle('active',view==='mytasks');$('viewFooter').textContent=({tasks:'Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности',overview:'Описание, цель, ожидаемый результат и ключевые показатели проекта',inbox:'Задачи без привязки к проектам',mytasks:'Задачи, назначенные тебе в доступных проектах',roadmap:'Этапы проекта и их прогресс · данные сохраняются в браузере',documents:'Документы проекта собраны из задач и добавленных материалов',links:'Ссылки, найденные в задачах, и добавленные вручную',people:'Сотрудники, назначенные ответственными в задачах',home:'Обзор портфеля и задач на основе текущих данных Kanban'})[view];if(view==='overview')renderOverview();if(view==='inbox')renderInbox();if(view==='mytasks')renderMyTasks();if(view==='roadmap')renderRoadmap();if(view==='documents')renderResources('documents');if(view==='links')renderResources('links');if(view==='people')renderPeople();if(view==='home')renderHomeDashboard()}
+function switchView(view){if(view==='inbox'){window.myTasksFilter='noproject';window.myTasksProject='';window.myTasksDay=false;view='mytasks'}activeView=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('[data-project]').forEach(b=>b.classList.toggle('active',!['inbox','home','mytasks','people'].includes(view)&&b.dataset.project===activeProject));$('projectHeader').hidden=['inbox','home','mytasks','people'].includes(view);$('taskToolbar').hidden=view!=='tasks';$('standaloneNav').classList.toggle('active',view==='inbox');['board','overviewView','inboxView','myTasksView','roadmapView','documentsView','linksView','peopleView','homeView'].forEach((id,i)=>{let v=['tasks','overview','inbox','mytasks','roadmap','documents','links','people','home'][i];$(id).hidden=v!==view});$('myTasksNav').classList.toggle('active',view==='mytasks');$('viewFooter').textContent=({tasks:'Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности',overview:'Описание, цель, ожидаемый результат и ключевые показатели проекта',inbox:'Задачи без привязки к проектам',mytasks:'Задачи, назначенные тебе в доступных проектах',roadmap:'Этапы проекта и их прогресс · данные сохраняются в браузере',documents:'Документы проекта собраны из задач и добавленных материалов',links:'Ссылки, найденные в задачах, и добавленные вручную',people:'Сотрудники, назначенные ответственными в задачах',home:'Обзор портфеля и задач на основе текущих данных Kanban'})[view];if(view==='overview')renderOverview();if(view==='inbox')renderInbox();if(view==='mytasks')renderMyTasks();if(view==='roadmap')renderRoadmap();if(view==='documents')renderResources('documents');if(view==='links')renderResources('links');if(view==='people')renderPeople();if(view==='home')renderHomeDashboard()}
 function migrateLegacyComments(){let changed=false;const fix=t=>{if(typeof t?.comment==='string'&&t.comment.includes('\\n')){t.comment=t.comment.replace(/\\n/g,'\n\n');changed=true}};try{data.forEach(p=>(p.tasks||[]).forEach(fix));(standaloneTasks||[]).forEach(fix)}catch(e){}if(changed)save();return changed}
 function renderAll(){migrateLegacyComments();try{mergeSharedIntoData()}catch(e){console.warn('Shared merge failed',e)}renderProjects();$('projectName').textContent=activeProject;$('crumbName').textContent=activeProject;$('subtitle').textContent='';renderOwners();renderBoard();switchView(activeView)}
 $('standaloneToProject').onclick=()=>{const id=selectedStandaloneId;if(!id)return;closeDrawerSafely();setTimeout(()=>openMoveTaskModal(id),0)};$('removeFromProject').onclick=()=>{
@@ -2159,8 +2353,8 @@ $('standaloneToProject').onclick=()=>{const id=selectedStandaloneId;if(!id)retur
 $('deleteTask').onclick=()=>{const standalone=selectedStandaloneId!==null;const list=standalone?standaloneTasks:active().tasks;const t=list.find(x=>x.id===(standalone?selectedStandaloneId:selectedId));if(!t)return;const project=standalone?null:active();const index=list.indexOf(t);const children=standalone?[]:project.tasks.filter(x=>String(x.parent||'')===String(t.id));if(standalone){standaloneTasks=standaloneTasks.filter(x=>x!==t)}else project.tasks=project.tasks.filter(x=>x!==t&&!children.includes(x));save();closeDrawer();if(standalone){renderInbox();renderProjects()}else renderAll();undoToast(`Задача «${t.title}» удалена`,()=>{if(standalone){standaloneTasks.splice(Math.min(index,standaloneTasks.length),0,t)}else{project.tasks.splice(Math.min(index,project.tasks.length),0,t,...children)}save();if(standalone){renderInbox();renderProjects()}else renderAll();toast('Задача восстановлена')})};
 ['dNewLink','dNewDoc'].forEach(id=>{$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!isSendLine(e)){e.preventDefault()}else if(isSendLine(e)){e.preventDefault();addLinkFromInput(id,id==='dNewDoc'?'doc':'link')}else if(e.key==='Escape'){e.preventDefault();$(id).value='';$(id).blur()}})});
 $('newComment').addEventListener('keydown',e=>{if(isSend(e)){e.preventDefault();commitDraftComment()}});$('newComment').addEventListener('blur',commitDraftComment);function commitDraftComment(){const text=$('newComment').value.trim();if(!text)return;const standalone=selectedStandaloneId!==null;const t=standalone?standaloneTasks.find(x=>x.id===selectedStandaloneId):active().tasks.find(x=>x.id===selectedId);if(!t)return;t.comment=(t.comment?t.comment+'\n\n':'')+new Date().toLocaleString('ru-RU')+' — '+text;$('newComment').value='';renderDrawerComments(t);save();refreshAfterTaskChange();toast('Комментарий сохранён')}
-function refreshAfterTaskChange(){try{renderBoard()}catch(e){}try{if(activeView==='mytasks')renderMyTasks();else if(activeView==='home')renderHomeDashboard()}catch(e){}try{renderProjects()}catch(e){}}$('saveTask').onclick=()=>{let standalone=selectedStandaloneId!==null;let t=standalone?standaloneTasks.find(x=>x.id===selectedStandaloneId):active().tasks.find(t=>t.id===selectedId);if(!t)return;const previousOwner=String(t.owner||'').trim();t.status=$('dStatus').value;t.owner=$('dOwner').value.trim();t.start=$('dStart').value.trim();t.end=$('dEnd').value.trim();t.description=$('dDescription').value.trim();let extraLink=$('dNewLink').value.trim(),extraDoc=$('dNewDoc').value.trim();if(extraLink){if(!t.extraLinks)t.extraLinks=[];t.extraLinks.push({title:extraLink.split(/\s+/)[0],url:extraLink.split(/\s+/).slice(1).join(' ')||extraLink})}if(extraDoc){if(!t.documents)t.documents=[];t.documents.push({title:extraDoc.split(/\s+/)[0],url:extraDoc.split(/\s+/).slice(1).join(' ')||extraDoc})}let c=$('newComment').value.trim();if(c)t.comment=(t.comment?t.comment+'\n\n':'')+new Date().toLocaleString('ru-RU')+' — '+c;save();if(!standalone&&t.owner&&t.owner!==previousOwner){notifyTelegramAssignment({owner:t.owner,previousOwner,title:t.title,project:activeProject,due:t.end||'',taskId:t.id})}if(standalone){renderInbox();renderProjects()}else renderAll();closeDrawer();toast(cloudSession?.access_token?'Сохранено':'Сохранено в браузере')};
-$('closeDrawer').onclick=$('cancelEdit').onclick=closeDrawerSafely;$('overlay').onclick=closeDrawerSafely;$('newProject').onclick=createProject;$('cancelStandaloneTask').onclick=closeStandaloneTaskCreate;$('confirmStandaloneTask').onclick=confirmStandaloneTaskCreate;onBackdrop($('standaloneTaskModal'),()=>{if($('standaloneTitle').value.trim())confirmStandaloneTaskCreate();else closeStandaloneTaskCreate()});$('standaloneTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmStandaloneTaskCreate()}else if(e.key==='Escape'){e.preventDefault();closeStandaloneTaskCreate()}});$('standaloneTaskModal').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeStandaloneTaskCreate()}});$('cancelProjectCreate').onclick=closeProjectCreate;$('confirmProjectCreate').onclick=confirmProjectCreate;onBackdrop($('projectModal'),()=>{if($('projectNameInput').value.trim())confirmProjectCreate();else closeProjectCreate()});$('projectNameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmProjectCreate()}else if(e.key==='Escape'){e.preventDefault();closeProjectCreate()}});$('projectToTask').onclick=convertProjectToTask;$('deleteProject').onclick=beginDeleteProject;$('cancelNew').onclick=closeNew;$('createTask').onclick=()=>{let title=$('newTitle').value.trim();if(!title){toast('Введите название задачи');return}active().tasks.push({id:Date.now(),title,start:todayRu(),end:$('newEnd').value.trim(),status:$('newStatus').value,rawStatus:$('newStatus').value,owner:$('newOwner').value.trim(),description:'',comment:'',link:'',mt:''});save();closeNew();renderAll();toast('Задача создана')};
+function refreshAfterTaskChange(){try{renderBoard()}catch(e){}try{if(activeView==='mytasks')renderMyTasks();else if(activeView==='home')renderHomeDashboard()}catch(e){}try{renderProjects()}catch(e){}}$('saveTask').onclick=()=>{let standalone=selectedStandaloneId!==null;let t=standalone?standaloneTasks.find(x=>x.id===selectedStandaloneId):active().tasks.find(t=>t.id===selectedId);if(!t)return;const previousOwner=String(t.owner||'').trim();t.status=$('dStatus').value;t.owner=$('dOwner').value.trim();t.start=$('dStart').value.trim();t.end=$('dEnd').value.trim();t.description=$('dDescription').value.trim();let extraLink=$('dNewLink').value.trim(),extraDoc=$('dNewDoc').value.trim();if(extraLink){if(!t.extraLinks)t.extraLinks=[];t.extraLinks.push({title:extraLink.split(/\s+/)[0],url:extraLink.split(/\s+/).slice(1).join(' ')||extraLink})}if(extraDoc){if(!t.documents)t.documents=[];t.documents.push({title:extraDoc.split(/\s+/)[0],url:extraDoc.split(/\s+/).slice(1).join(' ')||extraDoc})}if(t.owner!==previousOwner)t.delegatedBy=cloudSession?.user?.id||'';let c=$('newComment').value.trim();if(c)t.comment=(t.comment?t.comment+'\n\n':'')+new Date().toLocaleString('ru-RU')+' — '+c;save();if(!standalone&&t.owner&&t.owner!==previousOwner){notifyTelegramAssignment({owner:t.owner,previousOwner,title:t.title,project:activeProject,due:t.end||'',taskId:t.id})}if(standalone){renderInbox();renderProjects()}else renderAll();closeDrawer();toast(cloudSession?.access_token?'Сохранено':'Сохранено в браузере')};
+$('closeDrawer').onclick=$('cancelEdit').onclick=closeDrawerSafely;$('overlay').onclick=closeDrawerSafely;$('newProject').onclick=createProject;$('cancelStandaloneTask').onclick=closeStandaloneTaskCreate;$('confirmStandaloneTask').onclick=confirmStandaloneTaskCreate;onBackdrop($('standaloneTaskModal'),()=>{if($('standaloneTitle').value.trim())confirmStandaloneTaskCreate();else closeStandaloneTaskCreate()});$('standaloneTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmStandaloneTaskCreate()}else if(e.key==='Escape'){e.preventDefault();closeStandaloneTaskCreate()}});$('standaloneTaskModal').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeStandaloneTaskCreate()}});$('cancelProjectCreate').onclick=closeProjectCreate;$('confirmProjectCreate').onclick=confirmProjectCreate;onBackdrop($('projectModal'),()=>{if($('projectNameInput').value.trim())confirmProjectCreate();else closeProjectCreate()});$('projectNameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmProjectCreate()}else if(e.key==='Escape'){e.preventDefault();closeProjectCreate()}});$('projectToTask').onclick=convertProjectToTask;$('deleteProject').onclick=beginDeleteProject;$('cancelNew').onclick=closeNew;$('createTask').onclick=()=>{let title=$('newTitle').value.trim();if(!title){toast('Введите название задачи');return}active().tasks.push({id:Date.now(),title,start:todayRu(),end:$('newEnd').value.trim(),status:$('newStatus').value,rawStatus:$('newStatus').value,owner:$('newOwner').value.trim(),delegatedBy:cloudSession?.user?.id||'',description:'',comment:'',link:'',mt:''});save();closeNew();renderAll();toast('Задача создана')};
 $('taskSearch').oninput=renderBoard;
 $('globalSearch').oninput=()=>{const q=$('globalSearch').value.trim().toLowerCase(),box=$('globalSearchResults');if(!q){box.hidden=true;box.innerHTML='';return}const matches=allTasks().filter(t=>!t.parent&&(`${t.title} ${t.description||''} ${t.owner||''} ${t.comment||''}`).toLowerCase().includes(q)).slice(0,50);box.innerHTML=matches.length?matches.map(t=>`<button class="global-search-result" data-global-task="${t.id}" data-global-project="${esc(t.project)}">${esc(t.title)}<small>${esc(t.project)} · ${esc(t.status||'')}</small></button>`).join(''):'<div style="padding:10px;color:#7b8798">Ничего не найдено</div>';box.hidden=false;box.querySelectorAll('[data-global-task]').forEach(b=>b.onclick=()=>{activeProject=b.dataset.globalProject;renderAll();box.hidden=true;$('globalSearch').value='';openTask(Number(b.dataset.globalTask));});};
 document.addEventListener('click',e=>{if(!e.target.closest('.global-search-wrap'))$('globalSearchResults').hidden=true});
@@ -2471,7 +2665,8 @@ async function removeAvatar(){const id=cloudSession?.user?.id;if(!id)return;try{
 (function pinsAndFlags(){
   document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pin-task]');if(!b)return;e.preventDefault();e.stopPropagation();const on=togglePin(activeProject,b.dataset.pinTask);toast(on?'Закреплено в «Моих задачах»':'Откреплено');renderBoard()},true);
   const drawerInfo=()=>{const standalone=selectedStandaloneId!==null;const t=typeof currentDrawerTask==='function'?currentDrawerTask():null;return {standalone,t}};
-  window.syncDrawerFlags=function(){const {standalone,t}=drawerInfo();const pin=$('pinTask'),imp=$('importantTask');if(!pin||!imp)return;pin.hidden=standalone||!t;imp.hidden=!t;if(!t)return;const pinned=!standalone&&isPinned(activeProject,t.id);pin.setAttribute('aria-pressed',String(pinned));pin.textContent=pinned?'📌 Закреплено':'📌 Закрепить';imp.setAttribute('aria-pressed',String(!!t.important));imp.textContent=t.important?'🔥 Важная':'🔥 Отметить важной'};
+  window.syncDrawerFlags=function(){const {standalone,t}=drawerInfo();const pin=$('pinTask'),imp=$('importantTask');if(!pin||!imp)return;pin.hidden=standalone||!t;imp.hidden=!t;$('requestTaskStatus').hidden=standalone||!active()?.shared||!isDayTaskOpen(t)||!reminderTargets(t).length;if(!t)return;const pinned=!standalone&&isPinned(activeProject,t.id);pin.setAttribute('aria-pressed',String(pinned));pin.textContent=pinned?'📌 Закреплено':'📌 Закрепить';imp.setAttribute('aria-pressed',String(!!t.important));imp.textContent=t.important?'🔥 Важная':'🔥 Отметить важной'};
+  $('requestTaskStatus').onclick=sendDayStatusRequest;
   $('pinTask')?.addEventListener('click',()=>{const {standalone,t}=drawerInfo();if(standalone||!t)return;const on=togglePin(activeProject,t.id);toast(on?'Закреплено в «Моих задачах»':'Откреплено');syncDrawerFlags()});
   $('importantTask')?.addEventListener('click',()=>{const {t}=drawerInfo();if(!t)return;if(t.important)delete t.important;else t.important=true;save();syncDrawerFlags();try{renderBoard()}catch(e){}if(activeView==='mytasks')renderMyTasks()});
   ['openTask','openStandaloneTask'].forEach(n=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){const r=o.apply(this,arguments);try{syncDrawerFlags()}catch(e){}return r}});
@@ -3618,11 +3813,90 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
   window.__lab={tick,expire:()=>{ss.set(String(Date.now()-1000));tick()}};
 })();
 
+function jarvisDayProposals(request,apply) {
+  const cache = new Map(), retries = new Map(), inFlight = new Set();
+  const storageKey = id => `fintech-kanban-jarvis-day:${id}`;
+  const dailyResult = id => {
+    if (cache.has(id)) return cache.get(id);
+    try {
+      const result = JSON.parse(localStorage.getItem(storageKey(id))||'null');
+      if (result && Array.isArray(result.actions)) cache.set(id,result);
+    } catch {}
+    return cache.get(id);
+  };
+  const saveResult = (id,result) => {
+    cache.set(id,result);
+    try { localStorage.setItem(storageKey(id),JSON.stringify(result)); } catch {}
+  };
+  const availableTask = (id,hidden) => standaloneTasks.find(t=>t.id===id&&isDayTaskOpen(t)&&!hidden.has(pinKey('',t.id)));
+  const proposalItems = actions => {
+    const hidden = dayHiddenKeys(), seen = new Set();
+    return actions.flatMap(a=>{
+      if (a?.type!=='move_task_to_project'||typeof a.reason!=='string'||!a.reason.trim()||seen.has(a.id)) return [];
+      const task = availableTask(a.id,hidden);
+      if (!task || !data.some(p=>!p.shared&&p.name===a.project)) return [];
+      seen.add(a.id);
+      return [{a,task}];
+    }).slice(0,5);
+  };
+  function render() {
+    const host = $('jarvisDaySuggestions'), id = cloudSession?.user?.id;
+    if (!host) return;
+    const result = id&&dailyResult(id);
+    const items = result?.date===localDateKey() ? proposalItems(result.actions) : [];
+    host.hidden = !items.length;
+    if (!items.length) { host.replaceChildren(); return; }
+    host.innerHTML = `<section class="myday-card myday-new" aria-label="Подсказки Джарвиса"><h4>Джарвис предлагает проекты</h4>
+      ${items.map(({a,task},i)=>`<div class="myday-entry">
+        <div><button class="linkbtn" type="button" data-jarvis-day-open="${task.id}">${esc(task.title)}</button>
+          <div class="mini">Проект «${esc(a.project)}» · ${esc(a.reason)}</div></div>
+        <div class="myday-actions"><button class="btn" type="button" data-day-apply="${i}" aria-label="Перенести: ${esc(task.title)}">Перенести</button>
+          <button class="btn" type="button" data-day-dismiss="${i}" aria-label="Пропустить: ${esc(task.title)}">Пропустить</button></div>
+      </div>`).join('')}</section>`;
+    host.querySelectorAll('[data-jarvis-day-open]').forEach(b=>b.onclick=()=>openStandaloneTask(Number(b.dataset.jarvisDayOpen)));
+    const resolve = (index,shouldMove) => {
+      if (cloudSession?.user?.id!==id || dailyResult(id)!==result) return;
+      const {a} = items[index];
+      const moved = shouldMove && !!proposalItems([a]).length && apply(a);
+      saveResult(id,{...result,actions:result.actions.filter(x=>x.id!==a.id)});
+      if (moved) { save();renderAll();toast('Задача перенесена'); }
+      else { render();if(shouldMove)toast('Задача или проект изменились'); }
+    };
+    host.querySelectorAll('[data-day-apply]').forEach(b=>b.onclick=()=>resolve(Number(b.dataset.dayApply),true));
+    host.querySelectorAll('[data-day-dismiss]').forEach(b=>b.onclick=()=>resolve(Number(b.dataset.dayDismiss),false));
+  }
+  async function check() {
+    const id = cloudSession?.user?.id, date = localDateKey();
+    if (!id || !cloudStateReady || document.hidden) return;
+    if (dailyResult(id)?.date===date || inFlight.has(id) || Date.now()<(retries.get(id)||0)) return;
+    if (!data.some(p=>!p.shared)) return;
+    const hidden = dayHiddenKeys();
+    const ids = standaloneTasks.filter(t=>isDayTaskOpen(t)&&!hidden.has(pinKey('',t.id))).map(t=>t.id);
+    if (!ids.length) return;
+    retries.set(id,Date.now()+15*60*1000);
+    inFlight.add(id);
+    try {
+      const response = await request({mode:'project_suggestions',taskIds:ids.slice(0,150)});
+      if (cloudSession?.user?.id!==id || !Array.isArray(response?.actions)) return;
+      const actions = proposalItems(response.actions).map(({a})=>a);
+      saveResult(id,{date,actions});
+      render();
+    } catch {
+      // The next check can retry. A failed daily scan must not block the rest of Kanban.
+    } finally { inFlight.delete(id); }
+  }
+  window.renderJarvisDaySuggestions = render;
+  setInterval(check,3000);
+  document.addEventListener('visibilitychange',()=>{
+    if (!document.hidden) {render();check();}
+  });
+}
 /* ИИ-ассистент: чат с Edge Function `assistant`; предложенные действия применяются только после подтверждения */
 (function aiAssistantModule(){
   const btn=$('aiTopButton'),panel=$('aiPanel'),log=$('aiLog'),input=$('aiInput'),form=$('aiForm');
   if(!btn||!panel)return;
   let history=[],busy=false;
+  const request = body => cloudRequest('/functions/v1/assistant',{method:'POST',body:JSON.stringify(body)});
   const sync=()=>{btn.hidden=!(typeof cloudSession!=='undefined'&&cloudSession&&cloudSession.access_token)};
   setInterval(sync,2000);sync();
   const add=(text,cls)=>{const d=document.createElement('div');d.className='ai-msg '+(cls||'bot');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d};
@@ -3654,7 +3928,7 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
       if(project){const meta=projectMeta[project.name]||{};const all=[...defaultStatuses(),...(meta.extraStatuses||[])];const order=Array.isArray(meta.statusOrder)?meta.statusOrder.filter(x=>all.includes(x)):[];task.status=[...order,...all.filter(x=>!order.includes(x))][0]||'Очередь';project.tasks.push(task)}else standaloneTasks.push(task);
       return true}
     if(a.type==='move_task_to_project'){
-      const f=findTask(a.id);if(!f||f.p||!standaloneTasks.some(t=>t===f.t)||f.t.archived||f.t.completedAt||f.t.parent)return false;
+      const f=findTask(a.id);if(!f||f.p||!isDayTaskOpen(f.t))return false;
       const project=data.find(p=>p.name===a.project&&!p.shared);if(!project)return false;
       project.tasks.push({...f.t,id:freshTaskId()});standaloneTasks=standaloneTasks.filter(t=>t!==f.t);return true}
     if(a.type==='update_task'){const f=findTask(a.id);if(!f)return false;const t=f.t;
@@ -3676,13 +3950,14 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
     if(busy||!text.trim())return;busy=true;$('aiSend').disabled=true;
     add(text,'me');history.push({role:'user',content:text});input.value='';const wait=add('Думаю…');
     try{
-      const res=await cloudRequest('/functions/v1/assistant',{method:'POST',headers:{Authorization:'Bearer '+cloudSession.access_token},body:JSON.stringify({messages:history.slice(-12)})});
+      const res=await request({messages:history.slice(-12)});
       wait.textContent=res.reply||'Готово.';history.push({role:'assistant',content:res.reply||''});showActions(Array.isArray(res.actions)?res.actions:[]);
     }catch(e){wait.textContent='Не получилось: '+(e&&e.message?e.message:'ошибка связи')}
     finally{busy=false;$('aiSend').disabled=false;input.focus()}}
   form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(input.value)}});
   $('aiChips').addEventListener('click',e=>{const b=e.target.closest('[data-ai-q]');if(b)ask(b.dataset.aiQ)});
+  jarvisDayProposals(request,apply);
   window.__ai={open,apply,describe,ask:t=>{open(true);return ask(t)}};
 })();
 
@@ -4075,7 +4350,7 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
     const off=r.status==='cancelled'||!!r.archived;
     if(r.status==='cancelled'&&!was.cancelled){t.status='Готово';if(!t.completedAt)t.completedAt=new Date().toISOString()}
     if(r.assignee){const al=n=>(projectMeta.__crmNames__||{})[personKey(n)]||n;const names=[];[r.assignee,...(r.additionalNames||[])].forEach(n=>{const v=al(n);if(v&&!names.some(x=>personKey(x)===personKey(v)))names.push(v)});t.owner=names.join(', ')}
-    t.crm={aid:r.assigneeId||'',add:Array.isArray(r.additional)?r.additional:[],addNames:Array.isArray(r.additionalNames)?r.additionalNames:[],seen:was.seen,at:was.at,upd:upd,sent:was.sent||[],cids:was.cids||[],cseen:was.cseen||0,cl:was.cl,mine:!!was.mine,pn:was.pn||'',cancelled:off,why:r.status==='cancelled'?'cancelled':(r.archived?'archived':''),st:r.status||'',asked:was.asked||false,id:r.id,productId:r.productId,version:r.version,dueTime:r.dueTime||'',dueTz:r.dueTz||'',requester:r.requester||'',protocolId:r.protocolId||'',comments:r.comments||0,updatedAt:r.updatedAt||'',snap:{title:v.title,description:v.description,status:v.status||t.status,end:v.end,start:v.start!==undefined?v.start:(t.start||'')}}}
+    t.crm={aid:r.assigneeId||'',add:Array.isArray(r.additional)?r.additional:[],addNames:Array.isArray(r.additionalNames)?r.additionalNames:[],seen:was.seen,at:was.at,upd:upd,sent:was.sent||[],cids:was.cids||[],cseen:was.cseen||0,cl:was.cl,mine:!!was.mine,pn:was.pn||'',cancelled:off,why:r.status==='cancelled'?'cancelled':(r.archived?'archived':''),st:r.status||'',asked:was.asked||false,id:r.id,productId:r.productId,version:r.version,dueTime:r.dueTime||'',dueTz:r.dueTz||'',requester:r.requester||'',priority:r.priority??was.priority,protocolId:r.protocolId||'',comments:r.comments||0,updatedAt:r.updatedAt||'',snap:{title:v.title,description:v.description,status:v.status||t.status,end:v.end,start:v.start!==undefined?v.start:(t.start||'')}}}
   // Чек-лист: пункты CRM ↔ чек-лист карточки. Связь — cid и снимок csnap у пункта; c.cl.ids — какие пункты CRM мы уже знаем.
   function mergeCl(t,r){
     const c=t.crm;if(!Array.isArray(r.checklist))return false;
@@ -4172,7 +4447,7 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
         const byId=new Map(crmTasks().filter(t=>Number(t.crm.productId)===Number(prod.id)).map(t=>[String(t.crm.id),t]));
         for(const rt of tasks){
           let t=byId.get(String(rt.id));
-          if(t){byId.delete(String(rt.id));if(t.crm.version!==rt.version||t.crm.gone){merge(t,rt,t.crm.gone&&rt.status!=='cancelled');changed=true}}
+          if(t){byId.delete(String(rt.id));if(rt.priority!=null&&t.crm.priority!==rt.priority){t.crm.priority=rt.priority;changed=true}if(t.crm.version!==rt.version||t.crm.gone){merge(t,rt,t.crm.gone&&rt.status!=='cancelled');changed=true}}
           else if(rt.status!=='cancelled'){t=newTask(rt);standaloneTasks.push(t);changed=true}
           else continue;
           if(t.crm.pn!==prod.name){t.crm.pn=prod.name;changed=true}
