@@ -117,6 +117,28 @@ try {
   await page.locator('.task', { hasText: 'Срок на сегодня' }).waitFor({ timeout: 6000 });
   const savedToday = await page.evaluate(() => active().tasks.find((task) => task.title === 'Срок на сегодня')?.end);
   if (savedToday !== todayLabel) throw new Error(`Today's deadline was not saved: ${savedToday}`);
+
+  // The same calendar must set today on an existing task with an empty deadline.
+  await page.evaluate(() => {
+    const task = active().tasks.find((item) => item.title === 'Срок на сегодня');
+    task.end = '';
+    save();
+    openTask(task.id);
+  });
+  const taskDateWrap = page.locator('#dEnd').locator('xpath=..');
+  await taskDateWrap.locator('.date-proxy').evaluate((proxy) => { proxy.showPicker = () => {}; });
+  await taskDateWrap.locator('.date-btn').click();
+  if (await taskDateWrap.locator('.date-proxy').inputValue()) throw new Error('Opening an empty existing-task date picker must not preselect today');
+  const existingToday = await page.evaluate(() => {
+    const key = localDateKey();
+    const [year, month, day] = key.split('-');
+    const proxy = document.querySelector('#dEnd').parentElement.querySelector('.date-proxy');
+    proxy.value = key;
+    proxy.dispatchEvent(new Event('change', { bubbles: true }));
+    return `${day}.${month}.${year}`;
+  });
+  await page.waitForFunction((today) => active().tasks.find((task) => task.title === 'Срок на сегодня')?.end === today, existingToday);
+  await page.evaluate(() => closeDrawer());
   await add();
   await page.mouse.click(5, 5);
   if (await page.locator('#modal').evaluate((m) => m.classList.contains('show'))) throw new Error('Outside click on an empty dialog should close it');
