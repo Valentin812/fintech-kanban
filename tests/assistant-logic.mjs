@@ -1,22 +1,26 @@
 // node --experimental-strip-types tests/assistant-logic.mjs
 import assert from 'node:assert/strict';
-const { buildContext, sanitizeReply, knownTaskIds, cleanMessages, knownMeetingIds, projectNames } = await import('../supabase/functions/assistant/logic.ts');
+const { buildContext, sanitizeReply, knownStandaloneTaskIds, knownTaskIds, cleanMessages, knownMeetingIds, projectNames } = await import('../supabase/functions/assistant/logic.ts');
 const state = {
   data: [{ name: 'Альфа', tasks: [
-    { id: 1, title: 'Первая', status: 'Очередь', owner: 'Я', end: '30.10.2026' },
+    { id: 1, title: 'Первая', status: 'Очередь', owner: 'Я', end: '30.10.2026', description: 'Подключить оплату в CRM' },
     { id: 2, title: 'Старая', status: 'Готово', completedAt: '2026-10-01' },
     { id: 3, title: 'Подзадача', parent: '1' },
   ] }],
-  standaloneTasks: [{ id: 9, title: 'Одиночная', status: 'Очередь' }],
+  standaloneTasks: [{ id: 9, title: 'Одиночная', status: 'Очередь', description: 'Настроить карточку клиента' }, { id: 10, title: 'Архив', archived: true }, { id: 11, title: 'Готовая', completedAt: '2026-10-01' }, { id: 12, title: 'Подзадача', parent: '9' }],
   quickNotes: [{ text: 'позвонить' }],
-  projectMeta: { Альфа: { keyNotes: [{ text: 'Продолжим в декабре' }] }, __meetings__: { list: [{ id: 'm1', date: '2026-10-20', title: 'Созвон с банком', projects: ['Альфа'], summary: 'Обсудили тарифы', prep: '', tasks: [] }] } },
+  projectMeta: { Альфа: { projectEssence: 'CRM для работы с клиентами', keyNotes: [{ text: 'Продолжим в декабре' }] }, __meetings__: { list: [{ id: 'm1', date: '2026-10-20', title: 'Созвон с банком', projects: ['Альфа'], summary: 'Обсудили тарифы', prep: '', tasks: [] }] } },
 };
 const ctx = buildContext(state, '2026-10-27');
 assert.match(ctx, /#1 \| Альфа \| Первая/);
 assert.match(ctx, /#9 \| \(без проекта\)/);
+assert.match(ctx, /Настроить карточку клиента/);
+assert.match(ctx, /Проекты для сопоставления:[\s\S]*Альфа — цель: CRM для работы с клиентами/);
 assert.ok(!ctx.includes('Старая') && !ctx.includes('Подзадача'), 'completed tasks and subtasks are not in the context');
 assert.match(ctx, /позвонить/);
 const ids = knownTaskIds(state);
+const standaloneIds = knownStandaloneTaskIds(state);
+assert.deepEqual([...standaloneIds], [9], 'only open, top-level standalone tasks can be moved');
 assert.ok(ids.has(1) && ids.has(9) && ids.has(2));
 
 const good = sanitizeReply('Вот: {"reply":"Сделаю","actions":[{"type":"create_task","project":"Альфа","title":"Новая","end":"31.10.2026","extra":"x"},{"type":"update_task","id":1,"fields":{"status":"В работе","end":"bad","evil":1}},{"type":"add_subtasks","parent_id":1,"titles":["а","б"]},{"type":"add_note","text":"заметка"}]}', ids);
@@ -25,6 +29,15 @@ assert.equal(good.actions.length, 4);
 assert.deepEqual(good.actions[1], { type: 'update_task', id: 1, fields: { status: 'В работе' } });
 assert.equal(good.actions[0].end, '31.10.2026');
 assert.ok(!('extra' in good.actions[0]));
+const moves = sanitizeReply(JSON.stringify({ reply: 'Нашёл совпадение', actions: [
+  { type: 'move_task_to_project', id: 9, project: 'альфа', reason: 'Название и описание относятся к CRM' },
+  { type: 'move_task_to_project', id: 1, project: 'Альфа', reason: 'не подходит: это уже проектная задача' },
+  { type: 'move_task_to_project', id: 777, project: 'Альфа', reason: 'неизвестная задача' },
+  { type: 'move_task_to_project', id: 9, project: 'Чужой', reason: 'неизвестный проект' },
+  { type: 'move_task_to_project', id: 9, project: 'Альфа', reason: '' },
+] }), ids, { standaloneIds, projects: projectNames(state) });
+assert.deepEqual(moves.actions, [{ type: 'move_task_to_project', id: 9, project: 'Альфа', reason: 'Название и описание относятся к CRM' }]);
+
 // Unknown ids, bad types and bad dates are dropped.
 const bad = sanitizeReply('{"reply":"x","actions":[{"type":"update_task","id":777,"fields":{"status":"A"}},{"type":"delete_all"},{"type":"create_task","title":""},{"type":"add_subtasks","parent_id":5,"titles":["a"]},"str",null]}', ids);
 assert.equal(bad.actions.length, 0);

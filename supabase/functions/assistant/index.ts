@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildContext, cleanMessages, knownMeetingIds, knownTaskIds, projectNames, sanitizeReply, SYSTEM_PROMPT } from "./logic.ts";
+import { buildContext, cleanMessages, knownMeetingIds, knownStandaloneTaskIds, knownTaskIds, projectNames, sanitizeReply, SYSTEM_PROMPT } from "./logic.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -96,5 +96,5 @@ Deno.serve(async (req) => {
   }).catch((e) => { console.error("GigaChat chat error:", String((e as Error)?.message ?? e).slice(0, 200)); return null; });
   if (!chat || !chat.ok) { console.error("GigaChat chat HTTP error:", chat?.status); return json({ error: "Ассистент временно недоступен." }, 502); }
   const answer = String((await chat.json().catch(() => null))?.choices?.[0]?.message?.content ?? "");
-  return json(sanitizeReply(answer, knownTaskIds(state), { meetingIds: knownMeetingIds(state), projects: projectNames(state) }));
+  return json(sanitizeReply(answer, knownTaskIds(state), { meetingIds: knownMeetingIds(state), standaloneIds: knownStandaloneTaskIds(state), projects: projectNames(state) }));
 });

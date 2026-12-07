@@ -8,7 +8,8 @@ export type Action =
   | { type: "add_note"; text: string }
   | { type: "create_meeting"; title: string; date: string; time: string; prep: string; projects: string[] }
   | { type: "set_meeting"; id: string; fields: { summary?: string; prep?: string; projects?: string[] } }
-  | { type: "meeting_tasks"; meeting_id: string; tasks: { title: string; project: string }[] };
+  | { type: "meeting_tasks"; meeting_id: string; tasks: { title: string; project: string }[] }
+  | { type: "move_task_to_project"; id: number; project: string; reason: string };
 
 const MAX_TASKS_IN_CONTEXT = 150;
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -17,13 +18,14 @@ const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").tri
 export function buildContext(state: any, todayIso: string): string {
   const rows: string[] = [];
   const open = (t: any) => t && !t.archived && !t.completedAt && !t.parent;
+  // Сначала задачи без проекта: они нужны для адресного поиска, даже если на доске много проектных задач.
+  for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) {
+    if (open(t)) rows.push(`#${t.id} | (без проекта) | ${clip(t.title, 120)} | ${clip(t.status, 20)} | ${clip(t.owner, 30)} | ${clip(t.end, 12)} | ${clip(t.description, 240)}`);
+  }
   for (const p of Array.isArray(state?.data) ? state.data : []) {
     for (const t of Array.isArray(p?.tasks) ? p.tasks : []) {
-      if (open(t)) rows.push(`#${t.id} | ${clip(p.name, 40)} | ${clip(t.title, 120)} | ${clip(t.status, 20)} | ${clip(t.owner, 30)} | ${clip(t.end, 12)}`);
+      if (open(t)) rows.push(`#${t.id} | ${clip(p.name, 40)} | ${clip(t.title, 120)} | ${clip(t.status, 20)} | ${clip(t.owner, 30)} | ${clip(t.end, 12)} | ${clip(t.description, 240)}`);
     }
-  }
-  for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) {
-    if (open(t)) rows.push(`#${t.id} | (без проекта) | ${clip(t.title, 120)} | ${clip(t.status, 20)} | ${clip(t.owner, 30)} | ${clip(t.end, 12)}`);
   }
   const notes = (Array.isArray(state?.quickNotes) ? state.quickNotes : []).slice(0, 20).map((n: any) => `- ${clip(n?.text, 120)}`);
   const meetings = meetingList(state).slice(0, 25).map((m: any) =>
@@ -32,11 +34,21 @@ export function buildContext(state: any, todayIso: string): string {
   for (const [name, meta] of Object.entries(state?.projectMeta ?? {})) {
     for (const k of Array.isArray((meta as any)?.keyNotes) ? (meta as any).keyNotes.slice(0, 5) : []) keyNotes.push(`${clip(name, 40)}: ${clip(k?.text, 200)}`);
   }
-  const projects = (Array.isArray(state?.data) ? state.data : []).map((p: any) => clip(p?.name, 40)).filter(Boolean);
+  const projects = (Array.isArray(state?.data) ? state.data : []).map((p: any) => {
+    const meta = state?.projectMeta?.[String(p?.name ?? "")] ?? {};
+    const details = [
+      ["описание", p?.description || meta?.projectDescription],
+      ["цель", meta?.projectEssence],
+      ["результат", meta?.expectedResult],
+      ["показатели", meta?.keyMetrics],
+      ["фокус", meta?.currentFocus],
+    ].map(([label, value]: string[]) => value ? `${label}: ${clip(value, 120)}` : "").filter(Boolean);
+    return `- ${clip(p?.name, 40)}${details.length ? ` — ${details.join("; ").slice(0, 620)}` : ""}`;
+  }).filter((x: string) => x !== "- ");
   return [
     `Сегодня: ${todayIso}.`,
-    `Проекты: ${projects.join("; ") || "нет"}.`,
-    `Открытые задачи (id | проект | название | статус | ответственный | срок), показано ${Math.min(rows.length, MAX_TASKS_IN_CONTEXT)} из ${rows.length}:`,
+    `Проекты для сопоставления:${projects.length ? "\n" + projects.join("\n") : " нет"}.`,
+    `Открытые задачи (id | проект | название | статус | ответственный | срок | описание), показано ${Math.min(rows.length, MAX_TASKS_IN_CONTEXT)} из ${rows.length}:`,
     ...rows.slice(0, MAX_TASKS_IN_CONTEXT),
     notes.length ? "Быстрые заметки:\n" + notes.join("\n") : "Быстрых заметок нет.",
     meetings.length ? "Встречи (id | дата | название | проекты | итог | подготовка | задач):\n" + meetings.join("\n") : "Встреч нет.",
@@ -68,8 +80,11 @@ export const SYSTEM_PROMPT =
   '{"type":"add_note","text":"..."}; ' +
   '{"type":"create_meeting","title":"...","date":"ГГГГ-ММ-ДД","time":"ЧЧ:ММ или пусто","prep":"план подготовки","projects":["имя проекта"]}; ' +
   '{"type":"set_meeting","id":"id встречи из списка","fields":{"summary":"краткий итог","prep":"подготовка","projects":["имя проекта"]}}; ' +
-  '{"type":"meeting_tasks","meeting_id":"id встречи из списка","tasks":[{"title":"...","project":"имя проекта из списка или пусто"}]}. ' +
+  '{"type":"meeting_tasks","meeting_id":"id встречи из списка","tasks":[{"title":"...","project":"имя проекта из списка или пусто"}]}; ' +
+  '{"type":"move_task_to_project","id":число задачи без проекта из списка,"project":"имя проекта из списка","reason":"коротко почему задача относится к проекту"}. ' +
+  "При просьбе найти проекты для задач без проекта сравнивай их названия и описания с описаниями проектов и важными заметками. Предлагай только уверенные совпадения; у каждого переноса укажи короткую причину. Не меняй данные сам и не предлагай перенос, если связь неясна — задай один уточняющий вопрос. " +
   "Если пользователь просит разобрать встречу, прочитай её итог или расшифровку в сообщении, предложи set_meeting с кратким итогом, привязку к проектам и meeting_tasks с задачами; проект указывай только из списка проектов. " +
+  "Если список задач в контексте обрезан (показано меньше, чем всего), прямо скажи, что проверена только видимая часть, и не делай выводов по отсутствующим задачам. " +
   "Не больше 10 действий. Если действий не нужно, верни пустой массив.";
 
 const DATE = /^\d{2}\.\d{2}\.\d{4}$/;
@@ -79,10 +94,11 @@ const dateOrEmpty = (v: unknown) => (DATE.test(String(v ?? "").trim()) ? String(
 export function sanitizeReply(
   raw: string,
   knownIds: Set<number>,
-  ctx: { meetingIds?: Set<string>; projects?: string[] } = {},
+  ctx: { meetingIds?: Set<string>; projects?: string[]; standaloneIds?: Set<number> } = {},
 ): { reply: string; actions: Action[] } {
   const meetingIds = ctx.meetingIds ?? new Set<string>();
   const projects = ctx.projects ?? [];
+  const standaloneIds = ctx.standaloneIds ?? new Set<number>();
   const norm = (v: unknown) => String(v ?? "").toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/\s+/g, " ").trim();
   const projectOf = (v: unknown) => projects.find((p) => norm(p) === norm(v)) ?? "";
   const dayOrEmpty = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "").trim()) ? String(v).trim() : "");
@@ -116,6 +132,10 @@ export function sanitizeReply(
       if (!knownIds.has(parent)) continue;
       const titles = (Array.isArray(a.titles) ? a.titles : []).map((t: unknown) => clip(t, 200)).filter(Boolean).slice(0, 10);
       if (titles.length) actions.push({ type: "add_subtasks", parent_id: parent, titles });
+    } else if (a.type === "move_task_to_project") {
+      const id = Number(a.id), project = projectOf(a.project), reason = clip(a.reason, 240);
+      if (!Number.isInteger(id) || !standaloneIds.has(id) || !project || !reason) continue;
+      actions.push({ type: "move_task_to_project", id, project, reason });
     } else if (a.type === "create_meeting") {
       const title = clip(a.title, 200);
       if (title) actions.push({ type: "create_meeting", title, date: dayOrEmpty(a.date), time: timeOrEmpty(a.time), prep: String(a.prep ?? "").trim().slice(0, 4000), projects: (Array.isArray(a.projects) ? a.projects : []).map(projectOf).filter(Boolean).slice(0, 5) });
@@ -139,6 +159,13 @@ export function sanitizeReply(
     }
   }
   return { reply, actions };
+}
+
+export function knownStandaloneTaskIds(state: any): Set<number> {
+  const ids = new Set<number>();
+  const open = (t: any) => t && !t.archived && !t.completedAt && !t.parent && t.id !== undefined;
+  for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) if (open(t)) ids.add(Number(t.id));
+  return ids;
 }
 
 export function knownTaskIds(state: any): Set<number> {
