@@ -116,7 +116,8 @@ try {
     `«Без проекта» should show every task without a project: ${titles}`);
   await page.locator('#myTasksView .mytask-row', { hasText: 'Чужая без проекта' }).click();
   await page.waitForFunction(() => document.querySelector('#drawer').classList.contains('open'));
-  assert(await page.locator('#standaloneToProject').isVisible() && await page.locator('#removeFromProject').isHidden(), 'Drawer should offer «В проект» for tasks without a project');
+  assert(await page.locator('#standaloneToProject').isVisible() && await page.locator('#removeFromProject').isHidden(), 'Drawer should offer project selection for tasks without a project');
+  assert(await page.locator('#standaloneToProject').evaluate((button) => button.closest('.drawer-project-row') !== null), 'Project selection belongs at the top of the task drawer');
   await page.locator('#standaloneToProject').click();
   await page.waitForFunction(() => !document.querySelector('#drawer').classList.contains('open'));
   await page.locator('.move-modal-backdrop .move-modal').waitFor({ timeout: 3000 });
