@@ -168,6 +168,8 @@ try {
   await page.locator('#changelogButton').click();
   await page.locator('#changelogModal.show').waitFor();
   assert(await page.locator('#changelogModal .changelog-entry').count() >= 5, 'Changelog should list the updates');
+  const changelogText = await page.locator('#changelogModal').textContent();
+  assert(changelogText.includes('Проект и срок в карточке задачи') && changelogText.includes('Кнопка «Завершить» в карточке задачи'), 'Changelog should include the latest shipped updates');
   await page.keyboard.press('Escape');
   assert(!(await page.locator('#changelogModal').evaluate((m) => m.classList.contains('show'))), 'Escape closes the changelog');
 
