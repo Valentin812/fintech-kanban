@@ -63,14 +63,20 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.evaluate(() => { activeProject = 'Alpha'; switchView('tasks'); renderAll(); });
 
-  const deleteProjectTop = page.locator('#deleteProjectTop');
-  assert(await deleteProjectTop.isVisible(), 'Project delete action is visible in the project header');
-  assert((await deleteProjectTop.textContent()).includes('Удалить проект'), 'Project owner sees the delete label');
-  await deleteProjectTop.click();
-  await page.locator('#deleteProjectTitle').waitFor({ state: 'visible' });
-  assert(await page.locator('.friendly-dialog input[name="projectDeleteMode"][value="keep"]').isChecked(), 'Deleting a project defaults to preserving its tasks');
-  await page.locator('.friendly-dialog .friendly-cancel').click();
-  assert(await page.evaluate(() => data.some((p) => p.name === 'Alpha' && p.tasks.length === 2)), 'Cancel leaves the project and its tasks unchanged');
+  const archiveProjectTop = page.locator('#archiveProjectTop');
+  assert(await archiveProjectTop.isVisible(), 'Archive action is visible in the project header');
+  assert((await archiveProjectTop.textContent()).includes('В архив'), 'The header action is labeled for archiving');
+  assert(await archiveProjectTop.getAttribute('aria-label') === 'Архивировать проект', 'Archive action has an accessible label');
+  await archiveProjectTop.click();
+  assert((await page.locator('.friendly-dialog h3').textContent()).includes('Убрать проект в архив'), 'Archive action asks for confirmation');
+  assert((await page.locator('.friendly-dialog').textContent()).includes('Вернуть можно в меню проекта'), 'Confirmation explains where the archived project can be restored');
+  await page.locator('.friendly-dialog .btn.primary').click();
+  await page.waitForFunction(() => !data.some((p) => p.name === 'Alpha') && archivedProjects.some((p) => p.name === 'Alpha'));
+  assert(await page.evaluate(() => archivedProjects.find((p) => p.name === 'Alpha')?.tasks.length === 2), 'Archiving preserves all project tasks');
+  await page.evaluate(() => openArchive());
+  await page.locator('[data-arch-restore="0"]').click();
+  await page.waitForFunction(() => data.some((p) => p.name === 'Alpha' && p.tasks.length === 2) && !archivedProjects.some((p) => p.name === 'Alpha'));
+  assert(await page.evaluate(() => activeProject === 'Alpha'), 'Restoring returns to the archived project');
 
   await page.locator('#projectMenuBtn, #projectMenuButton, [aria-controls="projectMenu"]').first().click();
   assert(await page.locator('[data-project-action="__rename"]').isVisible(), 'Menu has the rename item');
