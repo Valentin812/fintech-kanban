@@ -96,6 +96,27 @@ try {
   await page.locator('#newEnd').fill('31.12.2026');
   await page.mouse.click(5, 5);
   await page.locator('.task', { hasText: 'Задача по клику мимо' }).waitFor({ timeout: 6000 });
+
+  // Selecting today in an empty date picker must populate the task deadline.
+  await add();
+  await page.locator('#newTitle').fill('Срок на сегодня');
+  const dateWrap = page.locator('#newEnd').locator('xpath=..');
+  await dateWrap.locator('.date-proxy').evaluate((proxy) => { proxy.showPicker = () => {}; });
+  await dateWrap.locator('.date-btn').click();
+  if (await dateWrap.locator('.date-proxy').inputValue()) throw new Error('Opening an empty date picker must not preselect today');
+  const todayLabel = await page.evaluate(() => {
+    const key = localDateKey();
+    const [year, month, day] = key.split('-');
+    const proxy = document.querySelector('#newEnd').parentElement.querySelector('.date-proxy');
+    proxy.value = key;
+    proxy.dispatchEvent(new Event('change', { bubbles: true }));
+    return `${day}.${month}.${year}`;
+  });
+  if (await page.locator('#newEnd').inputValue() !== todayLabel) throw new Error('Selecting today should fill the deadline');
+  await page.locator('#createTask').click();
+  await page.locator('.task', { hasText: 'Срок на сегодня' }).waitFor({ timeout: 6000 });
+  const savedToday = await page.evaluate(() => active().tasks.find((task) => task.title === 'Срок на сегодня')?.end);
+  if (savedToday !== todayLabel) throw new Error(`Today's deadline was not saved: ${savedToday}`);
   await add();
   await page.mouse.click(5, 5);
   if (await page.locator('#modal').evaluate((m) => m.classList.contains('show'))) throw new Error('Outside click on an empty dialog should close it');
