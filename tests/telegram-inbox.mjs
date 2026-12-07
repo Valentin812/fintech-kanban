@@ -98,6 +98,7 @@ try {
     }
     if (url.pathname.startsWith('/storage/v1/object/sign/task-files/x')) return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('89504e470d0a1a0a', 'hex') });
     if (['/rest/v1/notifications', '/rest/v1/kanban_profiles', '/rest/v1/messenger_accounts', '/rest/v1/shared_projects', '/rest/v1/kanban_avatars'].includes(url.pathname)) return ok([]);
+    if (url.pathname === '/functions/v1/assistant' && request.method() === 'POST' && request.postDataJSON()?.mode === 'project_suggestions') return ok({actions:[]});
     unexpected.push(`${request.method()} ${url.pathname}`);
     return ok({ error: 'Unexpected mocked request' }, 501);
   });

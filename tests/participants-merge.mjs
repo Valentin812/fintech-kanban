@@ -75,6 +75,7 @@ try {
       notifications.push(request.postDataJSON());
       return ok({ sent: true });
     }
+    if (url.pathname === '/functions/v1/assistant' && request.method() === 'POST' && request.postDataJSON()?.mode === 'project_suggestions') return ok({actions:[]});
     unexpected.push(`${request.method()} ${url.pathname}`);
     return ok({ error: 'Unexpected mocked request' }, 501);
   });

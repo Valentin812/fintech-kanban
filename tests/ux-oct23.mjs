@@ -82,6 +82,7 @@ try {
     }
     if (url.pathname === '/functions/v1/admin-users') return ok({ error: 'Forbidden' }, 403);
     if (['/rest/v1/notifications', '/rest/v1/messenger_accounts', '/rest/v1/shared_projects', '/rest/v1/telegram_inbox'].includes(url.pathname)) return ok([]);
+    if (url.pathname === '/functions/v1/assistant' && request.method() === 'POST' && request.postDataJSON()?.mode === 'project_suggestions') return ok({actions:[]});
     unexpected.push(`${request.method()} ${url.pathname}`);
     return ok({ error: 'Unexpected mocked request' }, 501);
   });
