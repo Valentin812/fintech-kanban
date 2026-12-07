@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildContext, cleanMessages, knownMeetingIds, knownTaskIds, projectNames, sanitizeReply, SYSTEM_PROMPT } from "./logic.ts";
+import { buildContext, cleanMessages, knownMeetingIds, knownStandaloneTaskIds, knownTaskIds, projectNames, projectScanState, sanitizeReply, SYSTEM_PROMPT } from "./logic.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -73,12 +73,17 @@ Deno.serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Некорректный запрос." }, 400); }
-  const messages = cleanMessages(body?.messages);
+  const projectScan = body?.mode === "project_suggestions";
+  const messages = projectScan
+    ? [{ role: "user", content: "Проверь открытые задачи без проекта. Верни до пяти вариантов переноса в существующие проекты, каждый с конкретной причиной. Верни пустой actions, если уверенных совпадений нет." }]
+    : cleanMessages(body?.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "Пустой запрос." }, 400);
 
   // Данные читаем на сервере по личности пользователя, а не из тела запроса.
-  const { data: row } = await db.from("kanban_state").select("state").eq("user_id", user.id).maybeSingle();
-  const state = row?.state ?? {};
+  const { data: row, error: stateError } = await db.from("kanban_state").select("state").eq("user_id", user.id).maybeSingle();
+  if (stateError) return json({ error: "Не удалось загрузить задачи." }, 502);
+  const state = projectScan ? projectScanState(row?.state, body?.taskIds) : row?.state ?? {};
+  if (projectScan && (!state.standaloneTasks.length || !projectNames(state).length)) return json({ reply: "", actions: [] });
   const today = new Date().toISOString().slice(0, 10);
 
   const gt = await gigaAccessToken();
@@ -89,12 +94,13 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       model: gigaModel,
       temperature: 0.2,
-      max_tokens: 1800,
-      messages: [{ role: "system", content: SYSTEM_PROMPT + "\n\n" + buildContext(state, today) }, ...messages],
+      max_tokens: projectScan ? 1000 : 1800,
+      messages: [{ role: "system", content: SYSTEM_PROMPT + (projectScan ? "\nЭто автоматический обзор. Допустимо только действие move_task_to_project, не более одного предложения на задачу." : "") + "\n\n" + buildContext(state, today, projectScan) }, ...messages],
     }),
     signal: AbortSignal.timeout(50000),
   }).catch((e) => { console.error("GigaChat chat error:", String((e as Error)?.message ?? e).slice(0, 200)); return null; });
   if (!chat || !chat.ok) { console.error("GigaChat chat HTTP error:", chat?.status); return json({ error: "Ассистент временно недоступен." }, 502); }
   const answer = String((await chat.json().catch(() => null))?.choices?.[0]?.message?.content ?? "");
-  return json(sanitizeReply(answer, knownTaskIds(state), { meetingIds: knownMeetingIds(state), projects: projectNames(state) }));
+  const result = sanitizeReply(answer, knownTaskIds(state), { meetingIds: knownMeetingIds(state), standaloneIds: knownStandaloneTaskIds(state), projects: projectNames(state) });
+  return json(projectScan ? { reply: "", actions: result.actions.filter(a => a.type === "move_task_to_project").slice(0, 5) } : result);
 });

@@ -41,6 +41,9 @@ let remoteState = {
   members: [{ name: 'Яковлев В.', email: 'owner@example.test', linked: true }],
 };
 const saves = [];
+const sharedId = '00000000-0000-4000-8000-000000000010';
+const sharedTask = task(80, 'Обновить статус в общем проекте', { owner: 'colleague@example.test', end: ddmmyy(20) });
+let reminders = [], includeShared = false, scans = 0, acknowledged, sentReminder;
 
 try {
   const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
@@ -56,6 +59,29 @@ try {
     if (url.pathname === '/auth/v1/user') return ok(session.user);
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') return ok([{ user_id: ME, state: remoteState }]);
     if (url.pathname === '/rest/v1/kanban_state') { saves.push(request.postDataJSON()); return route.fulfill({ status: 201, body: '' }); }
+    if (url.pathname === '/functions/v1/assistant' && request.postDataJSON()?.mode === 'project_suggestions') {
+      scans++;
+      const {taskIds} = request.postDataJSON();
+      assert(taskIds.includes(50) && !taskIds.includes(1), 'Scan includes standalone task IDs only');
+      return ok({actions:[
+        {type:'move_task_to_project',id:50,project:'Alpha',reason:'Подходит по теме Alpha'},
+        {type:'move_task_to_project',id:51,project:'CRM',reason:'Подходит по теме CRM'},
+        {type:'create_task',title:'Не выполнять автоматически'}
+      ]});
+    }
+    if (url.pathname === '/functions/v1/telegram-notify') {
+      sentReminder = request.postDataJSON();
+      return ok({in_app:true});
+    }
+    if (url.pathname === '/rest/v1/notifications') {
+      if (request.method() === 'GET') return ok(reminders);
+      acknowledged = url.searchParams.get('id');
+      reminders.forEach(n=>{n.read_at=request.postDataJSON().read_at});
+      return route.fulfill({ status:204 });
+    }
+    if (includeShared && url.pathname === '/rest/v1/shared_projects') return ok([{id:sharedId,name:'Общий',owner_id:ME,meta:{}}]);
+    if (includeShared && url.pathname === '/rest/v1/shared_project_members') return ok([{project_id:sharedId,role:'owner'}]);
+    if (includeShared && url.pathname === '/rest/v1/shared_tasks') return ok([{project_id:sharedId,task_id:80,data:sharedTask}]);
     if (url.pathname === '/functions/v1/admin-users') return ok({ error: 'Forbidden' }, 403);
     if (url.pathname.startsWith('/rest/v1/')) return ok([]);
     unexpected.push(`${request.method()} ${url.pathname}`);
@@ -65,6 +91,10 @@ try {
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
   assert(await page.locator('#myTasksView').isVisible(), 'My tasks opens on startup');
+  await page.locator('#jarvisDaySuggestions').waitFor({state:'visible'});
+  assert(scans===1, 'Jarvis runs on startup without opening the chat');
+  assert(await page.evaluate(()=>standaloneTasks.some(t=>t.id===50)&&standaloneTasks.some(t=>t.id===51)), 'Automatic analysis does not move tasks');
+  assert((await page.locator('#jarvisDaySuggestions').textContent()).includes('Подходит по теме Alpha'), 'Suggestion explains its project match');
   const projectFilter = page.locator('#myTasksProject');
   const filterRows = await page.locator('.mytask-filters').evaluate((filters) => {
     const project = filters.querySelector('#myTasksProject').getBoundingClientRect();
@@ -200,6 +230,39 @@ try {
     }
   }
   await page.evaluate(() => window.__listWidth.set(0));
+  includeShared = true;
+  reminders = [21,22].map(id=>({id,kind:'status_request',title:sharedTask.title,sender_name:'Коллега',created_at:new Date().toISOString(),read_at:null,project_id:sharedId,task_id:80}));
+  await page.evaluate(async () => {
+    await loadSharedProjects();
+    await loadNotifications();
+    const [alpha] = data;
+    alpha.tasks.push({id:82,title:'Поручение коллеге',owner:'Коллега',delegatedBy:cloudSession.user.id,important:true,status:'В работе'});
+    alpha.tasks.push({id:83,title:'Критическая CRM',owner:'Яковлев В.',crm:{priority:5,st:'new'},status:'Очередь'});
+  });
+  await page.locator('[data-my-day="yes"]').click();
+  assert((await page.locator('.myday-card h4').allTextContents()).filter(t=>!t.includes('Джарвис')).map(t=>t.split(' · ')[0]).join('|')==='🔔 Напоминания|Горит|Новое мне|Критичные|Ближайшие 7 дней|На моём контроле','My Day has the requested groups');
+  assert((await page.locator('.myday-urgent').textContent()).includes('Просроченная'), 'Overdue task is urgent');
+  assert((await page.locator('.myday-upcoming').textContent()).includes('На завтра'), 'Tomorrow appears in upcoming');
+  assert((await page.locator('.myday-new').textContent()).includes('Критическая CRM') && (await page.locator('.myday-critical').textContent()).includes('Критическая CRM'), 'Task can be listed in multiple groups');
+  assert((await page.locator('.myday-control').textContent()).includes('Поручение коллеге'), 'Delegated urgent or important tasks are on control');
+  assert(await page.locator('#myDayReminders .myday-entry').count()===1, 'Repeated reminders merge by task');
+  await page.locator('#notifButton').click();
+  await page.locator('#notifButton').click();
+  assert(!acknowledged, 'Reading the bell does not acknowledge status requests');
+  await page.locator('#myDayReminders [data-day-open]').click();
+  await page.locator('#requestTaskStatus').click();
+  await page.getByRole('button',{name:'Отправить',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('.friendly-dialog.show'));
+  assert(sentReminder?.kind==='status_request' && sentReminder.task_id===80 && sentReminder.shared_project_id===sharedId,'Status request identifies the shared task');
+  await page.locator('#closeDrawer').click();
+  await page.getByRole('button',{name:'Понятно',exact:true}).click();
+  await page.locator('#myDayReminders .myday-entry').waitFor({state:'hidden'});
+  assert(acknowledged==='in.(21,22)', 'Acknowledgement persists for each grouped reminder');
+  await page.getByRole('button',{name:'Пропустить: Вторая без проекта',exact:true}).click();
+  await page.getByRole('button',{name:'Перенести: Быстрая без проекта',exact:true}).click();
+  assert(await page.evaluate(()=>!standaloneTasks.some(t=>t.id===50)&&standaloneTasks.some(t=>t.id===51)&&data.find(p=>p.name==='Alpha').tasks.some(t=>t.title==='Быстрая без проекта')), 'Only the confirmed suggestion moves its task');
+  assert(scans===1, 'Automatic analysis is not repeated on reload or view changes on the same day');
+  assert(!unexpected.length, `Unexpected requests: ${unexpected.join('; ')}`);
   assert(!errors.length, `Browser page errors: ${errors.join('; ')}`);
   console.log('My tasks focus OK: no-project first, pinned, hot/overdue, rest; pin + important saved; subtask form');
 } finally {

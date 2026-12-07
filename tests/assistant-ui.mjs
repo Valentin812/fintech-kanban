@@ -76,11 +76,17 @@ try {
     }
     if (url.pathname === '/functions/v1/assistant') {
       const body = JSON.parse(request.postData() || '{}');
+      if (body.mode === 'project_suggestions') {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({actions:[]}) });
+        return;
+      }
       globalThis.__asked = body;
       const last = body.messages[body.messages.length - 1].content;
       const reply = last.includes('ошибка')
         ? null
-        : { reply: 'Предлагаю создать задачу и заметку.', actions: [{ type: 'create_task', project: '', title: 'Позвонить Азату', description: '', owner: '', end: '30.10.2026' }, { type: 'add_note', text: 'Купить воды' }] };
+        : last.includes('без проекта')
+          ? { reply: 'Нашёл подходящий проект.', actions: [{ type: 'move_task_to_project', id: 9001, project: 'CRM', reason: 'Название и описание относятся к работе с клиентами.' }] }
+          : { reply: 'Предлагаю создать задачу и заметку.', actions: [{ type: 'create_task', project: '', title: 'Позвонить Азату', description: '', owner: '', end: '30.10.2026' }, { type: 'add_note', text: 'Купить воды' }] };
       if (!reply) { await route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ error: 'Ассистент временно недоступен.' }) }); return; }
       await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(reply) });
       return;
@@ -123,6 +129,21 @@ try {
   if (!(await page.locator('.ai-actions').textContent()).includes('Уже есть')) throw new Error('Duplicate must be flagged: ' + (await page.locator('.ai-actions').textContent()));
   await page.locator('[data-ai-apply]').click();
   if ((await page.evaluate(() => standaloneTasks.filter((t) => t.title === 'Позвонить Азату').length)) !== 1) throw new Error('Assistant must not duplicate an existing task');
+  // Поиск проекта предлагает перенос, но не меняет задачу до подтверждения.
+  await page.evaluate(() => {
+    data.push({ name: 'CRM', tasks: [] });
+    projectMeta.CRM = { projectEssence: 'CRM для работы с клиентами' };
+    standaloneTasks.push({ id: 9001, title: 'Обновить карточку клиента', description: 'Проверить поля клиента в CRM', start: '01.12.2026', end: '', status: 'Очередь', owner: '' });
+    save();renderAll();
+  });
+  await page.locator('#aiChips button', { hasText: 'Разобрать без проекта' }).click();
+  await page.locator('.ai-actions').waitFor();
+  const proposal = await page.locator('.ai-actions').textContent();
+  if (!proposal.includes('CRM') || !proposal.includes('работе с клиентами')) throw new Error('Move proposal should show project and reason: ' + proposal);
+  if (!(await page.evaluate(() => standaloneTasks.some((t) => t.id === 9001)))) throw new Error('Task must stay standalone until confirmation');
+  await page.locator('[data-ai-apply]').click();
+  const moved = await page.evaluate(() => ({ standalone: standaloneTasks.some((t) => t.id === 9001), projectTask: data.find((p) => p.name === 'CRM')?.tasks.find((t) => t.title === 'Обновить карточку клиента') }));
+  if (moved.standalone || !moved.projectTask || moved.projectTask.id === 9001) throw new Error('Confirmed task move failed: ' + JSON.stringify(moved));
   // Server error is shown politely.
   await page.locator('#aiInput').fill('вызови ошибка');
   await page.locator('#aiInput').press('Enter');

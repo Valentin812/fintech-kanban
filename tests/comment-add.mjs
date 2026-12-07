@@ -49,6 +49,7 @@ try {
     if (url.pathname === '/rest/v1/kanban_state') { saves.push(request.postDataJSON()); return route.fulfill({ status: 201, body: '' }); }
     if (url.pathname === '/functions/v1/admin-users') return ok({ error: 'Forbidden' }, 403);
     if (url.pathname.startsWith('/rest/v1/')) return ok([]);
+    if (url.pathname === '/functions/v1/assistant' && request.method() === 'POST' && request.postDataJSON()?.mode === 'project_suggestions') return ok({actions:[]});
     unexpected.push(`${request.method()} ${url.pathname}`);
     return ok({ error: 'Unexpected mocked request' }, 501);
   });

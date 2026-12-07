@@ -22,7 +22,7 @@ const browser = await chromium.launch(launchOptions);
 
 const T = (o) => ({ productId: 7, description: '', priority: 3, due: '', dueTime: '', dueTz: 'Asia/Yekaterinburg', assignee: 'Валентин', requester: 'Сергей Админ', protocolId: '', comments: 0, createdAt: '2026-10-27T08:00:00Z', updatedAt: '', archived: false, start: '', clTotal: 0, clDone: 0, checklist: null, ...o });
 const crm = { calls: [], conflictNext: false, created: null, nextItem: 700, comments: [{ id: '800', task_id: '220', body: 'Ждём ответа банка', created_at: '2026-10-27T10:00:00Z', author_name: 'Сергей Админ', created_by: '104' }], sentKeys: new Map(), tasks: [
-  T({ id: '220', title: 'Провести встречу', status: 'new', version: 3, protocolId: '35', comments: 1, start: '2026-10-26', due: '2026-10-30', clTotal: 2, clDone: 1, checklist: [{ id: '600', title: 'Позвонить', completed: true }, { id: '601', title: 'Согласовать время', completed: false }] }),
+  T({ id: '220', title: 'Провести встречу', status: 'new', priority: 5, version: 3, protocolId: '35', comments: 1, start: '2026-10-26', due: '2026-10-30', clTotal: 2, clDone: 1, checklist: [{ id: '600', title: 'Позвонить', completed: true }, { id: '601', title: 'Согласовать время', completed: false }] }),
   T({ id: '221', title: 'Организовать встречу', status: 'active', version: 5, due: '2026-10-28', dueTime: '18:00' }),
   T({ id: '222', title: 'Отменённая', status: 'cancelled', version: 2 }),
 ] };
@@ -178,7 +178,7 @@ try {
   if (t220.start !== '26.10.2026' || t220.end !== '30.10.2026') throw new Error('Start date from CRM: ' + t220.start);
   if (t221.start !== '27.10.2026') throw new Error('Without start in CRM the created date is used: ' + t221.start);
   if (t220.checklist.map((i) => i.text + (i.done ? '+' : '-')).join('|') !== 'Позвонить+|Согласовать время-' || t220.checklist[0].cid !== '600') throw new Error('Checklist from CRM: ' + JSON.stringify(t220.checklist));
-  if (t220.crm.pn !== 'Ремонты' || 'priority' in t220.crm) throw new Error('Project name stored, priority not');
+  if (t220.crm.pn !== 'Ремонты' || t220.crm.priority !== 5 || t221.crm.priority !== 3) throw new Error('Project name and priority must be stored for My Day');
   if (await page.evaluate(() => !projectMeta.__crm__?.enabled)) throw new Error('Enabled flag must be stored');
   if (crm.calls.some((c) => c.action === 'update' || c.action === 'checklist')) throw new Error('Nothing must be pushed back right after the pull: ' + JSON.stringify(crm.calls.filter((c) => c.action === 'update' || c.action === 'checklist')));
   await page.locator('[data-my-filter="all"]').click();
