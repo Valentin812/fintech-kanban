@@ -154,7 +154,35 @@ try {
   await page.keyboard.press('Escape');
 
   // «Мои задачи»: no-project first, then pinned, then hot, then the rest.
-  await page.evaluate(() => { window.myTasksFilter = undefined; switchView('mytasks'); });
+  await page.evaluate((userId) => {
+    data.find((p) => p.name === 'Alpha').tasks.push(
+      { id: 91, title: 'Поручение Сергею', status: 'В работе', owner: 'Сухов Е.', delegatedBy: userId },
+      { id: 92, title: 'Назначено себе', status: 'Очередь', owner: 'Яковлев В.', delegatedBy: userId },
+      { id: 93, title: 'Поручение не мной', status: 'В работе', owner: 'Лена', delegatedBy: '00000000-0000-4000-8000-000000000002' },
+      { id: 94, title: 'Поручение завершено', status: 'Готово', owner: 'Сухов Е.', delegatedBy: userId },
+    );
+    data.find((p) => p.name === 'CRM').tasks.push({ id: 95, title: 'Поручение CRM', status: 'Очередь', owner: 'Лена', crm: { requester: 'Яковлев В.' } });
+    standaloneTasks.push({ id: 96, title: 'Поручение без проекта', status: 'Очередь', owner: 'Андрей', delegatedBy: userId });
+  }, ME);
+  await page.evaluate(() => { window.myTasksFilter = undefined; window.myTasksDelegated = false; switchView('mytasks'); });
+  await page.locator('[data-my-delegated="yes"]').click();
+  const delegatedTitles = () => page.locator('#myTasksView .mytask-title').allTextContents();
+  let delegated = await delegatedTitles();
+  assert(delegated.includes('Поручение Сергею') && delegated.includes('Поручение CRM') && delegated.includes('Поручение без проекта'), 'Assigned-by-me view combines project, CRM and standalone tasks');
+  assert(!delegated.includes('Назначено себе') && !delegated.includes('Поручение не мной') && !delegated.includes('Поручение завершено'), 'View excludes self-assigned, others\' assignments and completed tasks');
+  await page.locator('#myTasksProject').selectOption('CRM');
+  assert((await delegatedTitles()).join() === 'Поручение CRM', 'Project filter works in assigned-by-me view');
+  await page.locator('#myTasksProject').selectOption('');
+  await page.locator('[data-delegated-owner="сухов е."]').click();
+  assert((await delegatedTitles()).join() === 'Поручение Сергею', 'Employee filter limits tasks to one responsible person');
+  await page.getByRole('button', { name: 'Скрыть: Поручение Сергею', exact: true }).click();
+  assert(!(await delegatedTitles()).includes('Поручение Сергею'), 'Hidden delegated task is excluded by default');
+  await page.locator('#myTasksVisibility').selectOption('hidden');
+  assert((await delegatedTitles()).join() === 'Поручение Сергею', 'Visibility filter can show hidden delegated tasks');
+  await page.getByRole('button', { name: 'Вернуть: Поручение Сергею', exact: true }).click();
+  await page.locator('#myTasksVisibility').selectOption('visible');
+  await page.locator('[data-my-day="no"]').click();
+
   const chips = await page.locator('.mytask-filters [data-my-filter]').evaluateAll((els) => els.map((e) => e.dataset.myFilter));
   assert(chips.slice(0, 4).join() === 'focus,noproject,pinned,hot', `Chip order: ${chips}`);
   assert(await page.locator('[data-my-filter="focus"]').getAttribute('aria-pressed') === 'true', '«Главное» is the default');
