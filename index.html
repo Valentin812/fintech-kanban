@@ -647,7 +647,7 @@ body.dark-theme .shared-invite{border-top-color:#2a3547}body.dark-theme .shared-
 .modal.file-drop .modalcard{outline:2px dashed var(--blue);outline-offset:-4px}.mf-chip{display:inline-flex;gap:4px;align-items:center;margin-right:6px}.modal-attach{margin-top:8px}
 .attach-drop{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:2px;padding:0 2px;border:1px dashed transparent;border-radius:9px;line-height:1.2}.attach-file{display:inline-block;padding:7px 2px;font-weight:600;word-break:break-all}#drawer.file-drop .attach-drop{padding:6px 10px;border-color:var(--blue);background:rgba(59,111,214,.10)}#drawer.file-drop{outline:2px dashed var(--blue);outline-offset:-4px}
 .mytask-filters{display:grid;gap:6px;margin:4px 0 18px}
-.mytask-filter-selects,.mytask-filter-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mytask-filter-selects,.mytask-filter-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.delegated-assignee-filters{display:flex;gap:8px;overflow-x:auto;max-width:960px;padding:4px 0 8px}.delegated-assignee-filter{display:flex;flex:0 0 132px;min-height:48px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;text-align:left;white-space:normal}.delegated-assignee-filter small{font-size:11px;color:var(--muted,#788397);font-weight:500}.delegated-assignee-filter.active{border-color:var(--blue,#2878f0);background:#edf4ff;color:#1d4ed8}.delegated-hint{max-width:960px;margin:-8px 0 12px;color:var(--muted,#788397)}
 .mytask-group{max-width:960px;margin:0 0 18px}
 .mytask-group h4{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#556173}
 .mytask-group h4 span{font-weight:600;color:#7a8597;margin-left:4px}
@@ -2014,16 +2014,21 @@ function dayPendingReminders() {
 }
 function myDayTabs(showDay) {
   const count = dayPendingReminders().length;
+  const delegated=!!window.myTasksDelegated;
   return `<div class="myday-tabs" role="group" aria-label="Вид моих задач">
     <button class="btn${showDay?' primary':''}" type="button" data-my-day="yes" aria-pressed="${showDay}">Мой день${count?` · 🔔 ${count}`:''}</button>
-    <button class="btn${showDay?'':' primary'}" type="button" data-my-day="no" aria-pressed="${!showDay}">Список задач</button>
+    <button class="btn${!showDay&&!delegated?' primary':''}" type="button" data-my-day="no" aria-pressed="${!showDay&&!delegated}">Мои задачи</button>
+    <button class="btn${delegated?' primary':''}" type="button" data-my-delegated="yes" aria-pressed="${delegated}">Порученные мной</button>
   </div>`;
 }
 function wireMyDayTabs(el) {
-  el.querySelectorAll('[data-my-day]').forEach(button => button.onclick = () => {
-    window.myTasksDay = button.dataset.myDay === 'yes';
+  el.querySelectorAll('[data-my-day],[data-my-delegated]').forEach(button => button.onclick = () => {
+    const delegated=button.hasAttribute('data-my-delegated');
+    window.myTasksDay=!delegated&&button.dataset.myDay==='yes';
+    window.myTasksDelegated=delegated;
     renderMyTasks();
-    el.querySelector(`[data-my-day="${button.dataset.myDay}"]`)?.focus();
+    const selector=delegated?'[data-my-delegated]':'[data-my-day="'+button.dataset.myDay+'"]';
+    el.querySelector(selector)?.focus();
   });
 }
 function openMyDayTask(project, id) {
@@ -2177,9 +2182,71 @@ function sendDayStatusRequest() {
   });
   dialog.wrap.addEventListener('click',e=>{if(e.target===dialog.wrap){e.stopImmediatePropagation();dialog.close()}},true);
 }
+function renderAssignedByMe(el){
+ const projects=data.map(p=>p.name);
+ const project=projects.includes(window.myTasksProject)?window.myTasksProject:'';
+ const email=String(cloudSession?.user?.email||'').trim().toLocaleLowerCase();
+ const userId=cloudSession?.user?.id||'';
+ const names=myOwnerNames();
+ const owners=t=>String(t.owner||'').split(/[;,\n]+/).map(x=>x.trim()).filter(Boolean);
+ const isMe=name=>{const key=String(name||'').trim().toLocaleLowerCase();return names.includes(key)||!!email&&key===email};
+ const others=t=>[...new Set(owners(t).filter(name=>!isMe(name)))];
+ const requesterIsMe=t=>{const requester=String(t.crm?.requester||'').trim();if(!requester)return false;const mapped=String((projectMeta.__crmNames__||{})[personKey(requester)]||requester).trim().toLocaleLowerCase();return names.includes(mapped)||!!email&&mapped===email};
+ const wasAssignedByMe=t=>!!userId&&t.delegatedBy===userId||requesterIsMe(t);
+ const isDone=t=>t.status==='Готово'||!!t.done||!!t.archived;
+ const all=[...allTasks(),...(standaloneTasks||[]).map(t=>({...t,project:''}))];
+ const candidates=all.filter(t=>!t.parent&&(!project||t.project===project)&&!isDone(t)&&wasAssignedByMe(t)&&others(t).length);
+ const hiddenStorageKey='fintech-kanban-hidden-tasks:'+String(userId||'local');
+ let hiddenKeys=new Set();
+ try{const saved=JSON.parse(localStorage.getItem(hiddenStorageKey)||'[]');if(Array.isArray(saved))hiddenKeys=new Set(saved)}catch(e){}
+ const isHidden=t=>hiddenKeys.has(pinKey(t.project||'',t.id));
+ const visibility=window.myTasksVisibility||'visible';
+ const byVisibility=t=>visibility==='withHidden'||isHidden(t)===(visibility==='hidden');
+ const listed=candidates.filter(byVisibility);
+ const people=new Map();
+ listed.forEach(t=>others(t).forEach(name=>{const key=personKey(name);if(!key)return;const item=people.get(key)||{name,count:0};item.count++;people.set(key,item)}));
+ const employees=[...people.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'));
+ const wanted=String(window.myTasksDelegatedOwner||'');
+ const selected=employees.some(([key])=>key===wanted)?wanted:'';
+ window.myTasksDelegatedOwner=selected;
+ const visible=selected?listed.filter(t=>others(t).some(name=>personKey(name)===selected)):listed;
+ const statusClass=st=>({'Очередь':'queue','В работе':'progress','На анализе':'review','Готово':'done'})[st]||'custom';
+ const tkey=t=>pinKey(t.project||'',t.id);
+ const row=t=>{
+  const id=esc(t.id),projectName=esc(t.project||''),key=esc(tkey(t)),late=t.end&&!isDone(t)&&isPast(t.end);
+  const namesForTask=others(t).join(', '),status=t.status||'Очередь';
+  const hidden=isHidden(t),label=hidden?'Вернуть':'Скрыть';
+  return '<button type="button" class="mytask-row'+(isDone(t)?' is-done':'')+'" data-my-open="'+id+'" data-my-project="'+projectName+'" data-my-key="'+key+'">'+
+   '<span class="mytask-dot st-'+statusClass(status)+'" aria-hidden="true"></span>'+
+   '<span class="mytask-main"><span class="mytask-title">'+(t.important?'<span class="mytask-flag" title="Важная">🔥</span> ':'')+esc(t.title)+'</span>'+
+   '<span class="mytask-meta"><span>'+esc(t.project||'Без проекта')+'</span><span>Ответственный: '+esc(namesForTask)+'</span>'+(t.end?'<span class="'+(late?'mytask-late':'')+'">'+(late?'просрочено · ':'до ')+esc(t.end)+'</span>':'')+'</span></span>'+
+   '<span class="mytask-status st-'+statusClass(status)+'">'+esc(statusLabel(status))+'</span>'+
+   '<span class="mytask-hide-action" role="button" tabindex="0" data-my-hide aria-label="'+label+': '+esc(t.title)+'">'+label+'</span></button>';
+ };
+ const sortTasks=(a,b)=>dateKey(a.end).localeCompare(dateKey(b.end))||String(a.title).localeCompare(String(b.title),'ru');
+ const statuses=[...new Set(['Очередь','В работе','На анализе',...visible.map(t=>t.status||'Очередь')])];
+ const sections=statuses.map(status=>{const items=visible.filter(t=>(t.status||'Очередь')===status).sort(sortTasks);return items.length?'<section class="mytask-group mytask-group-'+statusClass(status)+'"><h4>'+esc(statusLabel(status))+' <span>'+items.length+'</span></h4><div class="mytask-list">'+items.map(row).join('')+'</div></section>':''}).join('');
+ const ownerButtons='<button type="button" class="btn delegated-assignee-filter'+(!selected?' active':'')+'" data-delegated-owner="" aria-pressed="'+(!selected)+'"><span>Все участники</span><small>Открыто '+listed.length+'</small></button>'+employees.map(([key,item])=>'<button type="button" class="btn delegated-assignee-filter'+(selected===key?' active':'')+'" data-delegated-owner="'+esc(key)+'" aria-pressed="'+(selected===key)+'"><span>'+esc(item.name)+'</span><small>Открыто '+item.count+'</small></button>').join('');
+ const projectOptions=projects.map(name=>'<option value="'+esc(name)+'" '+(project===name?'selected':'')+'>'+esc(name)+'</option>').join('');
+ el.innerHTML='<div class="viewhead"><div><h3>Порученные мной</h3><div class="mini">Открытые задачи, где вы поручитель, а ответственным назначен другой участник</div></div><button class="btn primary" id="addInboxTask" type="button">＋ Задача без проекта</button></div>'+
+  myDayTabs(false)+'<div class="mytask-filters" role="group" aria-label="Фильтр порученных задач"><div class="mytask-filter-selects">'+
+  '<label class="mytask-project-filter">Проект <select id="myTasksProject"><option value="">Все проекты</option>'+projectOptions+'</select></label>'+
+  '<label class="mytask-project-filter">Видимость <select id="myTasksVisibility"><option value="visible">Без скрытых</option><option value="withHidden" '+(visibility==='withHidden'?'selected':'')+'>Включая скрытые</option><option value="hidden" '+(visibility==='hidden'?'selected':'')+'>Только скрытые</option></select></label></div>'+
+  '<div class="delegated-assignee-filters" role="group" aria-label="Фильтр по ответственному">'+ownerButtons+'</div></div>'+
+  '<p class="mini delegated-hint">Поручения распознаются по автору назначения. В старых задачах без этой отметки автор может быть неизвестен.</p>'+
+  (sections||'<div class="empty-state">Порученных открытых задач не найдено.</div>');
+ wireMyDayTabs(el);
+ $('myTasksProject').onchange=e=>{window.myTasksProject=e.target.value;renderMyTasks();$('myTasksProject').focus()};
+ $('myTasksVisibility').onchange=e=>{window.myTasksVisibility=e.target.value;renderMyTasks();$('myTasksVisibility').focus()};
+ el.querySelectorAll('[data-delegated-owner]').forEach(b=>b.onclick=()=>{window.myTasksDelegatedOwner=b.dataset.delegatedOwner;renderMyTasks();el.querySelectorAll('[data-delegated-owner]').forEach(x=>{if(x.dataset.delegatedOwner===window.myTasksDelegatedOwner)x.focus()})});
+ el.querySelectorAll('[data-my-hide]').forEach(control=>{const toggle=e=>{e.preventDefault();e.stopPropagation();const key=control.closest('[data-my-key]').dataset.myKey;const wasHidden=hiddenKeys.delete(key);if(!wasHidden)hiddenKeys.add(key);try{localStorage.setItem(hiddenStorageKey,JSON.stringify([...hiddenKeys]))}catch(err){toast('Не удалось сохранить видимость задачи');return}renderMyTasks();$('myTasksVisibility').focus();toast(wasHidden?'Задача снова видна':'Задача скрыта')};control.addEventListener('click',toggle);control.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')toggle(e)})});
+ el.querySelectorAll('[data-my-open]').forEach(b=>b.onclick=()=>{if(!b.dataset.myProject){openStandaloneTask(Number(b.dataset.myOpen));return}activeProject=b.dataset.myProject;selectedId=Number(b.dataset.myOpen);renderProjects();renderAll();openTask(selectedId)});
+ $('addInboxTask').onclick=openStandaloneTaskCreate;
+}
 function renderMyTasks(){
  const el=$('myTasksView');if(!el)return;
  if(window.myTasksDay){el.taskFilterScopes=null;renderMyDay(el);return;}
+ if(window.myTasksDelegated){el.taskFilterScopes=null;renderAssignedByMe(el);return;}
  const projects=data.map(p=>p.name);
  const project=projects.includes(window.myTasksProject)?window.myTasksProject:'';
  const projectTasks=allTasks().filter(t=>!project||t.project===project);
@@ -2436,6 +2503,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.08-01',date:'08.12.2026',title:'Порученные мной задачи',items:['В «Моих задачах» появился отдельный список поручений с разбивкой по ответственным и фильтрами проекта и видимости.']},
  {v:'2026.12.07-03',date:'07.12.2026',title:'Архивация проекта из шапки',items:['Основное действие в шапке — «В архив». Удаление проекта остаётся отдельной командой в меню действий.']},
  {v:'2026.12.07-02',date:'07.12.2026',title:'Удаление проекта из шапки',items:['Кнопка «Удалить проект» доступна в шапке открытого проекта рядом с кнопкой создания задачи.']},
  {v:'2026.12.07-01',date:'07.12.2026',title:'Проект и срок в карточке задачи',items:['Для задачи без проекта выбор проекта теперь доступен в верхней части карточки.','В календаре сроков можно сразу выбрать сегодня при создании и редактировании задачи.']},
