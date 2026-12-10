@@ -2517,6 +2517,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-06',date:'10.12.2026',title:'Джарвис помнит, о какой задаче речь',items:['Ответ из всплывающего окна и кнопка «Разобрать со мной» передают Джарвису контекст задачи: если написать «перенеси на следующую неделю», он поймёт, какую именно задачу переносить, а не будет переспрашивать.']},
  {v:'2026.12.10-05',date:'10.12.2026',title:'Всплывающие подсказки Джарвиса',items:['Если есть срочная задача, Джарвис показывает всплывающее окно: одна задача, кнопки «Открыть задачу» и «Позже» (пауза 12 часов) и поле ответа — можно написать прямо в окне, ответ уйдёт в чат.']},
  {v:'2026.12.10-04',date:'10.12.2026',title:'Удобный старт чата Джарвиса',items:['Стартовая сводка в чате Джарвиса теперь карточкой: счётчики компактными плашками, одна фокусная задача и кнопки «Открыть задачу» и «Разобрать со мной» вместо длинного текста.']},
  {v:'2026.12.10-03',date:'10.12.2026',title:'Джарвис ведёт диалог, а не списки',items:['Проактивные сообщения Джарвиса теперь по одной задаче: короткая сводка цифрами и вопрос, что делаем с самой главной задачей. Остальные разбираются следом, по одной.']},
@@ -4009,6 +4010,8 @@ function jarvisDayProposals(request,apply) {
       return (metrics.length||focus)?{metrics,focus}:null;
     }catch(e){return null}
   };
+  // Служебная пометка для модели: о какой задаче речь (на экране её не видно).
+  const focusNote=f=>{const t=String(f?.t?.title||'').replace(/\s+/g,' ').trim();return `[Контекст: речь о задаче #${f.t.id} «${t}»${f.project?`, проект ${f.project}`:''}${f.t.end?`, срок до ${f.t.end}`:''}${f.t.owner?`, ответственный ${f.t.owner}`:''}]`};
   const renderBriefing=()=>{
     const b=briefing();if(!b)return;
     const card=document.createElement('div');card.className='ai-briefing';
@@ -4023,7 +4026,7 @@ function jarvisDayProposals(request,apply) {
       const openBtn=document.createElement('button');openBtn.className='btn';openBtn.type='button';openBtn.textContent='Открыть задачу';
       openBtn.onclick=()=>{try{if(b.focus.project){activeProject=b.focus.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(b.focus.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(b.focus.t.id)}catch(e){}};
       const talkBtn=document.createElement('button');talkBtn.className='btn primary';talkBtn.type='button';talkBtn.textContent='Разобрать со мной';
-      talkBtn.onclick=()=>ask('Что горит? Давай разберём по одной задаче.');
+      talkBtn.onclick=()=>ask(`Давай разберём задачу «${short}». Что с ней делаем — берёмся, переносим срок или закрываем?`, focusNote(b.focus));
       acts.append(openBtn,talkBtn);card.append(f,acts);
     }else{
       f.textContent='Срочного нет — спроси, что нужно сделать.';
@@ -4047,7 +4050,7 @@ function jarvisDayProposals(request,apply) {
     row.append(openBtn,laterBtn);
     const form=document.createElement('form');form.className='jarvis-popup-form';
     form.innerHTML='<input type="text" maxlength="2000" placeholder="Ответить Джарвису…" aria-label="Ответить Джарвису"><button class="btn primary" type="submit">Отправить</button>';
-    form.onsubmit=e=>{e.preventDefault();const v=form.querySelector('input').value.trim();pop.remove();open(true);if(v)ask(v)};
+    form.onsubmit=e=>{e.preventDefault();const v=form.querySelector('input').value.trim();pop.remove();open(true);if(v)ask(v,focusNote(b.focus))};
     form.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Escape')pop.remove()});
     pop.querySelector('.jarvis-popup-close').onclick=()=>pop.remove();
     pop.append(row,form);document.body.appendChild(pop);return true;
@@ -4109,11 +4112,11 @@ function jarvisDayProposals(request,apply) {
     box.querySelector('[data-ai-apply]').onclick=()=>{let n=0;actions.forEach(a=>{try{if(apply(a))n++}catch(e){console.warn('AI action failed',e)}});save();renderAll();box.remove();add(n===actions.length?`Готово, выполнено: ${n}.`:`Выполнено ${n} из ${actions.length}.`)};
     box.querySelector('[data-ai-skip]').onclick=()=>box.remove();
     log.appendChild(box);log.scrollTop=log.scrollHeight};
-  async function ask(text){
+  async function ask(text,ctx){
     if(busy||!text.trim())return;busy=true;$('aiSend').disabled=true;
-    add(text,'me');history.push({role:'user',content:text});saveHistory();input.value='';const wait=add('Думаю…');
+    add(text,'me');history.push(ctx?{role:'user',content:text,ctx}:{role:'user',content:text});saveHistory();input.value='';const wait=add('Думаю…');
     try{
-      const res=await request({messages:history.slice(-20)});
+      const res=await request({messages:history.slice(-20).map(m=>({role:m.role,content:m.ctx?`${m.ctx}\n${m.content}`:m.content}))});
       wait.textContent=res.reply||'Готово.';history.push({role:'assistant',content:res.reply||''});saveHistory();showActions(Array.isArray(res.actions)?res.actions:[]);
     }catch(e){wait.textContent='Не получилось: '+(e&&e.message?e.message:'ошибка связи')}
     finally{busy=false;$('aiSend').disabled=false;input.focus()}}

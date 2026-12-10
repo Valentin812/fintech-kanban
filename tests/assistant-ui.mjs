@@ -155,6 +155,12 @@ try {
   await page.locator('.ai-briefing').waitFor();
   const brief = await page.locator('.ai-briefing').textContent();
   if (!brief.includes('Без проекта') || !brief.includes('Позвонить Азату') || !brief.includes('Открыть задачу')) throw new Error('Briefing card should show metrics, one focus task and actions: ' + brief);
+  // «Разобрать со мной» передаёт контекст фокусной задачи, а не только текст.
+  await page.locator('.ai-briefing .ai-brief-actions .btn.primary').click();
+  await page.locator('.ai-actions').waitFor();
+  const talkSent = JSON.stringify(globalThis.__asked?.messages || []);
+  if (!talkSent.includes('Контекст') || !talkSent.includes('Позвонить Азату')) throw new Error('Talk button must send focus-task context: ' + talkSent);
+  await page.locator('[data-ai-skip]').click();
   // Всплывающее окно Джарвиса: срочная задача + ответ прямо в окне открывает чат.
   await page.locator('#aiClose').click();
   await page.evaluate(() => { standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' }); save(); renderAll(); });
@@ -165,6 +171,8 @@ try {
   await page.locator('.jarvis-popup-form button[type="submit"]').click();
   await page.locator('#aiPanel.show').waitFor();
   await page.locator('.ai-actions').waitFor();
+  const popSent = JSON.stringify(globalThis.__asked?.messages || []);
+  if (!popSent.includes('Контекст') || !popSent.includes('Срочный звонок')) throw new Error('Popup reply must carry focus-task context: ' + popSent);
   // Phone: panel fits the screen.
   await page.setViewportSize({ width: 390, height: 800 });
   const fits = await page.evaluate(() => { const r = document.getElementById('aiPanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
