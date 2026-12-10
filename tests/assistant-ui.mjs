@@ -107,6 +107,8 @@ try {
   await page.locator('#aiInput').press('Enter');
   await page.locator('.ai-actions').waitFor();
   if (!(await page.locator('.ai-actions').textContent()).includes('Позвонить Азату')) throw new Error('Action list should describe the task');
+  const savedHistory = await page.evaluate(() => localStorage.getItem('fintech-kanban-ai-history') || '');
+  if (!savedHistory.includes('позвонить Азату')) throw new Error('Assistant history must be saved for the next visit');
   const sent = globalThis.__asked;
   if (!sent || !Array.isArray(sent.messages)) throw new Error('Request body missing');
   if (JSON.stringify(sent).includes('mock-access-token')) throw new Error('Token must not be in the body');
