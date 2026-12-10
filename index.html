@@ -1232,7 +1232,7 @@ html.list-w-set[data-layout="rows"] .board .column{max-width:var(--list-w)}
 .ai-brief-metrics b{font-weight:700}
 .ai-brief-focus{margin:0 0 8px;line-height:1.45}
 .ai-brief-actions{display:flex;gap:6px;flex-wrap:wrap}
-.jarvis-popup{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:inherit;border:1px solid var(--line,#d7deea);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:120;padding:12px}
+.jarvis-popup{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:inherit;border:1px solid var(--line,#d7deea);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:15;padding:12px}
 .jarvis-popup p{margin:6px 0 10px;font-size:13px;line-height:1.45}
 .jarvis-popup-close{float:right;border:0;background:transparent;font-size:18px;cursor:pointer;color:inherit}
 .jarvis-popup-actions{display:flex;gap:6px;margin-bottom:8px}
@@ -4053,7 +4053,11 @@ function jarvisDayProposals(request,apply) {
     pop.append(row,form);document.body.appendChild(pop);return true;
   };
   const maybePopup=()=>{
-    if(popupDone||panel.classList.contains('show')||popupSnoozed())return;
+    // Открылось модальное окно или карточка задачи — окно Джарвиса не мешает.
+    const busy=document.querySelector('.modal.show,.drawer.open,.overlay.show');
+    const existing=document.querySelector('.jarvis-popup');
+    if(existing&&busy){existing.remove();popupDone=true;return}
+    if(popupDone||panel.classList.contains('show')||popupSnoozed()||busy)return;
     if(Date.now()-lastPopupCheck<10000)return;lastPopupCheck=Date.now();
     try{if(typeof cloudStateReady!=='undefined'&&!cloudStateReady)return}catch(e){}
     if(showJarvisPopup())popupDone=true;
