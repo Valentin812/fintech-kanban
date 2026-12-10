@@ -277,6 +277,24 @@ try {
   await page.locator('#notifButton').click();
   await page.locator('#notifButton').click();
   assert(!acknowledged, 'Reading the bell does not acknowledge status requests');
+  const badges = await page.evaluate(() => {
+    const sp = data.find(p => p.shared);
+    const t = sp?.tasks.find(x => String(x.id) === '80');
+    const prevOwner = t?.owner;
+    if (t) t.owner = 'Яковлев В.';
+    window.myTasksDay = false; window.myTasksDelegated = false; window.myTasksFilter = 'all';
+    renderMyTasks();
+    const rows = [...document.querySelectorAll('.mytask-row')];
+    const out = {
+      reminder: rows.find(r => r.dataset.myOpen === '80')?.textContent || '',
+      hot: rows.find(r => r.dataset.myOpen === '1')?.textContent || '',
+    };
+    if (t) t.owner = prevOwner;
+    return out;
+  });
+  assert(badges.reminder.includes('Просят отчитаться'), 'Main tasks list highlights report-request tasks: ' + badges.reminder.slice(0, 80));
+  assert(badges.hot.includes('Горит'), 'Main tasks list highlights overdue tasks: ' + badges.hot.slice(0, 80));
+  await page.locator('[data-my-day="yes"]').click();
   await page.locator('#myDayReminders [data-day-open]').click();
   await page.locator('#requestTaskStatus').click();
   await page.getByRole('button',{name:'Отправить',exact:true}).click();

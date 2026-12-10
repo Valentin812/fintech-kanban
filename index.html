@@ -664,6 +664,9 @@ body.dark-theme .shared-invite{border-top-color:#2a3547}body.dark-theme .shared-
 .mytask-row.is-done .mytask-title{color:#6b7587;text-decoration:line-through;text-decoration-color:#b8c0cc}
 .mytask-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#556173}
 .mytask-meta span+span::before{content:'·';margin-right:10px;color:#a3acb9}
+.mytask-badge{border:1px solid var(--line,#d7deea);border-radius:999px;padding:0 7px;font-size:11px;line-height:16px}
+.mytask-badge-reminder{background:rgba(217,119,6,.18)}
+.mytask-badge-hot{background:rgba(217,45,32,.16)}
 .mytask-late{color:#b42318;font-weight:600}
 .mytask-comments{cursor:pointer;flex:none;font-size:11px;color:#24447a;background:#eef3fb;border-radius:999px;padding:3px 7px}
 .mytask-status{flex:none;font-size:11px;font-weight:600;border-radius:999px;padding:4px 9px;background:#eef1f5;color:#475467;white-space:nowrap}
@@ -2026,6 +2029,19 @@ function dayHiddenKeys() {
 function dayPendingReminders() {
   return inAppNotifications.filter(n => n.kind === 'status_request' && !n.read_at);
 }
+function pendingReminderMap() {
+  const m = new Map();
+  for (const n of dayPendingReminders()) {
+    const key = `${n.project_id || ''}:${n.task_id || ''}`;
+    if (!m.has(key)) m.set(key, n);
+  }
+  return m;
+}
+function reminderForTask(taskProjectName, taskId, reminderMap) {
+  const pid = data.find(p => p.name === taskProjectName)?.shared?.id || '';
+  return reminderMap.get(`${pid}:${taskId}`) || null;
+}
+function reminderSender(n) { return String(n?.sender_name || '').replace(/\s*\(.*$/, '').trim(); }
 function myDayTabs(showDay) {
   const count = dayPendingReminders().length;
   const delegated=!!window.myTasksDelegated;
@@ -2226,14 +2242,16 @@ function renderAssignedByMe(el){
  const visible=selected?listed.filter(t=>others(t).some(name=>personKey(name)===selected)):listed;
  const statusClass=st=>({'Очередь':'queue','В работе':'progress','На анализе':'review','Готово':'done'})[st]||'custom';
  const tkey=t=>pinKey(t.project||'',t.id);
+ const reminderMap=typeof pendingReminderMap==='function'?pendingReminderMap():new Map();
  const row=t=>{
   const id=esc(t.id),projectName=esc(t.project||''),key=esc(tkey(t)),late=t.end&&!isDone(t)&&isPast(t.end);
+  const rem=reminderForTask(t.project,t.id,reminderMap),dueToday=!!t.end&&!isDone(t)&&dateKey(t.end)===localDateKey();
   const namesForTask=others(t).join(', '),status=t.status||'Очередь';
   const hidden=isHidden(t),label=hidden?'Вернуть':'Скрыть';
   return '<button type="button" class="mytask-row'+(isDone(t)?' is-done':'')+'" data-my-open="'+id+'" data-my-project="'+projectName+'" data-my-key="'+key+'">'+
    '<span class="mytask-dot st-'+statusClass(status)+'" aria-hidden="true"></span>'+
    '<span class="mytask-main"><span class="mytask-title">'+(t.important?'<span class="mytask-flag" title="Важная">🔥</span> ':'')+esc(t.title)+'</span>'+
-   '<span class="mytask-meta"><span>'+esc(t.project||'Без проекта')+'</span><span>Ответственный: '+esc(namesForTask)+'</span>'+(t.end?'<span class="'+(late?'mytask-late':'')+'">'+(late?'просрочено · ':'до ')+esc(t.end)+'</span>':'')+'</span></span>'+
+   '<span class="mytask-meta"><span>'+esc(t.project||'Без проекта')+'</span>'+(rem?'<span class="mytask-badge mytask-badge-reminder" title="Просят отчитаться'+(reminderSender(rem)?': '+esc(reminderSender(rem)):'')+'">🔔 Просят отчитаться</span>':'')+((late||dueToday)&&!isDone(t)?'<span class="mytask-badge mytask-badge-hot">🔥 Горит</span>':'')+'<span>Ответственный: '+esc(namesForTask)+'</span>'+(t.end?'<span class="'+(late?'mytask-late':'')+'">'+(late?'просрочено · ':'до ')+esc(t.end)+'</span>':'')+'</span></span>'+
    '<span class="mytask-status st-'+statusClass(status)+'">'+esc(statusLabel(status))+'</span>'+
    '<span class="mytask-hide-action" role="button" tabindex="0" data-my-hide aria-label="'+label+': '+esc(t.title)+'">'+label+'</span></button>';
  };
@@ -2309,7 +2327,7 @@ function renderMyTasks(){
   const label=isHidden(t)?'Вернуть':'Скрыть';
   return `<span class="mytask-hide-action" role="button" tabindex="0" data-my-hide aria-label="${label}: ${esc(t.title)}">${label}</span>`;
  };
- const row=t=>{const late=isLate(t),comments=t.comment?commentEntries(t.comment).length:0;const others=String(t.owner||'').split(/[;,\n]+/).map(x=>x.trim()).filter(o=>o&&!names.includes(o.toLocaleLowerCase()));return `<button type="button" class="mytask-row${isDone(t)?' is-done':''}" data-my-open="${esc(t.id)}" data-my-project="${esc(t.project)}" data-my-key="${esc(tkey(t))}"><span class="mytask-grip" role="button" tabindex="0" data-my-grip aria-label="Переставить задачу: перетащите или нажмите стрелки вверх и вниз" title="Перетащите, чтобы переставить">⠿</span><span class="mytask-dot st-${statusClass(t.status)}" aria-hidden="true"></span><span class="mytask-main"><span class="mytask-title">${t.important?'<span class="mytask-flag" title="Важная">🔥</span> ':''}${esc(t.title)}</span><span class="mytask-meta"><span>${esc(t.project||'Без проекта')}</span>${t.source==='telegram'?'<span>из Telegram</span>':''}${isDone(t)&&t.completedAt?`<span>завершено ${esc(fmtDone(t.completedAt))}</span>`:''}${t.end?`<span class="${late?'mytask-late':''}">${late?'просрочено · ':''}до ${esc(t.end)}</span>`:''}${others.length?`<span>вместе с: ${esc(others.join(', '))}</span>`:''}</span></span>${t.project?`<span class="mytask-pin${isPinned(t.project,t.id)?' on':''}" role="button" tabindex="0" data-pin-toggle="${esc(t.id)}" data-pin-project="${esc(t.project)}" aria-pressed="${isPinned(t.project,t.id)}" title="${isPinned(t.project,t.id)?'Открепить':'Закрепить'}">📌</span>`:''}${comments?`<span class="mytask-comments" data-comment-peek="${esc(t.id)}" data-peek-project="${esc(t.project||'')}" aria-label="Комментариев: ${comments}">💬 ${comments}</span>`:''}<span class="mytask-status st-${statusClass(t.status)}">${esc(statusLabel(t.status||'Очередь'))}</span>${visibilityAction(t)}</button>`};
+ const reminderMap=typeof pendingReminderMap==='function'?pendingReminderMap():new Map();const row=t=>{const late=isLate(t),rem=reminderForTask(t.project,t.id,reminderMap),dueToday=!!t.end&&!isDone(t)&&dateKey(t.end)===localDateKey(),comments=t.comment?commentEntries(t.comment).length:0;const others=String(t.owner||'').split(/[;,\n]+/).map(x=>x.trim()).filter(o=>o&&!names.includes(o.toLocaleLowerCase()));return `<button type="button" class="mytask-row${isDone(t)?' is-done':''}" data-my-open="${esc(t.id)}" data-my-project="${esc(t.project)}" data-my-key="${esc(tkey(t))}"><span class="mytask-grip" role="button" tabindex="0" data-my-grip aria-label="Переставить задачу: перетащите или нажмите стрелки вверх и вниз" title="Перетащите, чтобы переставить">⠿</span><span class="mytask-dot st-${statusClass(t.status)}" aria-hidden="true"></span><span class="mytask-main"><span class="mytask-title">${t.important?'<span class="mytask-flag" title="Важная">🔥</span> ':''}${esc(t.title)}</span><span class="mytask-meta"><span>${esc(t.project||'Без проекта')}</span>${rem?`<span class="mytask-badge mytask-badge-reminder" title="Просят отчитаться${reminderSender(rem)?': '+esc(reminderSender(rem)):''}">🔔 Просят отчитаться</span>`:''}${(late||dueToday)&&!isDone(t)?'<span class="mytask-badge mytask-badge-hot">🔥 Горит</span>':''}${t.source==='telegram'?'<span>из Telegram</span>':''}${isDone(t)&&t.completedAt?`<span>завершено ${esc(fmtDone(t.completedAt))}</span>`:''}${t.end?`<span class="${late?'mytask-late':''}">${late?'просрочено · ':''}до ${esc(t.end)}</span>`:''}${others.length?`<span>вместе с: ${esc(others.join(', '))}</span>`:''}</span></span>${t.project?`<span class="mytask-pin${isPinned(t.project,t.id)?' on':''}" role="button" tabindex="0" data-pin-toggle="${esc(t.id)}" data-pin-project="${esc(t.project)}" aria-pressed="${isPinned(t.project,t.id)}" title="${isPinned(t.project,t.id)?'Открепить':'Закрепить'}">📌</span>`:''}${comments?`<span class="mytask-comments" data-comment-peek="${esc(t.id)}" data-peek-project="${esc(t.project||'')}" aria-label="Комментариев: ${comments}">💬 ${comments}</span>`:''}<span class="mytask-status st-${statusClass(t.status)}">${esc(statusLabel(t.status||'Очередь'))}</span>${visibilityAction(t)}</button>`};
  const myRank=(()=>{const m=new Map();((projectMeta.__myorder__||{}).list||[]).forEach((k,i)=>m.set(k,i));return m})();const orderMy=items=>{const free=items.filter(t=>!myRank.has(tkey(t))),ranked=items.filter(t=>myRank.has(tkey(t))).sort((x,y)=>myRank.get(tkey(x))-myRank.get(tkey(y)));return [...free,...ranked]};
  const listHtml=items=>`<div class="mytask-list">${orderMy(items).map(row).join('')}</div>`;
  const sections=filter==='focus'?focusSections.map(([key,title,items])=>items.length?`<section class="mytask-group mytask-group-${key}"><h4>${title} <span>${items.length}</span></h4>${listHtml(items)}</section>`:'').join(''):groups.map(([key,title,test])=>{const items=visible.filter(test).sort(key==='done'?(x,y)=>String(y.completedAt||'').localeCompare(String(x.completedAt||''))||String(x.title).localeCompare(String(y.title),'ru'):(x,y)=>dateKey(x.end).localeCompare(dateKey(y.end))||String(x.title).localeCompare(String(y.title),'ru'));return items.length?`<section class="mytask-group mytask-group-${key}"><h4>${title} <span>${items.length}</span></h4>${listHtml(items)}</section>`:''}).join('');
@@ -2517,6 +2535,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-09',date:'10.12.2026',title:'Подсветка задач в «Моих задачах»',items:['В списках «Моих задач» задачи теперь подсвечены прямо в строке: 🔔 «Просят отчитаться» у задач с ожидающей просьбой обновить статус и 🔥 «Горит» у просроченных и со сроком на сегодня — как в разделах «Мой день».']},
  {v:'2026.12.10-08',date:'10.12.2026',title:'Джарвис видит просьбы отчитаться и общие проекты',items:['В сводке и всплывающем окне Джарвиса теперь также: просьбы отчитаться по задаче («Просят отчитаться») — по такой задаче можно сразу ответить «понятно» или разобрать в чате; горящие задачи из общих проектов тоже попадают в фокус.']},
  {v:'2026.12.10-07',date:'10.12.2026',title:'Быстрые команды Джарвису',items:['В контексте задачи «перенеси на следующую неделю», «закрой», «сделано» и подобные фразы сразу дают действие одной кнопкой «Применить» — без споров и уточняющих вопросов. Относительные даты (завтра, через неделю, в пятницу) считаются автоматически.']},
  {v:'2026.12.10-06',date:'10.12.2026',title:'Джарвис помнит, о какой задаче речь',items:['Ответ из всплывающего окна и кнопка «Разобрать со мной» передают Джарвису контекст задачи: если написать «перенеси на следующую неделю», он поймёт, какую именно задачу переносить, а не будет переспрашивать.']},
@@ -4056,7 +4075,7 @@ function jarvisDayProposals(request,apply) {
     const laterBtn=document.createElement('button');laterBtn.className='btn';laterBtn.type='button';laterBtn.textContent='Позже';laterBtn.onclick=()=>{snoozePopup();pop.remove()};
     row.append(openBtn,laterBtn);
     const form=document.createElement('form');form.className='jarvis-popup-form';
-    form.innerHTML='<input type="text" maxlength="2000" placeholder="Ответить Джарвису…" aria-label="Ответить Джарвису"><button class="btn primary" type="submit">Отправить</button>';
+    form.innerHTML='<input type="text" maxlength="2000" placeholder="Ответить Джарвису…" aria-label="Ответить Джарвису"><button class="btn primary" type="submit">Ответить</button>';
     form.onsubmit=e=>{e.preventDefault();const v=form.querySelector('input').value.trim();pop.remove();open(true);if(v)ask(v,focusNote(b.focus))};
     form.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Escape')pop.remove()});
     pop.querySelector('.jarvis-popup-close').onclick=()=>pop.remove();
@@ -4073,6 +4092,8 @@ function jarvisDayProposals(request,apply) {
     if(showJarvisPopup())popupDone=true;
   };
   setInterval(maybePopup,3000);
+  // Прячем окно сразу, как только открывается что-то модальное (не ждём интервал).
+  new MutationObserver(()=>{const pop=document.querySelector('.jarvis-popup');if(pop&&document.querySelector('.modal.show,.drawer.open,.overlay.show')){pop.remove();popupDone=true}}).observe(document.body,{attributes:true,subtree:true,childList:true});
   const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length){history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));if(!history.length)add('Привет! Я Джарвис. Разбираем дела по одной задаче — напиши, что нужно, или начнём с карточки ниже.');renderBriefing()}input.focus()}};
   btn.addEventListener('click',()=>open(!panel.classList.contains('show')));
   $('aiClose').addEventListener('click',()=>open(false));
