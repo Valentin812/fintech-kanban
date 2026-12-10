@@ -304,6 +304,9 @@ try {
   await page.getByRole('button',{name:'Понятно',exact:true}).click();
   await page.locator('#myDayReminders .myday-entry').waitFor({state:'hidden'});
   assert(acknowledged==='in.(21,22)', 'Acknowledgement persists for each grouped reminder');
+  reminders = [{id:23,kind:'status_request',title:sharedTask.title,sender_name:'Коллега',created_at:new Date().toISOString(),read_at:null,project_id:null,task_id:80,project:'Общий'}];
+  await page.evaluate(async () => { window.myTasksDay = false; window.myTasksDelegated = false; window.myTasksFilter = 'all'; await loadNotifications(); });
+  assert((await page.locator('.mytask-row[data-my-open="80"]').textContent()).includes('Просят отчитаться'), 'Main list refreshes reminder badges after notifications load (fallback by project name)');
   await page.getByRole('button',{name:'Пропустить: Вторая без проекта',exact:true}).click();
   await page.getByRole('button',{name:'Перенести: Быстрая без проекта',exact:true}).click();
   assert(await page.evaluate(()=>!standaloneTasks.some(t=>t.id===50)&&standaloneTasks.some(t=>t.id===51)&&data.find(p=>p.name==='Alpha').tasks.some(t=>t.title==='Быстрая без проекта')), 'Only the confirmed suggestion moves its task');

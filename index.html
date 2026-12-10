@@ -1422,7 +1422,7 @@ function renderNotifBadge(){const b=$('notifBadge'),btn=$('notifButton');if(!b||
 function syncNotificationsWithSession(){const btn=$('notifButton');if(!btn)return;const on=!!cloudSession?.access_token;btn.hidden=!on;if(on&&!notifPollTimer){loadNotifications();notifPollTimer=setInterval(loadNotifications,60000)}else if(!on&&notifPollTimer){clearInterval(notifPollTimer);notifPollTimer=null;inAppNotifications=[];notifSeenIds=new Set();notifFirstLoad=true;closeNotifPanel()}renderNotifBadge()}
 async function loadNotifications(){if(!cloudSession?.access_token)return;const user=cloudSession.user.id;try{const rows=await cloudRequest('/rest/v1/notifications?select=id,sender_name,kind,title,project,due,created_at,read_at,project_id,task_id&order=created_at.desc&limit=50',{method:'GET'});const list=Array.isArray(rows)?rows:[];if(cloudSession?.user?.id!==user)return;
  if(!notifFirstLoad){const fresh=list.filter(n=>!n.read_at&&!notifSeenIds.has(n.id));if(fresh.length)toast(fresh.length===1?`🔔 ${fresh[0].kind==='status_request'?'Вас попросили обновить статус': 'Новое уведомление'}: ${fresh[0].title}`:`🔔 Новых уведомлений: ${fresh.length}`)}
- if(list.some(n=>n.kind==='invite'&&!notifSeenIds.has(n.id)&&!data.some(p=>p.shared?.id===n.project_id)))loadSharedProjects();notifFirstLoad=false;list.forEach(n=>notifSeenIds.add(n.id));const remindersBefore=dayPendingReminders().map(n=>n.id).join(',');inAppNotifications=list;renderNotifBadge();if(remindersBefore!==dayPendingReminders().map(n=>n.id).join(','))refreshDayReminders();if(!$('notifPanel')?.hidden)renderNotifPanel()}catch(err){console.warn('Notifications unavailable',err)}importTelegramInbox()}
+ if(list.some(n=>n.kind==='invite'&&!notifSeenIds.has(n.id)&&!data.some(p=>p.shared?.id===n.project_id)))loadSharedProjects();notifFirstLoad=false;list.forEach(n=>notifSeenIds.add(n.id));const remindersBefore=dayPendingReminders().map(n=>n.id).join(',');inAppNotifications=list;renderNotifBadge();if(remindersBefore!==dayPendingReminders().map(n=>n.id).join(',')){refreshDayReminders();if(activeView==='mytasks'&&!window.myTasksDay&&!window.myTasksDelegated&&typeof renderMyTasks==='function')try{renderMyTasks()}catch(e){}}if(!$('notifPanel')?.hidden)renderNotifPanel()}catch(err){console.warn('Notifications unavailable',err)}importTelegramInbox()}
 function notifWhen(iso){const d=new Date(iso);if(isNaN(d))return '';const diff=(Date.now()-d)/6e4;if(diff<1)return 'только что';if(diff<60)return `${Math.round(diff)} мин назад`;if(diff<1440)return `${Math.round(diff/60)} ч назад`;return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}
 function notifPanelEl(){let el=$('notifPanel');if(!el){el=document.createElement('div');el.id='notifPanel';el.className='notif-panel';el.setAttribute('role','dialog');el.setAttribute('aria-label','Уведомления');el.hidden=true;document.body.appendChild(el);
  el.addEventListener('click',e=>{const proj=e.target.closest('[data-notif-open-project]');if(proj){closeNotifPanel();activeProject=proj.dataset.notifOpenProject;switchView('tasks');renderAll();return}const item=e.target.closest('[data-notif-task]');if(item){const project=item.dataset.notifProject,id=Number(item.dataset.notifTask);closeNotifPanel();if(project){activeProject=project;if(typeof switchView==='function')switchView('tasks');renderAll();openTask(id)}else if(typeof switchView==='function')switchView('inbox');return}if(e.target.closest('#notifMarkAll'))markAllNotificationsRead()})}return el}
@@ -2039,7 +2039,13 @@ function pendingReminderMap() {
 }
 function reminderForTask(taskProjectName, taskId, reminderMap) {
   const pid = data.find(p => p.name === taskProjectName)?.shared?.id || '';
-  return reminderMap.get(`${pid}:${taskId}`) || null;
+  const exact = reminderMap.get(`${pid}:${taskId}`);
+  if (exact) return exact;
+  // Фолбэк по названию проекта, если в уведомлении нет project_id.
+  for (const n of reminderMap.values()) {
+    if (String(n.task_id) === String(taskId) && (!pid || n.project === taskProjectName)) return n;
+  }
+  return null;
 }
 function reminderSender(n) { return String(n?.sender_name || '').replace(/\s*\(.*$/, '').trim(); }
 function myDayTabs(showDay) {
@@ -2535,6 +2541,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-10',date:'10.12.2026',title:'Бейдж «Просят отчитаться» не теряется',items:['Список «Мои задачи» автоматически обновляется после загрузки уведомлений, поэтому бейдж 🔔 у задач с просьбой отчитаться появляется сразу, а не после перезагрузки страницы.']},
  {v:'2026.12.10-09',date:'10.12.2026',title:'Подсветка задач в «Моих задачах»',items:['В списках «Моих задач» задачи теперь подсвечены прямо в строке: 🔔 «Просят отчитаться» у задач с ожидающей просьбой обновить статус и 🔥 «Горит» у просроченных и со сроком на сегодня — как в разделах «Мой день».']},
  {v:'2026.12.10-08',date:'10.12.2026',title:'Джарвис видит просьбы отчитаться и общие проекты',items:['В сводке и всплывающем окне Джарвиса теперь также: просьбы отчитаться по задаче («Просят отчитаться») — по такой задаче можно сразу ответить «понятно» или разобрать в чате; горящие задачи из общих проектов тоже попадают в фокус.']},
  {v:'2026.12.10-07',date:'10.12.2026',title:'Быстрые команды Джарвису',items:['В контексте задачи «перенеси на следующую неделю», «закрой», «сделано» и подобные фразы сразу дают действие одной кнопкой «Применить» — без споров и уточняющих вопросов. Относительные даты (завтра, через неделю, в пятницу) считаются автоматически.']},
