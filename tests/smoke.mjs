@@ -39,6 +39,7 @@ const session = {
 
 function installSupabaseMocks(page, remoteState = null) {
   const writes = [];
+  const passwordUpdates = [];
   const unexpectedRequests = [];
 
   page.route('**/*', async (route) => {
@@ -55,6 +56,11 @@ function installSupabaseMocks(page, remoteState = null) {
     }
     if (url.pathname === '/auth/v1/token' && request.method() === 'POST') {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session) });
+      return;
+    }
+    if (url.pathname === '/auth/v1/user' && request.method() === 'PUT') {
+      passwordUpdates.push(request.postDataJSON());
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session.user) });
       return;
     }
     if (url.pathname === '/auth/v1/user' && request.method() === 'GET') {
@@ -92,7 +98,7 @@ function installSupabaseMocks(page, remoteState = null) {
     await route.fulfill({ status: 501, contentType: 'application/json', body: '{"error":"Unexpected mocked request"}' });
   });
 
-  return { writes, unexpectedRequests };
+  return { writes, unexpectedRequests, passwordUpdates };
 }
 
 try {
@@ -188,6 +194,21 @@ try {
     ?.find((task) => task.id === 4242);
   if (savedTask?.description !== 'Updated by smoke test') {
     throw new Error('The updated task description was not included in the mocked cloud save');
+  }
+
+  const recoveryPage = await browser.newPage();
+  recoveryPage.on('pageerror', (error) => pageErrors.push(error.message));
+  const recoveryMocks = installSupabaseMocks(recoveryPage);
+  await recoveryPage.goto(`${origin}/#access_token=mock-access-token&refresh_token=mock-refresh-token&expires_in=3600&token_type=bearer&type=recovery`);
+  await recoveryPage.locator('.friendly-dialog').waitFor();
+  await recoveryPage.locator('.friendly-dialog input[name="f0"]').fill('newpass123');
+  await recoveryPage.locator('.friendly-dialog button[type="submit"]').click();
+  await recoveryPage.locator('.app').waitFor({ state: 'visible' });
+  if (recoveryMocks.passwordUpdates[0]?.password !== 'newpass123') {
+    throw new Error('Password recovery link should set the new password');
+  }
+  if (recoveryMocks.unexpectedRequests.length) {
+    throw new Error(`Unexpected recovery requests: ${recoveryMocks.unexpectedRequests.join('; ')}`);
   }
 
   if (emptyBoardMocks.unexpectedRequests.length || restoreMocks.unexpectedRequests.length) {
