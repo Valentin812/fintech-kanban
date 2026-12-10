@@ -1232,6 +1232,13 @@ html.list-w-set[data-layout="rows"] .board .column{max-width:var(--list-w)}
 .ai-brief-metrics b{font-weight:700}
 .ai-brief-focus{margin:0 0 8px;line-height:1.45}
 .ai-brief-actions{display:flex;gap:6px;flex-wrap:wrap}
+.jarvis-popup{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));background:var(--panel,#fff);color:inherit;border:1px solid var(--line,#d7deea);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:120;padding:12px}
+.jarvis-popup p{margin:6px 0 10px;font-size:13px;line-height:1.45}
+.jarvis-popup-close{float:right;border:0;background:transparent;font-size:18px;cursor:pointer;color:inherit}
+.jarvis-popup-actions{display:flex;gap:6px;margin-bottom:8px}
+.jarvis-popup-form{display:flex;gap:6px}
+.jarvis-popup-form input{flex:1;min-width:0;border:1px solid var(--line,#d7deea);border-radius:9px;padding:8px;font:inherit;background:transparent;color:inherit}
+@media (max-width:700px){.jarvis-popup{right:8px;left:8px;width:auto}}
 .ai-hint{font-size:12px;opacity:.7;padding:0 12px 6px}
 .ai-form{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line,#d7deea)}
 .ai-form textarea{flex:1;resize:none;min-height:38px;max-height:120px;border:1px solid var(--line,#d7deea);border-radius:8px;padding:8px;font:inherit;background:transparent;color:inherit}
@@ -2510,6 +2517,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-05',date:'10.12.2026',title:'Всплывающие подсказки Джарвиса',items:['Если есть срочная задача, Джарвис показывает всплывающее окно: одна задача, кнопки «Открыть задачу» и «Позже» (пауза 12 часов) и поле ответа — можно написать прямо в окне, ответ уйдёт в чат.']},
  {v:'2026.12.10-04',date:'10.12.2026',title:'Удобный старт чата Джарвиса',items:['Стартовая сводка в чате Джарвиса теперь карточкой: счётчики компактными плашками, одна фокусная задача и кнопки «Открыть задачу» и «Разобрать со мной» вместо длинного текста.']},
  {v:'2026.12.10-03',date:'10.12.2026',title:'Джарвис ведёт диалог, а не списки',items:['Проактивные сообщения Джарвиса теперь по одной задаче: короткая сводка цифрами и вопрос, что делаем с самой главной задачей. Остальные разбираются следом, по одной.']},
  {v:'2026.12.10-02',date:'10.12.2026',title:'Джарвис пишет первым',items:['Джарвис теперь сам присылает утренний и вечерний обзор и срочные сообщения в Telegram и в колокольчик: просрочки, сроки на сегодня и завтра, задачи без проекта и ответственного.','Антиспам: тихие часы 23:00–08:00, пауза по слову «позже» (12 часов) или «молчи» (сутки) в Telegram, срочные — не чаще раза в 4 часа.']},
@@ -4023,6 +4031,34 @@ function jarvisDayProposals(request,apply) {
     }
     log.appendChild(card);log.scrollTop=log.scrollHeight;
   };
+  // Всплывающее окно Джарвиса: одна срочная задача + ответ прямо в окне.
+  let popupDone=false,lastPopupCheck=0;
+  const snoozePopup=()=>{try{localStorage.setItem('fintech-kanban-jarvis-popup-snooze',String(Date.now()+12*3600*1000))}catch(e){}};
+  const popupSnoozed=()=>{try{return Date.now()<Number(localStorage.getItem('fintech-kanban-jarvis-popup-snooze')||0)}catch(e){return false}};
+  const openTaskByFocus=f=>{try{if(f.project){activeProject=f.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(f.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(f.t.id)}catch(e){}};
+  const showJarvisPopup=()=>{
+    const b=briefing();if(!b||!b.focus)return false;
+    const pop=document.createElement('div');pop.className='jarvis-popup';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Сообщение от Джарвиса');
+    const title=String(b.focus.t.title||'').replace(/\s+/g,' ').trim();const short=title.length>70?title.slice(0,70)+'…':title;
+    pop.innerHTML=`<button type="button" class="jarvis-popup-close" aria-label="Закрыть">×</button><b>Джарвис</b><p>«${esc(short)}»${b.focus.project?` · ${esc(b.focus.project)}`:''}${b.focus.t.end?` · до ${esc(b.focus.t.end)}`:''}. Разберём? Напиши ответ — я в чате, или нажми «Позже».</p>`;
+    const row=document.createElement('div');row.className='jarvis-popup-actions';
+    const openBtn=document.createElement('button');openBtn.className='btn';openBtn.type='button';openBtn.textContent='Открыть задачу';openBtn.onclick=()=>{openTaskByFocus(b.focus);pop.remove()};
+    const laterBtn=document.createElement('button');laterBtn.className='btn';laterBtn.type='button';laterBtn.textContent='Позже';laterBtn.onclick=()=>{snoozePopup();pop.remove()};
+    row.append(openBtn,laterBtn);
+    const form=document.createElement('form');form.className='jarvis-popup-form';
+    form.innerHTML='<input type="text" maxlength="2000" placeholder="Ответить Джарвису…" aria-label="Ответить Джарвису"><button class="btn primary" type="submit">Отправить</button>';
+    form.onsubmit=e=>{e.preventDefault();const v=form.querySelector('input').value.trim();pop.remove();open(true);if(v)ask(v)};
+    form.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Escape')pop.remove()});
+    pop.querySelector('.jarvis-popup-close').onclick=()=>pop.remove();
+    pop.append(row,form);document.body.appendChild(pop);return true;
+  };
+  const maybePopup=()=>{
+    if(popupDone||panel.classList.contains('show')||popupSnoozed())return;
+    if(Date.now()-lastPopupCheck<10000)return;lastPopupCheck=Date.now();
+    try{if(typeof cloudStateReady!=='undefined'&&!cloudStateReady)return}catch(e){}
+    if(showJarvisPopup())popupDone=true;
+  };
+  setInterval(maybePopup,3000);
   const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length){history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));if(!history.length)add('Привет! Я Джарвис. Разбираем дела по одной задаче — напиши, что нужно, или начнём с карточки ниже.');renderBriefing()}input.focus()}};
   btn.addEventListener('click',()=>open(!panel.classList.contains('show')));
   $('aiClose').addEventListener('click',()=>open(false));
