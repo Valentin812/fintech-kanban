@@ -2,9 +2,11 @@
 // Без Deno/сети — тестируется node --experimental-strip-types.
 
 export type InsightItem = { id: number; title: string; project: string; owner: string; end: string; days: number | null };
+export type StatusRequest = { sender: string; title: string; taskId: number | null; project: string };
 export type Insights = {
   overdue: InsightItem[]; today: InsightItem[]; tomorrow: InsightItem[];
   noProject: InsightItem[]; noOwner: InsightItem[]; important: InsightItem[]; total: number;
+  all: InsightItem[]; statusRequests: StatusRequest[];
 };
 export type ProactiveMeta = {
   last_sent_at: string | null; snooze_until: string | null;
@@ -32,7 +34,7 @@ export function localParts(now: Date, offsetHours = 3): { hour: number; dateStr:
   };
 }
 
-export function taskInsights(state: any, todayStr: string): Insights {
+export function taskInsights(state: any, todayStr: string, statusRequests: StatusRequest[] = []): Insights {
   const open = (t: any) => t && !t.archived && !t.completedAt && !t.done && t.status !== "Готово" && !t.crm?.cancelled && !t.parent;
   const t0 = dayNum(todayStr);
   const all: InsightItem[] = [];
@@ -58,6 +60,8 @@ export function taskInsights(state: any, todayStr: string): Insights {
     noOwner: all.filter((i) => !i.owner),
     important: all.filter((i) => importantIds.has(i.id)),
     total: all.length,
+    all,
+    statusRequests,
   };
 }
 
@@ -77,9 +81,9 @@ export function decideSend(meta: ProactiveMeta | null, ins: Insights, now: Date,
   const { hour, dateStr } = localParts(now, offsetHours);
   if (isQuiet(hour)) return null;
   if (meta?.snooze_until && new Date(meta.snooze_until).getTime() > now.getTime()) return null;
-  const urgentDue = ins.overdue.length + ins.today.length;
+  const urgentDue = ins.overdue.length + ins.today.length + (ins.statusRequests?.length ?? 0);
   if (hour === MORNING_HOUR && meta?.digest_date !== dateStr) return "morning";
-  if (hour === EVENING_HOUR && ins.total > 0 && meta?.evening_date !== dateStr) return "evening";
+  if (hour === EVENING_HOUR && (ins.total > 0 || (ins.statusRequests?.length ?? 0) > 0) && meta?.evening_date !== dateStr) return "evening";
   if (urgentDue > 0) {
     const last = meta?.last_sent_at ? new Date(meta.last_sent_at).getTime() : 0;
     if (!last || now.getTime() - last >= COOLDOWN_MS) return "urgent";
@@ -90,6 +94,12 @@ export function decideSend(meta: ProactiveMeta | null, ins: Insights, now: Date,
 // Одна задача для разговора: сначала важные просроченные, потом самые старые
 // просроченные, потом сегодняшние. Никаких списков — диалог по одной задаче.
 export function pickFocus(ins: Insights): InsightItem | null {
+  // Сначала просьба отчитаться: человека ждут, это быстрее всего устаревает.
+  for (const req of ins.statusRequests ?? []) {
+    if (req.taskId === null) continue;
+    const hit = ins.all.find((i) => i.id === req.taskId && (!req.project || i.project === req.project));
+    if (hit) return hit;
+  }
   const imp = new Set(ins.important.map((i) => i.id));
   const pools = [
     ins.overdue.filter((i) => imp.has(i.id)),
@@ -109,6 +119,7 @@ export function buildMessage(kind: ProactiveKind, ins: Insights): { title: strin
     : kind === "evening" ? "🌙 Вечер. Давай подведём день спокойно, по одной задаче."
     : "🔔 Джарвис на связи. Есть срочное — давай разберём по одной, без суеты.";
   const counts: string[] = [];
+  if ((ins.statusRequests?.length ?? 0) > 0) counts.push(`просят отчитаться ${ins.statusRequests.length}`);
   if (ins.overdue.length) counts.push(`просрочено ${ins.overdue.length}`);
   if (ins.today.length) counts.push(`срок сегодня ${ins.today.length}`);
   if (ins.tomorrow.length) counts.push(`на завтра ${ins.tomorrow.length}`);
@@ -117,6 +128,15 @@ export function buildMessage(kind: ProactiveKind, ins: Insights): { title: strin
   const focus = pickFocus(ins);
   const lines: string[] = [head];
   if (counts.length) lines.push(`Сейчас: ${counts.join(", ")}. Остальные задачи не трогаем, пока не решим с этой.`);
+  // Просьба отчитаться важнее обычной фокусной задачи.
+  if ((ins.statusRequests?.length ?? 0) > 0) {
+    const req = ins.statusRequests[0];
+    const reqTask = req.taskId !== null ? focus : undefined;
+    const reqTitle = clip(reqTask?.title || req.title, 80);
+    lines.push(`Тебя попросили отчитаться: ${clip(req.sender, 40) || "коллега"} ждёт статуса по задаче «${reqTitle}». Ответь комментарием, обнови статус задачи или нажми «Понятно» в «Моих задачах» (раздел «Мой день»).`);
+    lines.push("Что делаем: отвечаем сейчас, обновляем статус или откладываем? Напиши «позже», если некогда.");
+    return { title: `Джарвис: отчитаться по задаче «${clip(reqTitle, 60)}»`, text: lines.join("\n") };
+  }
   if (!focus) {
     lines.push(`Открытых задач: ${ins.total}. Всё спокойно, срочного нет.`);
     return { title: "Джарвис: всё спокойно", text: lines.join("\n") };
