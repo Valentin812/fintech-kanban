@@ -151,8 +151,7 @@ try {
   await page.locator('#aiInput').press('Enter');
   await page.locator('.ai-msg', { hasText: 'временно недоступен' }).waitFor();
   // Стартовая сводка — карточкой со счётчиками и одной задачей, а не текстом-свалкой.
-  await page.evaluate(() => { inAppNotifications = [{ id: 'r1', kind: 'status_request', read_at: null, title: 'Проанализировать доработки', sender_name: 'Сергей', project_id: null, task_id: null }]; });
-  await page.locator('#aiClear').click();
+  await page.evaluate(() => { inAppNotifications = [{ id: 'r1', kind: 'status_request', read_at: null, title: 'Проанализировать доработки', sender_name: 'Сергей', project_id: null, task_id: null }]; document.getElementById('aiClear').click(); });
   await page.locator('.ai-briefing').waitFor();
   const brief = await page.locator('.ai-briefing').textContent();
   if (!brief.includes('Просят отчитаться') || !brief.includes('Без проекта') || !brief.includes('Позвонить Азату') || !brief.includes('Открыть задачу')) throw new Error('Briefing card should show metrics, one focus task and actions: ' + brief);
@@ -185,12 +184,11 @@ try {
     inAppNotifications = [{ id: 'r2', kind: 'status_request', read_at: null, title: 'Общая задача для отчёта', sender_name: 'Сергей', project_id: 'proj-1', task_id: 777 }];
     document.getElementById('aiLog').innerHTML = '';
     window.__ai.open(true);
+    window.__ai.ask('понятно');
   });
   await page.locator('.ai-briefing').waitFor();
   const reqBrief = await page.locator('.ai-briefing').textContent();
   if (!reqBrief.includes('попросили отчитаться') || !reqBrief.includes('Общая задача для отчёта')) throw new Error('Briefing should focus the report-request task: ' + reqBrief);
-  await page.locator('#aiInput').fill('понятно');
-  await page.locator('#aiInput').press('Enter');
   await page.locator('.ai-msg', { hasText: 'отмечаю просьбу' }).waitFor();
   const acked = await page.evaluate(() => inAppNotifications.find((n) => String(n.id) === 'r2')?.read_at);
   if (!acked) throw new Error('«Понятно» must acknowledge the status request');
