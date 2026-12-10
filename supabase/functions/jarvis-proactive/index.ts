@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildMessage, decideSend, localParts, taskInsights, type ProactiveKind } from "./logic.ts";
+import { buildMessage, decideSend, localParts, taskInsights, type ProactiveKind, type StatusRequest } from "./logic.ts";
 
 // Проактивный Джарвис: вызывает cron (pg_cron + pg_net, см. миграцию),
 // проверяет задачи каждого привязанного пользователя и пишет только когда
@@ -43,7 +43,54 @@ Deno.serve(async (req) => {
       db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle(),
       db.from("jarvis_proactive").select("last_sent_at,snooze_until,digest_date,evening_date").eq("user_id", userId).maybeSingle(),
     ]);
-    const ins = taskInsights(stateRow?.state ?? {}, dateStr);
+    // Общие проекты («горит» из общих) и просьбы отчитаться нужно передавать так же,
+    // как личные просрочки: без них Джарвис видит картину наполовину.
+    const normOwner = (v: unknown) => String(v ?? "").toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const { data: memberships } = await db.from("shared_project_members").select("project_id").eq("user_id", userId);
+    const sharedIds = (memberships ?? []).map((m: any) => m.project_id);
+    const projectNameById = new Map<string, string>();
+    let sharedProjects: any[] = [];
+    if (sharedIds.length) {
+      const [{ data: projs }, { data: stasks }, me] = await Promise.all([
+        db.from("shared_projects").select("id,name").in("id", sharedIds),
+        db.from("shared_tasks").select("project_id,data").in("project_id", sharedIds).limit(2000),
+        db.auth.admin.getUserById(userId).catch(() => ({ data: { user: null } })),
+      ]);
+      for (const p of projs ?? []) projectNameById.set(p.id, String(p.name ?? ""));
+      const u: any = (me as any)?.data?.user ?? {};
+      const myMeta = u.user_metadata ?? {};
+      const myNames = new Set([u.email, String(u.email ?? "").split("@")[0], myMeta.name, myMeta.full_name, myMeta.fullName, myMeta.display_name, myMeta.username].filter(Boolean).map(normOwner));
+      const byProject = new Map<string, any[]>();
+      for (const r of stasks ?? []) {
+        const t: any = r.data;
+        const owners = String(t?.owner ?? "").split(/[;,]+/).map(normOwner).filter(Boolean);
+        if (!owners.some((o) => myNames.has(o))) continue;
+        const arr = byProject.get(r.project_id) ?? [];
+        arr.push(t);
+        byProject.set(r.project_id, arr);
+      }
+      sharedProjects = [...byProject.entries()].map(([pid, tasks]) => ({ name: projectNameById.get(pid) || "Общий проект", tasks }));
+    }
+    const { data: reqRows } = await db.from("notifications")
+      .select("title,sender_name,task_id,project_id")
+      .eq("recipient_id", userId).eq("kind", "status_request").is("read_at", null)
+      .order("created_at", { ascending: false }).limit(20);
+    const seenReq = new Set<string>();
+    const statusRequests: StatusRequest[] = [];
+    for (const n of reqRows ?? []) {
+      const key = n.project_id && n.task_id ? `${n.project_id}:${n.task_id}` : String(n.title ?? "");
+      if (seenReq.has(key)) continue;
+      seenReq.add(key);
+      statusRequests.push({
+        sender: String(n.sender_name ?? "").replace(/\s*\(.*$/, "").trim(),
+        title: String(n.title ?? ""),
+        taskId: n.task_id != null ? Number(n.task_id) : null,
+        project: n.project_id ? projectNameById.get(String(n.project_id)) ?? "" : "",
+      });
+    }
+    const baseState: any = stateRow?.state ?? {};
+    const mergedState = { ...baseState, data: [...(Array.isArray(baseState.data) ? baseState.data : []), ...sharedProjects] };
+    const ins = taskInsights(mergedState, dateStr, statusRequests);
     const kind: ProactiveKind | null = decideSend(metaRow ?? null, ins, now, tzOffset);
     if (!kind) { skipped++; continue; }
     const { title, text } = buildMessage(kind, ins);

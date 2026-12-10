@@ -54,4 +54,20 @@ const impState = {
 assert.equal(pickFocus(taskInsights(impState, '2026-10-27'))?.id, 12, 'important overdue beats older plain overdue');
 const calm = buildMessage('morning', taskInsights({ data: [], standaloneTasks: [] }, '2026-10-27'));
 assert.match(calm.text, /Всё спокойно/);
+// Просьбы отчитаться и горящие задачи из общих проектов тоже доходят до пользователя.
+const reqIns = taskInsights({
+  data: [{ name: 'Ремонты', tasks: [
+    { id: 212, title: 'Проанализировать доработки', status: 'Очередь', owner: 'Валентин', end: '15.12.2026' },
+    { id: 379, title: 'Аккредитив для задатков Сбер', status: 'Очередь', owner: 'Валентин', end: '20.10.2026' },
+  ] }],
+  standaloneTasks: [],
+}, '2026-10-27', [{ sender: 'Сергей', title: 'Проанализировать доработки', taskId: 212, project: 'Ремонты' }]);
+assert.equal(reqIns.statusRequests.length, 1);
+assert.equal(pickFocus(reqIns)?.id, 212, 'status request task is the focus, above overdue');
+const reqMsg = buildMessage('urgent', reqIns);
+assert.match(reqMsg.text, /просят отчитаться 1/);
+assert.match(reqMsg.text, /Тебя попросили отчитаться: Сергей/);
+assert.match(reqMsg.text, /Проанализировать доработки/);
+const onlyReq = taskInsights({ data: [], standaloneTasks: [] }, '2026-10-27', [{ sender: 'Сергей', title: 'Что-то', taskId: null, project: '' }]);
+assert.equal(decideSend(null, onlyReq, at('2026-10-27T07:00:00Z')), 'urgent', 'pending report request alone triggers an urgent message');
 console.log('Jarvis proactive logic OK');

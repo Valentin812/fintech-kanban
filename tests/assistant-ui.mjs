@@ -151,10 +151,10 @@ try {
   await page.locator('#aiInput').press('Enter');
   await page.locator('.ai-msg', { hasText: 'временно недоступен' }).waitFor();
   // Стартовая сводка — карточкой со счётчиками и одной задачей, а не текстом-свалкой.
-  await page.locator('#aiClear').click();
+  await page.evaluate(() => { inAppNotifications = [{ id: 'r1', kind: 'status_request', read_at: null, title: 'Проанализировать доработки', sender_name: 'Сергей', project_id: null, task_id: null }]; document.getElementById('aiClear').click(); });
   await page.locator('.ai-briefing').waitFor();
   const brief = await page.locator('.ai-briefing').textContent();
-  if (!brief.includes('Без проекта') || !brief.includes('Позвонить Азату') || !brief.includes('Открыть задачу')) throw new Error('Briefing card should show metrics, one focus task and actions: ' + brief);
+  if (!brief.includes('Просят отчитаться') || !brief.includes('Без проекта') || !brief.includes('Позвонить Азату') || !brief.includes('Открыть задачу')) throw new Error('Briefing card should show metrics, one focus task and actions: ' + brief);
   // «Разобрать со мной» передаёт контекст фокусной задачи, а не только текст.
   await page.locator('.ai-briefing .ai-brief-actions .btn.primary').click();
   await page.locator('.ai-actions').waitFor();
@@ -178,6 +178,20 @@ try {
   await page.locator('[data-ai-apply]').click();
   const closedStatus = await page.evaluate(() => standaloneTasks.find((t) => t.title === 'Позвонить Азату')?.status);
   if (closedStatus !== 'Готово') throw new Error('Quick close must set status Готово, got ' + closedStatus);
+  // Просьба отчитаться по общей задаче: фокус карточки и «понятно» закрывают просьбу.
+  await page.evaluate(() => {
+    data.push({ name: 'Общий тест', shared: { id: 'proj-1' }, tasks: [{ id: 777, title: 'Общая задача для отчёта', status: 'Очередь', owner: 'smoke@example.test', start: '01.12.2026', end: '01.12.2026' }] });
+    inAppNotifications = [{ id: 'r2', kind: 'status_request', read_at: null, title: 'Общая задача для отчёта', sender_name: 'Сергей', project_id: 'proj-1', task_id: 777 }];
+    document.getElementById('aiLog').innerHTML = '';
+    window.__ai.open(true);
+    window.__ai.ask('понятно');
+  });
+  await page.locator('.ai-briefing').waitFor();
+  const reqBrief = await page.locator('.ai-briefing').textContent();
+  if (!reqBrief.includes('попросили отчитаться') || !reqBrief.includes('Общая задача для отчёта')) throw new Error('Briefing should focus the report-request task: ' + reqBrief);
+  await page.locator('.ai-msg', { hasText: 'отмечаю просьбу' }).waitFor();
+  const acked = await page.evaluate(() => inAppNotifications.find((n) => String(n.id) === 'r2')?.read_at);
+  if (!acked) throw new Error('«Понятно» must acknowledge the status request');
   // Всплывающее окно Джарвиса: срочная задача + ответ прямо в окне открывает чат.
   await page.locator('#aiClose').click();
   await page.evaluate(() => { standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' }); save(); renderAll(); });

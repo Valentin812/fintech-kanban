@@ -2517,6 +2517,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-08',date:'10.12.2026',title:'Джарвис видит просьбы отчитаться и общие проекты',items:['В сводке и всплывающем окне Джарвиса теперь также: просьбы отчитаться по задаче («Просят отчитаться») — по такой задаче можно сразу ответить «понятно» или разобрать в чате; горящие задачи из общих проектов тоже попадают в фокус.']},
  {v:'2026.12.10-07',date:'10.12.2026',title:'Быстрые команды Джарвису',items:['В контексте задачи «перенеси на следующую неделю», «закрой», «сделано» и подобные фразы сразу дают действие одной кнопкой «Применить» — без споров и уточняющих вопросов. Относительные даты (завтра, через неделю, в пятницу) считаются автоматически.']},
  {v:'2026.12.10-06',date:'10.12.2026',title:'Джарвис помнит, о какой задаче речь',items:['Ответ из всплывающего окна и кнопка «Разобрать со мной» передают Джарвису контекст задачи: если написать «перенеси на следующую неделю», он поймёт, какую именно задачу переносить, а не будет переспрашивать.']},
  {v:'2026.12.10-05',date:'10.12.2026',title:'Всплывающие подсказки Джарвиса',items:['Если есть срочная задача, Джарвис показывает всплывающее окно: одна задача, кнопки «Открыть задачу» и «Позже» (пауза 12 часов) и поле ответа — можно написать прямо в окне, ответ уйдёт в чат.']},
@@ -3988,7 +3989,7 @@ function jarvisDayProposals(request,apply) {
 (function aiAssistantModule(){
   const btn=$('aiTopButton'),panel=$('aiPanel'),log=$('aiLog'),input=$('aiInput'),form=$('aiForm');
   if(!btn||!panel)return;
-  let history=[],busy=false,lastFocus=null;
+  let history=[],busy=false,lastFocus=null,lastFocusReminderIds=[];
   try{const saved=JSON.parse(localStorage.getItem('fintech-kanban-ai-history')||'[]');if(Array.isArray(saved))history=saved.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-20)}catch(e){}
   const saveHistory=()=>{try{localStorage.setItem('fintech-kanban-ai-history',JSON.stringify(history.slice(-20)))}catch(e){}};
   const request = body => cloudRequest('/functions/v1/assistant',{method:'POST',body:JSON.stringify(body)});
@@ -4005,16 +4006,21 @@ function jarvisDayProposals(request,apply) {
       (standaloneTasks||[]).forEach(t=>push(t,''));
       const noProj=list.filter(x=>!x.project),noOwner=list.filter(x=>!String(x.t.owner||'').trim()),imp=list.filter(x=>x.t.important);
       const grp=k=>dl.filter(d=>d.kind===k);
-      const metrics=[['Просрочено',grp('overdue').length],['Срок сегодня',grp('today').length],['На завтра',grp('tomorrow').length],['Без проекта',noProj.length],['Без ответственного',noOwner.length],['Важных',imp.length],['Похожие пары',dups.length]].filter(([,n])=>n>0);
+      const reminders=typeof dayPendingReminders==='function'?dayPendingReminders():[];
+      const metrics=[['Просят отчитаться',reminders.length],['Просрочено',grp('overdue').length],['Срок сегодня',grp('today').length],['На завтра',grp('tomorrow').length],['Без проекта',noProj.length],['Без ответственного',noOwner.length],['Важных',imp.length],['Похожие пары',dups.length]].filter(([,n])=>n>0);
       const fromDl=a=>a[0]?{t:a[0].task,project:a[0].project||''}:null;
-      const focus=fromDl(grp('overdue').filter(d=>d.task.important))||fromDl(grp('overdue'))||fromDl(grp('today').filter(d=>d.task.important))||fromDl(grp('today'))||imp[0]||fromDl(grp('tomorrow'))||noProj[0]||null;
+      const reqN=reminders[0];
+      const reqProject=reqN?.project_id?data.find(p=>p.shared?.id===reqN.project_id):null;
+      const reqTask=reqProject?.tasks?.find(t=>String(t.id)===String(reqN.task_id));
+      const reqFocus=reqTask?{t:reqTask,project:reqProject.name,reminder:true,reminderIds:reminders.filter(n=>String(n.project_id)===String(reqN.project_id)&&String(n.task_id)===String(reqN.task_id)).map(n=>String(n.id))}:null;
+      const focus=reqFocus||fromDl(grp('overdue').filter(d=>d.task.important))||fromDl(grp('overdue'))||fromDl(grp('today').filter(d=>d.task.important))||fromDl(grp('today'))||imp[0]||fromDl(grp('tomorrow'))||noProj[0]||null;
       return (metrics.length||focus)?{metrics,focus}:null;
     }catch(e){return null}
   };
   // Служебная пометка для модели: о какой задаче речь (на экране её не видно).
   const focusNote=f=>{const t=String(f?.t?.title||'').replace(/\s+/g,' ').trim();return `[Контекст: речь о задаче #${f.t.id} «${t}»${f.project?`, проект ${f.project}`:''}${f.t.end?`, срок до ${f.t.end}`:''}${f.t.owner?`, ответственный ${f.t.owner}`:''}]`};
   const renderBriefing=()=>{
-    const b=briefing();if(!b)return;if(b.focus)lastFocus=b.focus;
+    const b=briefing();if(!b)return;if(b.focus){lastFocus=b.focus;lastFocusReminderIds=b.focus.reminderIds||[]}
     const card=document.createElement('div');card.className='ai-briefing';
     card.innerHTML='<h4>Сразу к делу</h4>';
     if(b.metrics.length){const m=document.createElement('div');m.className='ai-brief-metrics';m.innerHTML=b.metrics.map(([l,n])=>`<span>${esc(l)} <b>${n}</b></span>`).join('');card.appendChild(m)}
@@ -4022,12 +4028,12 @@ function jarvisDayProposals(request,apply) {
     if(b.focus){
       const title=String(b.focus.t.title||'').replace(/\s+/g,' ').trim();
       const short=title.length>70?title.slice(0,70)+'…':title;
-      f.textContent=`Начнём с этой: «${short}»${b.focus.project?` · ${b.focus.project}`:''}${b.focus.t.end?` · до ${b.focus.t.end}`:''}. Что делаем — берёмся, переносим или закрываем?`;
+      f.textContent=b.focus.reminder?`Тебя попросили отчитаться: «${short}»${b.focus.project?` · ${b.focus.project}`:''}. Ответь комментарием, обнови статус или нажми «Понятно» в «Моих задачах».`:`Начнём с этой: «${short}»${b.focus.project?` · ${b.focus.project}`:''}${b.focus.t.end?` · до ${b.focus.t.end}`:''}. Что делаем — берёмся, переносим или закрываем?`;
       const acts=document.createElement('div');acts.className='ai-brief-actions';
       const openBtn=document.createElement('button');openBtn.className='btn';openBtn.type='button';openBtn.textContent='Открыть задачу';
       openBtn.onclick=()=>{try{if(b.focus.project){activeProject=b.focus.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(b.focus.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(b.focus.t.id)}catch(e){}};
       const talkBtn=document.createElement('button');talkBtn.className='btn primary';talkBtn.type='button';talkBtn.textContent='Разобрать со мной';
-      talkBtn.onclick=()=>ask(`Давай разберём задачу «${short}». Что с ней делаем — берёмся, переносим срок или закрываем?`, focusNote(b.focus));
+      talkBtn.onclick=()=>ask(b.focus.reminder?`Давай разберём просьбу отчитаться по задаче «${short}». Что отвечаем — пишем комментарий, обновляем статус или отмечаем «Понятно»?`:`Давай разберём задачу «${short}». Что с ней делаем — берёмся, переносим срок или закрываем?`, focusNote(b.focus));
       acts.append(openBtn,talkBtn);card.append(f,acts);
     }else{
       f.textContent='Срочного нет — спроси, что нужно сделать.';
@@ -4041,7 +4047,7 @@ function jarvisDayProposals(request,apply) {
   const popupSnoozed=()=>{try{return Date.now()<Number(localStorage.getItem('fintech-kanban-jarvis-popup-snooze')||0)}catch(e){return false}};
   const openTaskByFocus=f=>{try{if(f.project){activeProject=f.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(f.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(f.t.id)}catch(e){}};
   const showJarvisPopup=()=>{
-    const b=briefing();if(!b||!b.focus)return false;lastFocus=b.focus;
+    const b=briefing();if(!b||!b.focus)return false;lastFocus=b.focus;lastFocusReminderIds=b.focus.reminderIds||[];
     const pop=document.createElement('div');pop.className='jarvis-popup';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Сообщение от Джарвиса');
     const title=String(b.focus.t.title||'').replace(/\s+/g,' ').trim();const short=title.length>70?title.slice(0,70)+'…':title;
     pop.innerHTML=`<button type="button" class="jarvis-popup-close" aria-label="Закрыть">×</button><b>Джарвис</b><p>«${esc(short)}»${b.focus.project?` · ${esc(b.focus.project)}`:''}${b.focus.t.end?` · до ${esc(b.focus.t.end)}`:''}. Разберём? Напиши ответ — я в чате, или нажми «Позже».</p>`;
@@ -4122,6 +4128,7 @@ function jarvisDayProposals(request,apply) {
     if(!fid)return null;
     const found=findTask(Number(fid));if(!found)return null;
     const title=found.t.title||'';
+    if(lastFocusReminderIds.length&&/понятно|отчиталс|ответил|отпиши|отпиш/.test(low))return {reply:'Понял, отмечаю просьбу отчитаться как выполненную.',ack:[...lastFocusReminderIds],actions:[]};
     const dm=String(text).match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);
     let end='';
     if(dm){let y=dm[3]||String(new Date().getFullYear());if(y.length===2)y='20'+y;end=`${dm[1].padStart(2,'0')}.${dm[2].padStart(2,'0')}.${y}`}
@@ -4139,7 +4146,7 @@ function jarvisDayProposals(request,apply) {
     add(text,'me');history.push(ctx?{role:'user',content:text,ctx}:{role:'user',content:text});saveHistory();input.value='';const wait=add('Думаю…');
     try{
       const q=quickAction(text);
-      if(q){wait.textContent=q.reply;history.push({role:'assistant',content:q.reply});saveHistory();showActions(q.actions)}
+      if(q){wait.textContent=q.reply;history.push({role:'assistant',content:q.reply});saveHistory();if(q.ack&&typeof acknowledgeDayReminder==='function')try{acknowledgeDayReminder(q.ack)}catch(e){}showActions(q.actions)}
       else{const res=await request({messages:history.slice(-20).map(m=>({role:m.role,content:m.ctx?`${m.ctx}\n${m.content}`:m.content}))});
       wait.textContent=res.reply||'Готово.';history.push({role:'assistant',content:res.reply||''});saveHistory();showActions(Array.isArray(res.actions)?res.actions:[])}
     }catch(e){wait.textContent='Не получилось: '+(e&&e.message?e.message:'ошибка связи')}
