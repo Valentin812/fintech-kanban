@@ -190,8 +190,7 @@ try {
   const reqBrief = await page.locator('.ai-briefing').textContent();
   if (!reqBrief.includes('попросили отчитаться') || !reqBrief.includes('Общая задача для отчёта')) throw new Error('Briefing should focus the report-request task: ' + reqBrief);
   await page.locator('.ai-msg', { hasText: 'отмечаю просьбу' }).waitFor();
-  const acked = await page.evaluate(() => inAppNotifications.find((n) => String(n.id) === 'r2')?.read_at);
-  if (!acked) throw new Error('«Понятно» must acknowledge the status request');
+  await page.waitForFunction(() => inAppNotifications.some(n => String(n.id) === 'r2' && n.read_at), null, { timeout: 10000 });
   // Всплывающее окно Джарвиса: срочная задача + ответ прямо в окне открывает чат.
   await page.locator('#aiClose').click();
   await page.evaluate(() => { standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' }); save(); renderAll(); });
