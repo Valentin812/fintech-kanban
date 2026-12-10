@@ -87,22 +87,48 @@ export function decideSend(meta: ProactiveMeta | null, ins: Insights, now: Date,
   return null;
 }
 
-const fmt = (i: InsightItem) => `«${clip(i.title, 60)}»${i.project ? ` · ${clip(i.project, 30)}` : " · без проекта"}${i.end ? ` · до ${i.end}` : ""}${i.owner ? ` · ${clip(i.owner, 30)}` : ""}`;
+// Одна задача для разговора: сначала важные просроченные, потом самые старые
+// просроченные, потом сегодняшние. Никаких списков — диалог по одной задаче.
+export function pickFocus(ins: Insights): InsightItem | null {
+  const imp = new Set(ins.important.map((i) => i.id));
+  const pools = [
+    ins.overdue.filter((i) => imp.has(i.id)),
+    ins.overdue,
+    ins.today.filter((i) => imp.has(i.id)),
+    ins.today,
+    ins.important,
+    ins.tomorrow,
+    ins.noProject,
+  ];
+  for (const pool of pools) if (pool.length) return pool[0];
+  return null;
+}
 
 export function buildMessage(kind: ProactiveKind, ins: Insights): { title: string; text: string } {
-  const lines: string[] = [];
-  const head = kind === "morning" ? "☀️ Доброе утро! Джарвис на связи."
-    : kind === "evening" ? "🌙 Вечерний обзор от Джарвиса."
-    : "🔔 Джарвис: это срочно.";
-  lines.push(head);
-  if (ins.overdue.length) lines.push(`Просрочено (${ins.overdue.length}): ${ins.overdue.slice(0, 3).map(fmt).join("; ")}`);
-  if (ins.today.length) lines.push(`Сегодня срок (${ins.today.length}): ${ins.today.slice(0, 3).map(fmt).join("; ")}`);
-  if (ins.tomorrow.length) lines.push(`Завтра срок (${ins.tomorrow.length}): ${ins.tomorrow.slice(0, 3).map(fmt).join("; ")}`);
-  if (ins.noProject.length) lines.push(`Без проекта: ${ins.noProject.length} — могу предложить проекты.`);
-  if (ins.noOwner.length) lines.push(`Без ответственного: ${ins.noOwner.length}.`);
-  if (ins.important.length) lines.push(`Важных задач: ${ins.important.length}.`);
-  if (!lines.length || lines.length === 1) lines.push(`Открытых задач: ${ins.total}. Всё спокойно.`);
-  lines.push(kind === "evening" ? "Что переносим на завтра, а что закрываем?" : "С чего начнём? Напиши «позже», если сейчас некогда, — напомню позже.");
-  const text = lines.join("\n");
-  return { title: lines[1]?.slice(0, 200) ?? head, text };
+  const head = kind === "morning" ? "☀️ Доброе утро! Посмотрел твои дела — давай разгребать спокойно, по одной задаче."
+    : kind === "evening" ? "🌙 Вечер. Давай подведём день спокойно, по одной задаче."
+    : "🔔 Джарвис на связи. Есть срочное — давай разберём по одной, без суеты.";
+  const counts: string[] = [];
+  if (ins.overdue.length) counts.push(`просрочено ${ins.overdue.length}`);
+  if (ins.today.length) counts.push(`срок сегодня ${ins.today.length}`);
+  if (ins.tomorrow.length) counts.push(`на завтра ${ins.tomorrow.length}`);
+  if (ins.noProject.length) counts.push(`без проекта ${ins.noProject.length}`);
+  if (ins.noOwner.length) counts.push(`без ответственного ${ins.noOwner.length}`);
+  const focus = pickFocus(ins);
+  const lines: string[] = [head];
+  if (counts.length) lines.push(`Сейчас: ${counts.join(", ")}. Остальные задачи не трогаем, пока не решим с этой.`);
+  if (!focus) {
+    lines.push(`Открытых задач: ${ins.total}. Всё спокойно, срочного нет.`);
+    return { title: "Джарвис: всё спокойно", text: lines.join("\n") };
+  }
+  const meta = [
+    focus.project ? `проект «${clip(focus.project, 40)}»` : "без проекта",
+    focus.end ? (focus.days !== null && focus.days < 0 ? `срок был до ${focus.end}` : `срок ${focus.end}`) : "без срока",
+    focus.owner ? `ответственный ${clip(focus.owner, 40)}` : "ответственного нет",
+  ].join(" · ");
+  lines.push(`Начнём с этой: «${clip(focus.title, 80)}» (${meta}).`);
+  lines.push(kind === "evening"
+    ? "Что с ней: закрываем сегодня, переносим на завтра или оставляем как есть? Напиши «позже», если сейчас некогда."
+    : "Что делаем: берёмся сейчас, переносим срок или закрываем как неактуальную? Ответь своими словами — я предложу, как оформить.");
+  return { title: `Джарвис: «${clip(focus.title, 60)}» — с неё начнём?`, text: lines.join("\n") };
 }

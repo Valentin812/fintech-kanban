@@ -1,6 +1,6 @@
 // node --experimental-strip-types tests/jarvis-proactive.mjs
 import assert from 'node:assert/strict';
-const { taskInsights, localParts, isQuiet, decideSend, buildMessage } = await import('../supabase/functions/jarvis-proactive/logic.ts');
+const { taskInsights, localParts, isQuiet, decideSend, buildMessage, pickFocus } = await import('../supabase/functions/jarvis-proactive/logic.ts');
 
 // 2026-10-27T07:00Z = 10:00 МСК
 const state = {
@@ -36,12 +36,22 @@ const evening = at('2026-10-27T18:00:00Z'); // 21:00 МСК
 assert.equal(decideSend({ last_sent_at: '2026-10-27T06:00:00Z', snooze_until: null, digest_date: '2026-10-27', evening_date: null }, ins, evening), 'evening');
 assert.equal(decideSend({ last_sent_at: '2026-10-27T17:00:00Z', snooze_until: null, digest_date: '2026-10-27', evening_date: '2026-10-27' }, ins, evening), null, 'evening already sent and cooldown active');
 
-// buildMessage: только факты, без выдуманных чисел.
+// buildMessage: диалог по одной задаче, а не список-свалка.
 const msg = buildMessage('urgent', ins);
-assert.match(msg.text, /Просрочено \(1\): «Просрочена»/);
-assert.match(msg.text, /Сегодня срок \(1\)/);
-assert.match(msg.text, /Без проекта: 1/);
+assert.match(msg.text, /просрочено 1/);
+assert.match(msg.text, /Начнём с этой: «Просрочена»/);
+assert.match(msg.text, /Что делаем:/);
+assert.ok(!msg.text.includes('Сегодняшняя'), 'only one focus task is named, no dump of the rest');
 assert.ok(!msg.text.includes('Закрыта'));
+assert.equal(pickFocus(ins)?.id, 1, 'oldest overdue is the focus');
+const impState = {
+  data: [{ name: 'Альфа', tasks: [
+    { id: 11, title: 'Старая обычная', status: 'Очередь', owner: 'Я', end: '01.10.2026' },
+    { id: 12, title: 'Новая важная', status: 'Очередь', owner: 'Я', end: '26.10.2026', important: true },
+  ] }],
+  standaloneTasks: [],
+};
+assert.equal(pickFocus(taskInsights(impState, '2026-10-27'))?.id, 12, 'important overdue beats older plain overdue');
 const calm = buildMessage('morning', taskInsights({ data: [], standaloneTasks: [] }, '2026-10-27'));
 assert.match(calm.text, /Всё спокойно/);
 console.log('Jarvis proactive logic OK');
