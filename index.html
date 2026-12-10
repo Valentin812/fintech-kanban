@@ -1225,6 +1225,13 @@ html.list-w-set[data-layout="rows"] .board .column{max-width:var(--list-w)}
 .ai-actions{align-self:stretch;border:1px dashed var(--line,#b9c3d6);border-radius:10px;padding:8px 10px;font-size:13px}
 .ai-actions ul{margin:4px 0 8px;padding-left:18px}.mt-allproj{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.ai-actions li{margin:3px 0}.ai-actions .ai-sub{margin:3px 0 6px;padding-left:16px;list-style:disc}.ai-actions .ai-sub li{margin:2px 0}
 .ai-actions button{margin-right:6px}
+.ai-briefing{align-self:stretch;border:1px solid var(--line,#d7deea);border-radius:12px;padding:10px 12px;font-size:13px;background:rgba(127,127,127,.08)}
+.ai-briefing h4{margin:0 0 8px;font-size:13px}
+.ai-brief-metrics{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ai-brief-metrics span{border:1px solid var(--line,#d7deea);border-radius:999px;padding:2px 9px;font-size:12px;background:var(--panel,#fff)}
+.ai-brief-metrics b{font-weight:700}
+.ai-brief-focus{margin:0 0 8px;line-height:1.45}
+.ai-brief-actions{display:flex;gap:6px;flex-wrap:wrap}
 .ai-hint{font-size:12px;opacity:.7;padding:0 12px 6px}
 .ai-form{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line,#d7deea)}
 .ai-form textarea{flex:1;resize:none;min-height:38px;max-height:120px;border:1px solid var(--line,#d7deea);border-radius:8px;padding:8px;font:inherit;background:transparent;color:inherit}
@@ -2503,6 +2510,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-04',date:'10.12.2026',title:'Удобный старт чата Джарвиса',items:['Стартовая сводка в чате Джарвиса теперь карточкой: счётчики компактными плашками, одна фокусная задача и кнопки «Открыть задачу» и «Разобрать со мной» вместо длинного текста.']},
  {v:'2026.12.10-03',date:'10.12.2026',title:'Джарвис ведёт диалог, а не списки',items:['Проактивные сообщения Джарвиса теперь по одной задаче: короткая сводка цифрами и вопрос, что делаем с самой главной задачей. Остальные разбираются следом, по одной.']},
  {v:'2026.12.10-02',date:'10.12.2026',title:'Джарвис пишет первым',items:['Джарвис теперь сам присылает утренний и вечерний обзор и срочные сообщения в Telegram и в колокольчик: просрочки, сроки на сегодня и завтра, задачи без проекта и ответственного.','Антиспам: тихие часы 23:00–08:00, пауза по слову «позже» (12 часов) или «молчи» (сутки) в Telegram, срочные — не чаще раза в 4 часа.']},
  {v:'2026.12.10-01',date:'10.12.2026',title:'Джарвис-собеседник',items:['Джарвис в приложении и в Telegram теперь сначала показывает, что горит: просрочки, сроки на сегодня и завтра, задачи без проекта и ответственного, важные и похожие.','История разговора в веб-чате сохраняется, а в Telegram Джарвис помнит разговор до 12 часов и видит список задач. Изменения по-прежнему применяются только после подтверждения.']},
@@ -3987,19 +3995,35 @@ function jarvisDayProposals(request,apply) {
       (standaloneTasks||[]).forEach(t=>push(t,''));
       const noProj=list.filter(x=>!x.project),noOwner=list.filter(x=>!String(x.t.owner||'').trim()),imp=list.filter(x=>x.t.important);
       const grp=k=>dl.filter(d=>d.kind===k);
-      const fmt=a=>a.slice(0,3).map(d=>`«${d.task.title}»`).join(', ');
-      const parts=[];
-      if(grp('overdue').length)parts.push(`просрочено (${grp('overdue').length}): ${fmt(grp('overdue'))}`);
-      if(grp('today').length)parts.push(`сегодня срок (${grp('today').length}): ${fmt(grp('today'))}`);
-      if(grp('tomorrow').length)parts.push(`завтра срок (${grp('tomorrow').length}): ${fmt(grp('tomorrow'))}`);
-      if(noProj.length)parts.push(`без проекта: ${noProj.length} — могу предложить проекты`);
-      if(noOwner.length)parts.push(`без ответственного: ${noOwner.length}`);
-      if(imp.length)parts.push(`важных: ${imp.length}`);
-      if(dups.length)parts.push(`похожие названия: ${dups.slice(0,3).join(', ')}`);
-      return parts.length?`Сразу к делу: ${parts.join('; ')}. С чего начнём?`:'';
-    }catch(e){return ''}
+      const metrics=[['Просрочено',grp('overdue').length],['Срок сегодня',grp('today').length],['На завтра',grp('tomorrow').length],['Без проекта',noProj.length],['Без ответственного',noOwner.length],['Важных',imp.length],['Похожие пары',dups.length]].filter(([,n])=>n>0);
+      const fromDl=a=>a[0]?{t:a[0].task,project:a[0].project||''}:null;
+      const focus=fromDl(grp('overdue').filter(d=>d.task.important))||fromDl(grp('overdue'))||fromDl(grp('today').filter(d=>d.task.important))||fromDl(grp('today'))||imp[0]||fromDl(grp('tomorrow'))||noProj[0]||null;
+      return (metrics.length||focus)?{metrics,focus}:null;
+    }catch(e){return null}
   };
-  const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length){history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));if(!history.length)add('Привет! Я Джарвис — давай разберём твои задачи. Могу показать, что горит, составить план дня, найти задачи без проекта и предложить изменения; сам ничего не меняю без твоего «Применить».');const b=briefing();if(b)add(b)}input.focus()}};
+  const renderBriefing=()=>{
+    const b=briefing();if(!b)return;
+    const card=document.createElement('div');card.className='ai-briefing';
+    card.innerHTML='<h4>Сразу к делу</h4>';
+    if(b.metrics.length){const m=document.createElement('div');m.className='ai-brief-metrics';m.innerHTML=b.metrics.map(([l,n])=>`<span>${esc(l)} <b>${n}</b></span>`).join('');card.appendChild(m)}
+    const f=document.createElement('p');f.className='ai-brief-focus';
+    if(b.focus){
+      const title=String(b.focus.t.title||'').replace(/\s+/g,' ').trim();
+      const short=title.length>70?title.slice(0,70)+'…':title;
+      f.textContent=`Начнём с этой: «${short}»${b.focus.project?` · ${b.focus.project}`:''}${b.focus.t.end?` · до ${b.focus.t.end}`:''}. Что делаем — берёмся, переносим или закрываем?`;
+      const acts=document.createElement('div');acts.className='ai-brief-actions';
+      const openBtn=document.createElement('button');openBtn.className='btn';openBtn.type='button';openBtn.textContent='Открыть задачу';
+      openBtn.onclick=()=>{try{if(b.focus.project){activeProject=b.focus.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(b.focus.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(b.focus.t.id)}catch(e){}};
+      const talkBtn=document.createElement('button');talkBtn.className='btn primary';talkBtn.type='button';talkBtn.textContent='Разобрать со мной';
+      talkBtn.onclick=()=>ask('Что горит? Давай разберём по одной задаче.');
+      acts.append(openBtn,talkBtn);card.append(f,acts);
+    }else{
+      f.textContent='Срочного нет — спроси, что нужно сделать.';
+      card.appendChild(f);
+    }
+    log.appendChild(card);log.scrollTop=log.scrollHeight;
+  };
+  const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length){history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));if(!history.length)add('Привет! Я Джарвис. Разбираем дела по одной задаче — напиши, что нужно, или начнём с карточки ниже.');renderBriefing()}input.focus()}};
   btn.addEventListener('click',()=>open(!panel.classList.contains('show')));
   $('aiClose').addEventListener('click',()=>open(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('show')&&!document.querySelector('.modal.show')){open(false)}});

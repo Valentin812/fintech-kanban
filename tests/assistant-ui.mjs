@@ -150,6 +150,11 @@ try {
   await page.locator('#aiInput').fill('вызови ошибка');
   await page.locator('#aiInput').press('Enter');
   await page.locator('.ai-msg', { hasText: 'временно недоступен' }).waitFor();
+  // Стартовая сводка — карточкой со счётчиками и одной задачей, а не текстом-свалкой.
+  await page.locator('#aiClear').click();
+  await page.locator('.ai-briefing').waitFor();
+  const brief = await page.locator('.ai-briefing').textContent();
+  if (!brief.includes('Без проекта') || !brief.includes('Позвонить Азату') || !brief.includes('Открыть задачу')) throw new Error('Briefing card should show metrics, one focus task and actions: ' + brief);
   // Phone: panel fits the screen.
   await page.setViewportSize({ width: 390, height: 800 });
   const fits = await page.evaluate(() => { const r = document.getElementById('aiPanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
