@@ -161,6 +161,23 @@ try {
   const talkSent = JSON.stringify(globalThis.__asked?.messages || []);
   if (!talkSent.includes('Контекст') || !talkSent.includes('Позвонить Азату')) throw new Error('Talk button must send focus-task context: ' + talkSent);
   await page.locator('[data-ai-skip]').click();
+  // Быстрые команды: «перенеси на следующую неделю» — сразу действие с датой, без сети и вопросов.
+  const in7 = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; })();
+  await page.locator('#aiInput').fill('перенеси на следующую неделю');
+  await page.locator('#aiInput').press('Enter');
+  await page.locator('.ai-actions').waitFor();
+  const qaText = await page.locator('.ai-actions').textContent();
+  if (!qaText.includes(in7)) throw new Error('Quick move should propose date ' + in7 + ': ' + qaText);
+  await page.locator('[data-ai-apply]').click();
+  const movedEnd = await page.evaluate(() => standaloneTasks.find((t) => t.title === 'Позвонить Азату')?.end);
+  if (movedEnd !== in7) throw new Error('Quick move must set end date, got ' + movedEnd);
+  // «Закрой» — тоже с одной фразы.
+  await page.locator('#aiInput').fill('закрой её');
+  await page.locator('#aiInput').press('Enter');
+  await page.locator('.ai-actions').waitFor();
+  await page.locator('[data-ai-apply]').click();
+  const closedStatus = await page.evaluate(() => standaloneTasks.find((t) => t.title === 'Позвонить Азату')?.status);
+  if (closedStatus !== 'Готово') throw new Error('Quick close must set status Готово, got ' + closedStatus);
   // Всплывающее окно Джарвиса: срочная задача + ответ прямо в окне открывает чат.
   await page.locator('#aiClose').click();
   await page.evaluate(() => { standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' }); save(); renderAll(); });
