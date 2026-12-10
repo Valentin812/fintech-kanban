@@ -65,6 +65,7 @@ const HELP_TEXT =
   "• Голосовое: Джарвис расшифрует его и сделает задачу, запись приложится к задаче.\n" +
   "• После картинки или голосового Джарвис спросит, в какой проект положить задачу.\n" +
   "• Можно просто поговорить: спроси «что горит?» или «что у меня сегодня?» — Джарвис посмотрит твои задачи и подскажет, что делать дальше. Разговор он помнит до 12 часов.\n" +
+  "• «Позже» — пауза для моих инициативных сообщений на 12 часов, «молчи» — на сутки.\n" +
   "Без проекта задача попадёт в «Мои задачи», ответственный — ты.\n\n" +
   "Примеры:\nПодготовить отчёт по тарифам до 30.10 #Автооплата\nСравнить Альфу и Тбанк\n\nНадо позвонить в банк, тема такая: узнать про тарифы, завтра";
 
@@ -944,6 +945,23 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
 async function handleTaskMessage(chatId: number, providerUserId: string, text: string, messageId = 0) {
   if (/^\/help(?:@\w+)?$/i.test(text)) {
     await sendMessage(chatId, HELP_TEXT);
+    return;
+  }
+  // «Позже» / «молчи» — пауза для проактивных сообщений Джарвиса (функция jarvis-proactive).
+  const snooze = text.trim().match(/^(позже|напомни позже|молчи|не беспокоить|тише|отстань)\b[\s\S]*$/i);
+  if (snooze) {
+    const snoozeUser = await authorize(chatId, providerUserId);
+    if (!snoozeUser) return;
+    const mute = /молчи|не беспокоить|тише|отстань/i.test(snooze[1]);
+    const until = new Date(Date.now() + (mute ? 24 : 12) * 3600_000).toISOString();
+    try {
+      const { error } = await db.from("jarvis_proactive").upsert(
+        { user_id: snoozeUser, snooze_until: until, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" },
+      );
+      if (error) console.error("Jarvis snooze failed:", error.message);
+    } catch (e) { console.error("Jarvis snooze failed:", String(e).slice(0, 200)); }
+    await sendMessage(chatId, mute ? "Понял, молчу сутки. Напиши что-нибудь, когда захочешь продолжить." : "Хорошо, напомню позже — не раньше чем через 12 часов.");
     return;
   }
   const noteText = parseNoteCommand(text);
