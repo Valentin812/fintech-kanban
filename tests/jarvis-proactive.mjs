@@ -1,0 +1,47 @@
+// node --experimental-strip-types tests/jarvis-proactive.mjs
+import assert from 'node:assert/strict';
+const { taskInsights, localParts, isQuiet, decideSend, buildMessage } = await import('../supabase/functions/jarvis-proactive/logic.ts');
+
+// 2026-10-27T07:00Z = 10:00 МСК
+const state = {
+  data: [{ name: 'Альфа', tasks: [
+    { id: 1, title: 'Просрочена', status: 'Очередь', owner: 'Я', end: '26.10.2026' },
+    { id: 2, title: 'Сегодняшняя', status: 'В работе', owner: 'Я', end: '27.10.2026' },
+    { id: 3, title: 'Важная завтра', status: 'Очередь', owner: '', end: '28.10.2026', important: true },
+    { id: 4, title: 'Закрыта', status: 'Готово', completedAt: '2026-10-01', end: '01.10.2026' },
+  ] }],
+  standaloneTasks: [{ id: 5, title: 'Без проекта', status: 'Очередь' }],
+};
+const ins = taskInsights(state, '2026-10-27');
+assert.deepEqual(ins.overdue.map(i => i.id), [1]);
+assert.deepEqual(ins.today.map(i => i.id), [2]);
+assert.deepEqual(ins.tomorrow.map(i => i.id), [3]);
+assert.deepEqual(ins.noProject.map(i => i.id), [5]);
+assert.deepEqual(ins.important.map(i => i.id), [3]);
+assert.equal(ins.total, 4, 'completed excluded');
+
+assert.deepEqual(localParts(new Date('2026-10-27T07:00:00Z'), 3), { hour: 10, dateStr: '2026-10-27' });
+assert.equal(isQuiet(23), true); assert.equal(isQuiet(7), true); assert.equal(isQuiet(8), false); assert.equal(isQuiet(9), false);
+assert.equal(isQuiet(22), false);
+
+// decideSend: утро один раз в день, срочное с кулдауном, тихие часы, пауза.
+const at = (utc) => new Date(utc);
+const morning = at('2026-10-27T06:00:00Z'); // 09:00 МСК
+assert.equal(decideSend(null, ins, morning), 'morning');
+assert.equal(decideSend({ last_sent_at: null, snooze_until: null, digest_date: '2026-10-27', evening_date: null }, ins, morning), 'urgent', 'already digested today, but overdue still urgent after cooldown check');
+assert.equal(decideSend({ last_sent_at: morning.toISOString(), snooze_until: null, digest_date: '2026-10-27', evening_date: null }, ins, morning), null, 'cooldown blocks repeat');
+assert.equal(decideSend(null, ins, at('2026-10-27T20:30:00Z')), null, '23:30 МСК is quiet'); // 23:30 МСК
+assert.equal(decideSend({ last_sent_at: null, snooze_until: '2026-10-28T06:00:00Z', digest_date: null, evening_date: null }, ins, morning), null, 'snoozed');
+const evening = at('2026-10-27T18:00:00Z'); // 21:00 МСК
+assert.equal(decideSend({ last_sent_at: '2026-10-27T06:00:00Z', snooze_until: null, digest_date: '2026-10-27', evening_date: null }, ins, evening), 'evening');
+assert.equal(decideSend({ last_sent_at: '2026-10-27T17:00:00Z', snooze_until: null, digest_date: '2026-10-27', evening_date: '2026-10-27' }, ins, evening), null, 'evening already sent and cooldown active');
+
+// buildMessage: только факты, без выдуманных чисел.
+const msg = buildMessage('urgent', ins);
+assert.match(msg.text, /Просрочено \(1\): «Просрочена»/);
+assert.match(msg.text, /Сегодня срок \(1\)/);
+assert.match(msg.text, /Без проекта: 1/);
+assert.ok(!msg.text.includes('Закрыта'));
+const calm = buildMessage('morning', taskInsights({ data: [], standaloneTasks: [] }, '2026-10-27'));
+assert.match(calm.text, /Всё спокойно/);
+console.log('Jarvis proactive logic OK');

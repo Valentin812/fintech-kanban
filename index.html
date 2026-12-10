@@ -1412,7 +1412,7 @@ function notifPanelEl(){let el=$('notifPanel');if(!el){el=document.createElement
 function notifLate(date){const m=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return '';const n=new Date();n.setHours(0,0,0,0);const days=Math.round((n-new Date(+m[1],+m[2]-1,+m[3]))/864e5);if(days<1)return '';const w=days%10===1&&days%100!==11?'день':(days%10>=2&&days%10<=4&&(days%100<10||days%100>=20))?'дня':'дней';return ` на ${days} ${w}`}
 function renderNotifPanel(){const el=notifPanelEl(),seen=seenDeadlineKeys(),deadlines=deadlineItems(),assigned=inAppNotifications||[];const label={overdue:'Просрочено',today:'Срок сегодня',tomorrow:'Срок завтра'};
  const dl=deadlines.map(d=>`<button class="notif-item notif-${d.kind}${seen.has(d.key)?'':' is-new'}" type="button" data-notif-task="${d.task.id}" data-notif-project="${esc(d.project)}"><span class="notif-kind">${label[d.kind]}${d.kind==='overdue'?notifLate(d.date):''} · до ${esc(d.task.end)}</span><span class="notif-title">${esc(d.task.title)}</span><span class="notif-meta">${[d.project||'Мои задачи',d.task.status,d.task.owner].filter(Boolean).map(esc).join(' · ')}</span>${String(d.task.description||'').trim()?`<span class="notif-desc">${esc(String(d.task.description).replace(/\s+/g,' ').trim().slice(0,110))}${String(d.task.description).trim().length>110?'…':''}</span>`:''}</button>`).join('');
- const as=assigned.map(n=>{const sp=n.project_id?data.find(x=>x.shared?.id===n.project_id):null;const invite=n.kind==='invite';const attrs=sp?(invite?` data-notif-open-project="${esc(sp.name)}"`:(n.task_id?` data-notif-task="${esc(n.task_id)}" data-notif-project="${esc(sp.name)}"`:'')):'';const tag=attrs?'button':'div';return `<${tag} class="notif-item${n.read_at?'':' is-new'}"${attrs?' type="button"'+attrs:''}><span class="notif-kind">${invite?'Вас добавили в общий проект':n.kind==='status_request'?'Просьба обновить статус':'Вам назначена задача'} · ${esc(notifWhen(n.created_at))}</span><span class="notif-title">${esc(n.title)}</span><span class="notif-meta">${[invite?'':n.project,n.due?'срок '+n.due:'',n.sender_name?'от '+n.sender_name:''].filter(Boolean).map(esc).join(' · ')}</span></${tag}>`}).join('');
+ const as=assigned.map(n=>{const sp=n.project_id?data.find(x=>x.shared?.id===n.project_id):null;const invite=n.kind==='invite';const attrs=sp?(invite?` data-notif-open-project="${esc(sp.name)}"`:(n.task_id?` data-notif-task="${esc(n.task_id)}" data-notif-project="${esc(sp.name)}"`:'')):'';const tag=attrs?'button':'div';return `<${tag} class="notif-item${n.read_at?'':' is-new'}"${attrs?' type="button"'+attrs:''}><span class="notif-kind">${invite?'Вас добавили в общий проект':n.kind==='status_request'?'Просьба обновить статус':n.kind==='jarvis'?'Джарвис':'Вам назначена задача'} · ${esc(notifWhen(n.created_at))}</span><span class="notif-title">${esc(n.title)}</span><span class="notif-meta">${[invite?'':n.project,n.due?'срок '+n.due:'',n.sender_name?'от '+n.sender_name:''].filter(Boolean).map(esc).join(' · ')}</span></${tag}>`}).join('');
  el.innerHTML=`<div class="notif-head"><strong>Уведомления</strong>${unreadNotifCount()>dayPendingReminders().length?'<button class="notif-link" id="notifMarkAll" type="button">Отметить прочитанным</button>':''}</div>${deadlines.length?`<div class="notif-section">Сроки моих задач</div>${dl}`:''}${assigned.length?`<div class="notif-section">От коллег</div>${as}`:''}${!deadlines.length&&!assigned.length?'<div class="notif-empty">Новых уведомлений нет</div>':''}${!deadlines.length?'<div class="notif-hint">Напоминания о сроках приходят по задачам, где вы ответственный. Если в задачах вы записаны иначе (например, «Иванов И.»), объедините это имя со своим аккаунтом в разделе «Участники».</div>':''}`;
  const r=$('notifButton').getBoundingClientRect(),w=Math.min(360,window.innerWidth-16);el.style.width=w+'px';el.style.top=(r.bottom+6)+'px';el.style.left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8))+'px'}
 async function markAllNotificationsRead(){const keys=seenDeadlineKeys();deadlineItems().forEach(d=>keys.add(d.key));rememberDeadlines(keys);const unread=(inAppNotifications||[]).filter(n=>!n.read_at&&n.kind!=='status_request');const now=new Date().toISOString();unread.forEach(n=>n.read_at=now);renderNotifBadge();if(unread.length&&cloudSession?.access_token){try{await cloudRequest('/rest/v1/notifications?read_at=is.null&kind=neq.status_request&recipient_id=eq.'+encodeURIComponent(cloudSession.user.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:now})})}catch(err){console.warn('Could not mark notifications read',err)}}}
@@ -2503,6 +2503,8 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.10-02',date:'10.12.2026',title:'Джарвис пишет первым',items:['Джарвис теперь сам присылает утренний и вечерний обзор и срочные сообщения в Telegram и в колокольчик: просрочки, сроки на сегодня и завтра, задачи без проекта и ответственного.','Антиспам: тихие часы 23:00–08:00, пауза по слову «позже» (12 часов) или «молчи» (сутки) в Telegram, срочные — не чаще раза в 4 часа.']},
+ {v:'2026.12.10-01',date:'10.12.2026',title:'Джарвис-собеседник',items:['Джарвис в приложении и в Telegram теперь сначала показывает, что горит: просрочки, сроки на сегодня и завтра, задачи без проекта и ответственного, важные и похожие.','История разговора в веб-чате сохраняется, а в Telegram Джарвис помнит разговор до 12 часов и видит список задач. Изменения по-прежнему применяются только после подтверждения.']},
  {v:'2026.12.08-01',date:'08.12.2026',title:'Порученные мной задачи',items:['В «Моих задачах» появился отдельный список поручений с разбивкой по ответственным и фильтрами проекта и видимости.']},
  {v:'2026.12.07-03',date:'07.12.2026',title:'Архивация проекта из шапки',items:['Основное действие в шапке — «В архив». Удаление проекта остаётся отдельной командой в меню действий.']},
  {v:'2026.12.07-02',date:'07.12.2026',title:'Удаление проекта из шапки',items:['Кнопка «Удалить проект» доступна в шапке открытого проекта рядом с кнопкой создания задачи.']},
@@ -3968,15 +3970,39 @@ function jarvisDayProposals(request,apply) {
   const btn=$('aiTopButton'),panel=$('aiPanel'),log=$('aiLog'),input=$('aiInput'),form=$('aiForm');
   if(!btn||!panel)return;
   let history=[],busy=false;
+  try{const saved=JSON.parse(localStorage.getItem('fintech-kanban-ai-history')||'[]');if(Array.isArray(saved))history=saved.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-20)}catch(e){}
+  const saveHistory=()=>{try{localStorage.setItem('fintech-kanban-ai-history',JSON.stringify(history.slice(-20)))}catch(e){}};
   const request = body => cloudRequest('/functions/v1/assistant',{method:'POST',body:JSON.stringify(body)});
   const sync=()=>{btn.hidden=!(typeof cloudSession!=='undefined'&&cloudSession&&cloudSession.access_token)};
   setInterval(sync,2000);sync();
   const add=(text,cls)=>{const d=document.createElement('div');d.className='ai-msg '+(cls||'bot');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d};
-  const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length)add('Привет! Я Джарвис. Могу рассказать о твоих задачах, составить план дня, создать или изменить задачи и разобрать текст на задачи.');input.focus()}};
+  const briefing=()=>{
+    try{
+      const dl=typeof deadlineItems==='function'?deadlineItems():[];
+      const normB=v=>String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      const list=[],seen=new Map(),dups=[];
+      const push=(t,project)=>{if(!t||t.parent||(typeof isDayTaskOpen==='function'&&!isDayTaskOpen(t)))return;list.push({t,project});const k=normB(t.title);if(k){if(seen.has(k)){if(!seen.get(k).dup){seen.get(k).dup=true;dups.push(t.title)}}else seen.set(k,{})}};
+      data.filter(p=>!p.shared).forEach(p=>(p.tasks||[]).forEach(t=>push(t,p.name)));
+      (standaloneTasks||[]).forEach(t=>push(t,''));
+      const noProj=list.filter(x=>!x.project),noOwner=list.filter(x=>!String(x.t.owner||'').trim()),imp=list.filter(x=>x.t.important);
+      const grp=k=>dl.filter(d=>d.kind===k);
+      const fmt=a=>a.slice(0,3).map(d=>`«${d.task.title}»`).join(', ');
+      const parts=[];
+      if(grp('overdue').length)parts.push(`просрочено (${grp('overdue').length}): ${fmt(grp('overdue'))}`);
+      if(grp('today').length)parts.push(`сегодня срок (${grp('today').length}): ${fmt(grp('today'))}`);
+      if(grp('tomorrow').length)parts.push(`завтра срок (${grp('tomorrow').length}): ${fmt(grp('tomorrow'))}`);
+      if(noProj.length)parts.push(`без проекта: ${noProj.length} — могу предложить проекты`);
+      if(noOwner.length)parts.push(`без ответственного: ${noOwner.length}`);
+      if(imp.length)parts.push(`важных: ${imp.length}`);
+      if(dups.length)parts.push(`похожие названия: ${dups.slice(0,3).join(', ')}`);
+      return parts.length?`Сразу к делу: ${parts.join('; ')}. С чего начнём?`:'';
+    }catch(e){return ''}
+  };
+  const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length){history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));if(!history.length)add('Привет! Я Джарвис — давай разберём твои задачи. Могу показать, что горит, составить план дня, найти задачи без проекта и предложить изменения; сам ничего не меняю без твоего «Применить».');const b=briefing();if(b)add(b)}input.focus()}};
   btn.addEventListener('click',()=>open(!panel.classList.contains('show')));
   $('aiClose').addEventListener('click',()=>open(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('show')&&!document.querySelector('.modal.show')){open(false)}});
-  $('aiClear').addEventListener('click',()=>{history=[];log.innerHTML='';open(true)});
+  $('aiClear').addEventListener('click',()=>{history=[];saveHistory();log.innerHTML='';open(true)});
   // Дубли: задача с таким же названием уже есть на доске (например, созданная из этой встречи) — ассистент её не создаёт повторно.
   const normT=v=>String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const boardDup=title=>{const k=normT(title);return !!k&&[...data.map(p=>p.tasks||[]),standaloneTasks||[]].some(l=>l.some(t=>normT(t.title)===k))};
@@ -4020,10 +4046,10 @@ function jarvisDayProposals(request,apply) {
     log.appendChild(box);log.scrollTop=log.scrollHeight};
   async function ask(text){
     if(busy||!text.trim())return;busy=true;$('aiSend').disabled=true;
-    add(text,'me');history.push({role:'user',content:text});input.value='';const wait=add('Думаю…');
+    add(text,'me');history.push({role:'user',content:text});saveHistory();input.value='';const wait=add('Думаю…');
     try{
-      const res=await request({messages:history.slice(-12)});
-      wait.textContent=res.reply||'Готово.';history.push({role:'assistant',content:res.reply||''});showActions(Array.isArray(res.actions)?res.actions:[]);
+      const res=await request({messages:history.slice(-20)});
+      wait.textContent=res.reply||'Готово.';history.push({role:'assistant',content:res.reply||''});saveHistory();showActions(Array.isArray(res.actions)?res.actions:[]);
     }catch(e){wait.textContent='Не получилось: '+(e&&e.message?e.message:'ошибка связи')}
     finally{busy=false;$('aiSend').disabled=false;input.focus()}}
   form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});

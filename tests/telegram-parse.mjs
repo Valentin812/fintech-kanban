@@ -20,7 +20,7 @@ const dueEnd = source.indexOf('async function handleProjectChoice');
 assert.ok(cbStart > 0 && cbEnd > cbStart && dueStart > 0 && dueEnd > dueStart, 'callback section not found');
 await writeFile(cbFile, source.slice(cbStart, cbEnd) + source.slice(dueStart, dueEnd));
 const { parseProjectCallback: cb, dueChoice } = await import(pathToFileURL(cbFile).href);
-const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
+const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
 const td = (s) => { const r = p(s); return [r.title, r.description, r.due]; };
 
 // The message that started it: dictated, no punctuation.
@@ -102,6 +102,23 @@ assert.equal(dlg('{"kind":"delete_all","items":[{"title":"x"}]}'), null, 'unknow
 assert.equal(dlg('просто текст'), null);
 assert.equal(dlg('{"kind":"note","items":' + JSON.stringify(Array.from({ length: 30 }, () => ({ title: 'n' }))) + '}').items.length, 10);
 assert.match(dlgPrompt(['Альфа'], '2026-10-27'), /Альфа/);
+// Dialog sees the user's tasks, urgent first.
+const tgCtx = dialogTaskContext({
+  data: [{ name: 'Альфа', tasks: [
+    { id: 1, title: 'Позже дело', status: 'Очередь', owner: 'Я', end: '20.11.2026' },
+    { id: 2, title: 'Просрочка', status: 'Очередь', owner: 'Я', end: '26.10.2026' },
+    { id: 3, title: 'Горячая', status: 'В работе', owner: '', end: '27.10.2026', important: true },
+    { id: 4, title: 'Закрыта', status: 'Готово', completedAt: '2026-10-01', end: '01.10.2026' },
+  ] }],
+  standaloneTasks: [{ id: 5, title: 'Без проекта', status: 'Очередь' }],
+}, '2026-10-27');
+assert.match(tgCtx, /Просрочено: 1/);
+assert.match(tgCtx, /Сегодня: 1/);
+assert.match(tgCtx, /Без проекта: 1/);
+assert.match(tgCtx, /#2 \| Альфа \| Просрочка/);
+assert.ok(tgCtx.indexOf('#2') < tgCtx.indexOf('#1'), 'overdue tasks come first');
+assert.ok(!tgCtx.includes('Закрыта'), 'completed tasks are excluded');
+assert.match(dlgPrompt(['Альфа'], '2026-10-27', tgCtx), /#2 \| Альфа \| Просрочка/);
 console.log('Telegram list message OK');
 
 // Hybrid modes: explicit words, bullets, or a question for ambiguous multi-line text.

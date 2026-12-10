@@ -1,6 +1,6 @@
 // node --experimental-strip-types tests/assistant-logic.mjs
 import assert from 'node:assert/strict';
-const { buildContext, sanitizeReply, knownStandaloneTaskIds, knownTaskIds, cleanMessages, knownMeetingIds, projectNames, projectScanState } = await import('../supabase/functions/assistant/logic.ts');
+const { buildContext, sanitizeReply, knownStandaloneTaskIds, knownTaskIds, cleanMessages, knownMeetingIds, projectNames, projectScanState, taskInsights, insightsText } = await import('../supabase/functions/assistant/logic.ts');
 const state = {
   data: [{ name: 'Альфа', tasks: [
     { id: 1, title: 'Первая', status: 'Очередь', owner: 'Я', end: '30.10.2026', description: 'Подключить оплату в CRM' },
@@ -65,4 +65,29 @@ assert.deepEqual(projectScanState(state, [1, 2]).standaloneTasks, []);
 const scanContext = buildContext(scan, '2026-10-27', true);
 assert.ok(!scanContext.includes('Созвон с банком') && !scanContext.includes('позвонить'));
 assert.ok(scanContext.includes('Альфа: Продолжим в декабре') && scanContext.includes('Настроить карточку клиента'));
+// Insights: факты для разговора считает код.
+const insState = {
+  data: [{ name: 'Альфа', tasks: [
+    { id: 1, title: 'Просрочена', status: 'Очередь', owner: 'Я', end: '26.10.2026' },
+    { id: 2, title: 'Сегодняшняя', status: 'В работе', owner: 'Я', end: '2026-10-27' },
+    { id: 3, title: 'Завтрашняя', status: 'Очередь', owner: '', end: '28.10.2026', important: true },
+    { id: 4, title: 'Позвонить Андрею', status: 'Очередь', owner: 'Я' },
+    { id: 5, title: 'Готово дело', status: 'Готово', completedAt: '2026-10-01', end: '01.10.2026' },
+  ] }],
+  standaloneTasks: [{ id: 6, title: 'позвонить андрею!', status: 'Очередь' }],
+};
+const ins = taskInsights(insState, '2026-10-27');
+assert.deepEqual(ins.overdue.map(i => i.id), [1], 'overdue bucket');
+assert.deepEqual(ins.today.map(i => i.id), [2], 'today bucket (ISO date)');
+assert.deepEqual(ins.tomorrow.map(i => i.id), [3], 'tomorrow bucket');
+assert.deepEqual(ins.noProject.map(i => i.id), [6], 'no-project bucket');
+assert.deepEqual(ins.important.map(i => i.id), [3], 'important bucket');
+assert.ok(ins.noOwner.some(i => i.id === 3) && ins.noOwner.some(i => i.id === 6), 'no-owner bucket');
+assert.equal(ins.duplicates.length, 1, 'similar titles detected as duplicates');
+assert.equal(ins.total, 5, 'completed tasks excluded');
+const insText = insightsText(insState, '2026-10-27');
+assert.match(insText, /Просрочено \(1\): #1/);
+assert.match(insText, /Факты для разговора/);
+assert.match(buildContext(insState, '2026-10-27'), /Факты для разговора/);
+assert.ok(!buildContext(insState, '2026-10-27', true).includes('Факты для разговора'), 'project scan has no insights block');
 console.log('Assistant logic OK');
