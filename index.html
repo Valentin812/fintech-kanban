@@ -567,6 +567,20 @@ body[data-theme="light"] .sidebar .sidehead>span{color:#556173}
 body[data-theme="light"] .checklist-row.done span{color:#6b7587}
 body[data-theme="light"] .mini,body[data-theme="light"] .mention-help{color:#556173}
 body[data-theme="light"] .date.late{color:#b42318!important;font-weight:650}
+/* Light polish: слои читаются с первого взгляда — белый сайдбар/шапка, тень у списков */
+body[data-theme="light"] .sidebar{background:#fff;border-right-color:#cbd5e1;box-shadow:1px 0 0 rgba(16,24,40,.04)}
+body[data-theme="light"] .top{background:#fff;border-bottom-color:#d3dae4;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+body[data-theme="light"] .project.active{background:#dbeafe;color:#1d4ed8;box-shadow:inset 3px 0 0 #1d63d8}
+body[data-theme="light"] .sidebar .sidehead>span{color:#475467;font-weight:700}
+body[data-theme="light"] .mytask-list{background:#fff;border-color:#c3cedd;box-shadow:0 1px 3px rgba(16,24,40,.07)}
+body[data-theme="light"] .mytask-row{border-top-color:#e2e8f0}
+body[data-theme="light"] .mytask-row:hover{background:#f2f6fd}
+body[data-theme="light"] .mytask-group h4{color:#344054}
+body[data-theme="light"] .qn-panel{background:#fffdf4;border-color:#e7d9b0;box-shadow:inset 3px 0 0 #d9a441,0 1px 2px rgba(16,24,40,.05)}
+body[data-theme="light"] .quick-filter{border-color:#c3cedd;background:#fff}
+body[data-theme="light"] .quick-filter.active{box-shadow:0 1px 3px rgba(29,99,216,.35)}
+body[data-theme="light"] .mytask-status{border:1px solid rgba(16,24,40,.12)}
+body[data-theme="light"] .btn{box-shadow:0 1px 1px rgba(16,24,40,.04)}
 /* All themes: visible keyboard focus */
 :focus-visible{outline:2px solid #1d63d8;outline-offset:2px}
 
@@ -2559,6 +2573,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.11-07',date:'11.12.2026',title:'Светлая тема читаемее',items:['В светлой теме панели, списки и карточки лучше отделены друг от друга: белый сайдбар и шапка, видимые границы и тени у списков задач, акцентная полоса у быстрых заметок и активный проект с синей меткой слева.']},
  {v:'2026.12.11-06',date:'11.12.2026',title:'Ссылки на задачи',items:['Теперь по ссылке можно открыть конкретную задачу: Джарвис в Telegram и проактивных сообщениях даёт ссылку на задачу, а приложение открывает её из адреса #task=… сразу после входа.']},
  {v:'2026.12.11-05',date:'11.12.2026',title:'Бот больше не сваливается в шаблоны',items:['Исправлен разбор ответов ИИ в Telegram: битый JSON модели чинится на лету, а обычный текстовый ответ отправляется человеку как есть, а не заменяется шаблонной подсказкой.']},
  {v:'2026.12.11-04',date:'11.12.2026',title:'Мозги бота — через Meeting Hub',items:['Диалог Telegram-бота теперь идёт через посредника GigaChat из Meeting Hub (модель GigaChat-2-Pro, очередь и повторы при лимитах), а прямой GigaChat остался запасным вариантом.']},

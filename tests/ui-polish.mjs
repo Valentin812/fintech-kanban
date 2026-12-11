@@ -165,6 +165,11 @@ try {
   await page.evaluate(() => { switchView('links'); renderResources('links'); });
   const lw = await page.locator('#linksView .resource-main a').first().evaluate((e) => e.getBoundingClientRect().width);
   assert(lw > 200, 'Mobile link title is wide: ' + lw);
+  // Светлая тема: слои (сайдбар/шапка/список) визуально разделены — белый фон и тени.
+  await page.evaluate(() => { applyTheme('light'); switchView('inbox'); });
+  const polished = await page.evaluate(() => { const v = document.getElementById('myTasksView'); if (!v.querySelector('.mytask-list')) { const d = document.createElement('div'); d.className = 'mytask-list'; d.innerHTML = '<button class="mytask-row"><span class="mytask-title">Проверка</span></button>'; v.appendChild(d); } const cs = (s) => getComputedStyle(document.querySelector(s)); return { sidebar: cs('.sidebar').backgroundColor, top: cs('.top').backgroundColor, listShadow: cs('.mytask-list').boxShadow }; });
+  assert(polished.sidebar === 'rgb(255, 255, 255)' && polished.top === 'rgb(255, 255, 255)', 'Light theme sidebar/header are white: ' + JSON.stringify(polished));
+  assert(polished.listShadow !== 'none', 'Task list has a shadow in light theme');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('UI polish OK: rows, notes, backgrounds, pixel dark, mobile links');
 } finally {
