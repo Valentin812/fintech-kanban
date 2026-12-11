@@ -126,6 +126,8 @@ assert.equal(explicitCreateIntent('заметка: купить воду'), true
 assert.equal(explicitCreateIntent('дальше'), false, 'conversational reply must not become a task');
 assert.equal(explicitCreateIntent('надо позвонить в банк'), false, 'plain text must not become a task');
 assert.equal(explicitCreateIntent('следующая'), false);
+assert.equal(explicitCreateIntent('Поставь срок до конца года'), false, 'voice instruction about an existing task is not a new task');
+assert.equal(explicitCreateIntent('Создай задачу поставить срок до конца года'), true);
 // «Что горит?» — структура вместо свалки: счётчики, топ по проектам, одна задача.
 const attnIns = dialogTaskInsights({
   data: [
