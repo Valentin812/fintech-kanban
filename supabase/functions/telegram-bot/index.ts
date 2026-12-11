@@ -642,6 +642,7 @@ export function explicitCreateIntent(text: string): boolean {
 export function dialogSystemPrompt(projects: string[], today: string, taskContext = ""): string {
   return "Ты — Джарвис, помощник в Telegram для канбан-приложения. Пользователь пишет свободным текстом (часто диктует голосом, без знаков препинания). " +
     "Веди себя как собеседник: можно просто поговорить о делах. Если просят посмотреть задачи («что горит?», «что у меня сегодня?») — отвечай по списку задач ниже, называй просрочки и ближайшие сроки и предлагай, что сделать дальше. " +
+    "Пиши коротко и тепло: 1–3 предложения, абзацы через пустую строку, без канцелярита и занудства. В конце — максимум один вопрос. Если пользователь устал или раздражён — коротко посочувствуй и предложи один маленький следующий шаг. Лёгкая шутка уместна только если шутит пользователь. Изредка (не в каждом сообщении) можно обратиться по имени. " +
     "Не выдавай длинные списки задач: на вопросы «что горит» и «какие задачи требуют внимания» называй только счётчики одной строкой и одну самую срочную задачу, оформляй короткими абзацами через пустую строку и предлагай разобрать по одной. Полный список по проектам — только если пользователь явно попросил «покажи все». " +
     "Если просят изменить существующую задачу — сначала своими словами предложи изменение и спроси подтверждения (kind=chat или ask); новые задачи и заметки всё равно создаёт бот после кнопок подтверждения. " +
     "Определи, что он хочет: создать задачу (kind=task), сохранить быструю заметку (kind=note), или тебе нужно уточнить (kind=ask), или это просто вопрос/разговор (kind=chat). " +
@@ -763,6 +764,11 @@ export function buildAttentionReply(ins: any, excludeTitle = ""): string {
   lines.push(`Начнём с этой:\n«${title}»\nПроект: ${focus.project || "нет"}\n${deadline}\nОтветственный: ${focus.owner || "нет"}`);
   lines.push("Что делаем — берёмся, переносим срок или закрываем?");
   return lines.join("\n\n");
+}
+
+export function buildGreetingReply(name: string, ins: any): string {
+  const first = String(name || "").replace(/\s+/g, " ").trim().split(" ")[0] || "";
+  return `${first ? `Привет, ${first}!` : "Привет!"}\n\n${buildAttentionReply(ins)}`;
 }
 
 export function parseDialogReply(raw: string): DialogReply | null {
@@ -983,6 +989,18 @@ async function saveDialog(userId: string, history: DialogMsg[]) {
   if (error) console.error("Dialog save failed:", error.message);
 }
 
+const attentionKeyboard = () => ({ reply_markup: { inline_keyboard: [[{ text: "Следующая", callback_data: "a:next" }], [{ text: "Позже", callback_data: "a:snooze" }]] } });
+
+async function sendTyping(chatId: number) {
+  try {
+    await fetch(telegramApi("sendChatAction"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, action: "typing" }),
+    });
+  } catch { /* индикатор — не критично */ }
+}
+
 // Returns true when the message was fully handled by the AI dialog; false means "use the usual parser".
 async function handleDialog(chatId: number, userId: string, text: string): Promise<boolean> {
   try {
@@ -996,10 +1014,18 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
       const exclude = /следующ|дальше/i.test(text) ? (String(lastAssistant).match(/«([^»]+)»/)?.[1] || "") : "";
       const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
-      await sendMessage(chatId, reply);
+      await sendMessage(chatId, reply, attentionKeyboard());
+      return true;
+    }
+    if (/^(привет|здравствуй|доброе утро|добрый день|хай|hello|hi)[\s!.]*$/i.test(text.trim())) {
+      const { data: profile } = await db.from("kanban_profiles").select("display_name").eq("user_id", userId).maybeSingle();
+      const reply = buildGreetingReply(String(profile?.display_name || ""), dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)));
+      await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
+      await sendMessage(chatId, reply, attentionKeyboard());
       return true;
     }
     if (!gigaKey) return false;
+    await sendTyping(chatId);
     const token = await gigaAccessToken();
     if (!token) return false;
     const chat = await gigaFetch(`${gigaApi}/chat/completions`, {
@@ -1115,7 +1141,7 @@ async function handleTaskMessage(chatId: number, providerUserId: string, text: s
     return;
   }
   if (await handleDialog(chatId, userId, text)) return;
-  await sendMessage(chatId, "Понял. Если нужно создать задачу — напиши «создай задачу: <что сделать>» (можно со сроком и #проектом). По текущим делам скажи «что горит» — разберём по одной.");
+  await sendMessage(chatId, "Понял тебя. Я сейчас без ИИ-мозгов, но по командам всё умею: «что горит» — разберём задачи по одной, «создай задачу: …» — создам, «позже» — пауза.");
 }
 
 async function handleListMessage(chatId: number, providerUserId: string, list: { kind: "tasks" | "notes"; items: string[] }) {
@@ -1190,6 +1216,7 @@ async function handleVoiceMessage(chatId: number, providerUserId: string, fileId
     await sendMessage(chatId, "Не получилось скачать голосовое. Попробуй ещё раз.");
     return;
   }
+  await sendTyping(chatId);
   const transcript = await transcribeWithGiga(file).catch((e) => {
     console.error("GigaChat voice error:", String(e?.message ?? e).slice(0, 200));
     return null;
@@ -1357,6 +1384,36 @@ async function handleDraftReplace(chatId: number, providerUserId: string, prefix
   await handleTaskMessage(chatId, providerUserId, text, messageId);
 }
 
+async function handleAttentionChoice(query: any) {
+  const chatId = query?.message?.chat?.id;
+  const providerUserId = String(query?.from?.id ?? "");
+  const action = String(query?.data ?? "").slice(2);
+  if (!chatId || !providerUserId || !["next", "snooze"].includes(action)) {
+    await answerCallback(query?.id, "Кнопка устарела. Напиши «что горит».");
+    return;
+  }
+  const userId = await authorize(chatId, providerUserId);
+  if (!userId) return;
+  await answerCallback(query.id, action === "next" ? "Следующая" : "Понял, позже");
+  if (action === "snooze") {
+    try {
+      await db.from("jarvis_proactive").upsert(
+        { user_id: userId, snooze_until: new Date(Date.now() + 12 * 3600_000).toISOString(), updated_at: new Date().toISOString() },
+        { onConflict: "user_id" },
+      );
+    } catch (e) { console.error("Jarvis snooze (button) failed:", String(e).slice(0, 200)); }
+    await sendMessage(chatId, "Хорошо, напомню позже — не раньше чем через 12 часов. Когда захочешь продолжить, напиши «что горит».");
+    return;
+  }
+  const history = await loadDialog(userId);
+  const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
+  const exclude = String(lastAssistant).match(/«([^»]+)»/)?.[1] || "";
+  const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
+  const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
+  await saveDialog(userId, [...history, { role: "user", content: "следующая" }, { role: "assistant", content: reply }]);
+  await sendMessage(chatId, reply, attentionKeyboard());
+}
+
 async function handleModeChoice(query: any) {
   const chatId = query?.message?.chat?.id;
   const original = String(query?.message?.reply_to_message?.text ?? "").trim();
@@ -1431,7 +1488,8 @@ Deno.serve(async (req) => {
   ensureCallbackUpdates();
 
   if (update?.callback_query) {
-    if (String(update.callback_query.data ?? "").startsWith("m:")) await handleModeChoice(update.callback_query);
+    if (String(update.callback_query.data ?? "").startsWith("a:")) await handleAttentionChoice(update.callback_query);
+    else if (String(update.callback_query.data ?? "").startsWith("m:")) await handleModeChoice(update.callback_query);
     else await handleProjectChoice(update.callback_query);
     return new Response("OK");
   }
