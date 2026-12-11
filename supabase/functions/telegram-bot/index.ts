@@ -766,6 +766,13 @@ export function buildAttentionReply(ins: any, excludeTitle = ""): string {
   return lines.join("\n\n");
 }
 
+// Согласие разбирать задачу из прошлого сообщения Джарвиса («да давай», «давай разбирать»).
+export function isAgreeToReview(text: string, lastAssistant = ""): boolean {
+  const t = String(text ?? "").trim();
+  if (/разбир/i.test(t)) return true;
+  return /^(да|давай|разбираем|погнали|окей|ок|ага|угу)(?=$|[\s!.])/i.test(t) && String(lastAssistant || "").includes("Начнём с этой");
+}
+
 export function buildGreetingReply(name: string, ins: any): string {
   const first = String(name || "").replace(/\s+/g, " ").trim().split(" ")[0] || "";
   return `${first ? `Привет, ${first}!` : "Привет!"}\n\n${buildAttentionReply(ins)}`;
@@ -1013,6 +1020,14 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
       const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
       const exclude = /следующ|дальше/i.test(text) ? (String(lastAssistant).match(/«([^»]+)»/)?.[1] || "") : "";
       const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
+      await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
+      await sendMessage(chatId, reply, attentionKeyboard());
+      return true;
+    }
+    const lastAssistantForAgree = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
+    if (isAgreeToReview(text, String(lastAssistantForAgree))) {
+      const focused = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)));
+      const reply = `Отлично, разбираем.\n\n${focused}`;
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
       await sendMessage(chatId, reply, attentionKeyboard());
       return true;

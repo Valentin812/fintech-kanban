@@ -20,7 +20,7 @@ const dueEnd = source.indexOf('async function handleProjectChoice');
 assert.ok(cbStart > 0 && cbEnd > cbStart && dueStart > 0 && dueEnd > dueStart, 'callback section not found');
 await writeFile(cbFile, source.slice(cbStart, cbEnd) + source.slice(dueStart, dueEnd));
 const { parseProjectCallback: cb, dueChoice } = await import(pathToFileURL(cbFile).href);
-const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, buildGreetingReply, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
+const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, buildGreetingReply, isAgreeToReview, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
 const td = (s) => { const r = p(s); return [r.title, r.description, r.due]; };
 
 // The message that started it: dictated, no punctuation.
@@ -152,6 +152,10 @@ assert.match(buildGreetingReply('Валентин Иванов', attnIns), /^П�
 assert.match(buildGreetingReply('', attnIns), /^Привет!\n\nСейчас:/);
 assert.match(buildGreetingReply('Валентин Иванов', attnIns), /Начнём с этой/);
 assert.match(dlgPrompt([], '2026-10-27'), /коротко и тепло/);
+assert.equal(isAgreeToReview('да давай', 'Начнём с этой:\n«Аккредитив»'), true, 'agreement continues the review in context');
+assert.equal(isAgreeToReview('давай разбирать', ''), true);
+assert.equal(isAgreeToReview('да', 'Случайный текст'), false);
+assert.equal(isAgreeToReview('создай задачу позвонить', ''), false);
 console.log('Telegram list message OK');
 
 // Hybrid modes: explicit words, bullets, or a question for ambiguous multi-line text.
