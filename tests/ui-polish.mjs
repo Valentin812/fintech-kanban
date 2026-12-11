@@ -170,6 +170,14 @@ try {
   const polished = await page.evaluate(() => { const v = document.getElementById('myTasksView'); if (!v.querySelector('.mytask-list')) { const d = document.createElement('div'); d.className = 'mytask-list'; d.innerHTML = '<button class="mytask-row"><span class="mytask-title">Проверка</span></button>'; v.appendChild(d); } const cs = (s) => getComputedStyle(document.querySelector(s)); return { sidebar: cs('.sidebar').backgroundColor, top: cs('.top').backgroundColor, listShadow: cs('.mytask-list').boxShadow }; });
   assert(polished.sidebar === 'rgb(255, 255, 255)' && polished.top === 'rgb(255, 255, 255)', 'Light theme sidebar/header are white: ' + JSON.stringify(polished));
   assert(polished.listShadow !== 'none', 'Task list has a shadow in light theme');
+  await page.evaluate(() => { applyTheme('dark'); switchView('inbox'); });
+  const darkPolished = await page.evaluate(() => { const v = document.getElementById('myTasksView'); if (!v.querySelector('.mytask-list')) { const d = document.createElement('div'); d.className = 'mytask-list'; d.innerHTML = '<button class="mytask-row"><span class="mytask-title">Проверка</span></button>'; v.appendChild(d); } const cs = (s) => getComputedStyle(document.querySelector(s)); return { sidebar: cs('.sidebar').backgroundColor, body: getComputedStyle(document.body).backgroundColor, listShadow: cs('.mytask-list').boxShadow }; });
+  assert(darkPolished.listShadow !== 'none', 'Task list has a shadow in dark theme');
+  assert(darkPolished.sidebar !== darkPolished.body, 'Dark sidebar differs from background: ' + JSON.stringify(darkPolished));
+  await page.evaluate(() => applyTheme('latte'));
+  const latteSidebar = await page.evaluate(() => getComputedStyle(document.querySelector('.sidebar')).backgroundColor);
+  assert(latteSidebar === 'rgb(255, 250, 243)', 'Latte sidebar is warm white: ' + latteSidebar);
+  await page.evaluate(() => applyTheme('light'));
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('UI polish OK: rows, notes, backgrounds, pixel dark, mobile links');
 } finally {
