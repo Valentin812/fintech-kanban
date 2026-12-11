@@ -294,6 +294,7 @@ try {
   });
   assert(badges.reminder.includes('Просят отчитаться'), 'Main tasks list highlights report-request tasks: ' + badges.reminder.slice(0, 80));
   assert(badges.hot.includes('Горит'), 'Main tasks list highlights overdue tasks: ' + badges.hot.slice(0, 80));
+  assert(await page.evaluate(() => getComputedStyle(document.querySelector('.mytask-group h4')).position) === 'sticky', 'Group headers stick while scrolling');
   await page.locator('[data-my-day="yes"]').click();
   await page.locator('#myDayReminders [data-day-open]').click();
   await page.locator('#requestTaskStatus').click();

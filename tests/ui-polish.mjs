@@ -178,6 +178,12 @@ try {
   const latteSidebar = await page.evaluate(() => getComputedStyle(document.querySelector('.sidebar')).backgroundColor);
   assert(latteSidebar === 'rgb(255, 250, 243)', 'Latte sidebar is warm white: ' + latteSidebar);
   await page.evaluate(() => applyTheme('light'));
+  await page.locator('#densityToggle').click();
+  assert(await page.evaluate(() => document.body.dataset.density) === 'compact', 'Density toggle sets compact');
+  assert(await page.evaluate(() => localStorage.getItem('fintech-kanban-density')) === 'compact', 'Density is persisted');
+  const compactPad = await page.evaluate(() => { let r = document.querySelector('.mytask-row'); if (!r) { r = document.createElement('button'); r.className = 'mytask-row'; document.getElementById('myTasksView').appendChild(r); } return getComputedStyle(r).paddingTop; });
+  assert(compactPad === '5px', 'Compact density reduces row padding: ' + compactPad);
+  await page.locator('#densityToggle').click();
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('UI polish OK: rows, notes, backgrounds, pixel dark, mobile links');
 } finally {

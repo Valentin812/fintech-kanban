@@ -118,6 +118,9 @@ try {
   const done = await page.evaluate(() => ({ task: standaloneTasks.find((t) => t.title === 'Позвонить Азату'), note: quickNotes.some((n) => n.text === 'Купить воды') }));
   if (!done.task || done.task.end !== '30.10.2026' || !done.note) throw new Error('Applied actions missing: ' + JSON.stringify(done));
   if (await page.locator('.ai-actions').count()) throw new Error('Action box should close after applying');
+  await page.locator('#aiInput').press('ArrowUp');
+  if ((await page.locator('#aiInput').inputValue()) !== 'Создай задачу позвонить Азату') throw new Error('ArrowUp should recall previous request');
+  await page.locator('#aiInput').fill('');
   // «Не нужно» changes nothing.
   await page.locator('#aiInput').fill('ещё');
   await page.locator('#aiInput').press('Enter');
