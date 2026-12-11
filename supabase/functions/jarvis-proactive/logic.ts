@@ -127,28 +127,24 @@ export function buildMessage(kind: ProactiveKind, ins: Insights): { title: strin
   if (ins.noOwner.length) counts.push(`без ответственного ${ins.noOwner.length}`);
   const focus = pickFocus(ins);
   const lines: string[] = [head];
-  if (counts.length) lines.push(`Сейчас: ${counts.join(", ")}. Остальные задачи не трогаем, пока не решим с этой.`);
+  if (counts.length) lines.push(`Сейчас: ${counts.join(", ")}.`);
   // Просьба отчитаться важнее обычной фокусной задачи.
   if ((ins.statusRequests?.length ?? 0) > 0) {
     const req = ins.statusRequests[0];
     const reqTask = req.taskId !== null ? focus : undefined;
     const reqTitle = clip(reqTask?.title || req.title, 80);
-    lines.push(`Тебя попросили отчитаться: ${clip(req.sender, 40) || "коллега"} ждёт статуса по задаче «${reqTitle}». Ответь комментарием, обнови статус задачи или нажми «Понятно» в «Моих задачах» (раздел «Мой день»).`);
+    lines.push(`Тебя попросили отчитаться:\n«${reqTitle}»\n${clip(req.sender, 40) || "коллега"} ждёт статуса. Ответь комментарием, обнови статус задачи или нажми «Понятно» в «Моих задачах».`);
     lines.push("Что делаем: отвечаем сейчас, обновляем статус или откладываем? Напиши «позже», если некогда.");
-    return { title: `Джарвис: отчитаться по задаче «${clip(reqTitle, 60)}»`, text: lines.join("\n") };
+    return { title: `Джарвис: отчитаться по задаче «${clip(reqTitle, 60)}»`, text: lines.join("\n\n") };
   }
   if (!focus) {
     lines.push(`Открытых задач: ${ins.total}. Всё спокойно, срочного нет.`);
-    return { title: "Джарвис: всё спокойно", text: lines.join("\n") };
+    return { title: "Джарвис: всё спокойно", text: lines.join("\n\n") };
   }
-  const meta = [
-    focus.project ? `проект «${clip(focus.project, 40)}»` : "без проекта",
-    focus.end ? (focus.days !== null && focus.days < 0 ? `срок был до ${focus.end}` : `срок ${focus.end}`) : "без срока",
-    focus.owner ? `ответственный ${clip(focus.owner, 40)}` : "ответственного нет",
-  ].join(" · ");
-  lines.push(`Начнём с этой: «${clip(focus.title, 80)}» (${meta}).`);
+  const deadline = focus.end ? (focus.days !== null && focus.days < 0 ? `Срок был до: ${focus.end}` : `Срок: ${focus.end}`) : "Срок: нет";
+  lines.push(`Начнём с этой:\n«${clip(focus.title, 80)}»\nПроект: ${focus.project ? clip(focus.project, 40) : "нет"}\n${deadline}\nОтветственный: ${focus.owner ? clip(focus.owner, 40) : "нет"}`);
   lines.push(kind === "evening"
     ? "Что с ней: закрываем сегодня, переносим на завтра или оставляем как есть? Напиши «позже», если сейчас некогда."
-    : "Что делаем: берёмся сейчас, переносим срок или закрываем как неактуальную? Ответь своими словами — я предложу, как оформить.");
-  return { title: `Джарвис: «${clip(focus.title, 60)}» — с неё начнём?`, text: lines.join("\n") };
+    : "Что делаем — берёмся сейчас, переносим срок или закрываем как неактуальную?");
+  return { title: `Джарвис: «${clip(focus.title, 60)}» — с неё начнём?`, text: lines.join("\n\n") };
 }

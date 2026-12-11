@@ -101,6 +101,16 @@ Deno.serve(async (req) => {
       kind: "jarvis", title, project: "", due: "",
     });
     if (!tgOk && notifError) { skipped++; continue; }
+    // Сообщение — часть диалога: дописываем в историю, чтобы ответы вида «да давай» понимались в контексте.
+    try {
+      const { data: dlg } = await db.from("telegram_dialog").select("history").eq("user_id", userId).maybeSingle();
+      const prev = Array.isArray(dlg?.history) ? dlg.history : [];
+      await db.from("telegram_dialog").upsert({
+        user_id: userId,
+        history: [...prev, { role: "assistant", content: text }].slice(-20),
+        updated_at: now.toISOString(),
+      }, { onConflict: "user_id" });
+    } catch (e) { console.error("dialog append failed:", String(e).slice(0, 200)); }
     await db.from("jarvis_proactive").upsert({
       user_id: userId,
       last_sent_at: now.toISOString(),

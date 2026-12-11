@@ -39,8 +39,8 @@ assert.equal(decideSend({ last_sent_at: '2026-10-27T17:00:00Z', snooze_until: nu
 // buildMessage: диалог по одной задаче, а не список-свалка.
 const msg = buildMessage('urgent', ins);
 assert.match(msg.text, /просрочено 1/);
-assert.match(msg.text, /Начнём с этой: «Просрочена»/);
-assert.match(msg.text, /Что делаем:/);
+assert.match(msg.text, /Начнём с этой:\n«Просрочена»\nПроект: Альфа/);
+assert.match(msg.text, /Что делаем —/);
 assert.ok(!msg.text.includes('Сегодняшняя'), 'only one focus task is named, no dump of the rest');
 assert.ok(!msg.text.includes('Закрыта'));
 assert.equal(pickFocus(ins)?.id, 1, 'oldest overdue is the focus');
@@ -66,7 +66,8 @@ assert.equal(reqIns.statusRequests.length, 1);
 assert.equal(pickFocus(reqIns)?.id, 212, 'status request task is the focus, above overdue');
 const reqMsg = buildMessage('urgent', reqIns);
 assert.match(reqMsg.text, /просят отчитаться 1/);
-assert.match(reqMsg.text, /Тебя попросили отчитаться: Сергей/);
+assert.match(reqMsg.text, /Тебя попросили отчитаться:/);
+assert.match(reqMsg.text, /Сергей ждёт статуса/);
 assert.match(reqMsg.text, /Проанализировать доработки/);
 const onlyReq = taskInsights({ data: [], standaloneTasks: [] }, '2026-10-27', [{ sender: 'Сергей', title: 'Что-то', taskId: null, project: '' }]);
 assert.equal(decideSend(null, onlyReq, at('2026-10-27T07:00:00Z')), 'urgent', 'pending report request alone triggers an urgent message');
