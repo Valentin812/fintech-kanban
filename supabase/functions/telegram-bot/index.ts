@@ -793,7 +793,21 @@ export function parseDialogReply(raw: string): DialogReply | null {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b <= a) return null;
   let obj: any;
-  try { obj = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+  const slice = text.slice(a, b + 1);
+  try { obj = JSON.parse(slice); } catch {
+    // Модель иногда дописывает литеральные \n вне строки — чиним и пробуем ещё раз;
+    // для chat/ask достаточно вытащить kind+reply регуляркой.
+    const repaired = slice.replace(/"\s*\\[nrt]/g, '"').replace(/(?:\\[nrt]|\s)+(?=\}?$)/g, "");
+    try { obj = JSON.parse(repaired); } catch {
+      const km = slice.match(/"kind"\s*:\s*"(task|note|ask|chat)"/);
+      const rm = slice.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)"/s);
+      if (!km || !rm || (km[1] !== "ask" && km[1] !== "chat")) return null;
+      let reply = "";
+      try { reply = JSON.parse('"' + rm[1] + '"'); } catch { reply = rm[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'); }
+      reply = reply.replace(/\s+/g, " ").trim().slice(0, 1500);
+      return reply ? { kind: km[1] as "ask" | "chat", items: [], reply } : null;
+    }
+  }
   const kind = obj?.kind;
   if (kind !== "task" && kind !== "note" && kind !== "ask" && kind !== "chat") return null;
   const one = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -1087,7 +1101,17 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
       answer = String((await chat.json().catch(() => null))?.choices?.[0]?.message?.content ?? "");
     }
     const parsed = parseDialogReply(answer);
-    if (!parsed) return false;
+    if (!parsed) {
+      // Модель ответила обычным текстом вместо JSON — это живой ответ, не теряем его в шаблон.
+      const plain = answer.replace(/```[a-z]*|```/gi, "").trim();
+      if (plain && !plain.startsWith("{")) {
+        const reply = plain.slice(0, 1500);
+        await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
+        await sendMessage(chatId, reply);
+        return true;
+      }
+      return false;
+    }
     // Без явной просьбы «создай задачу» обычный текст задачей не становится.
     if ((parsed.kind === "task" || parsed.kind === "note") && !explicitCreateIntent(text)) {
       const reply = parsed.reply || "Понял. Если нужно создать задачу — напиши «создай задачу: <что сделать>». По текущим делам скажи «что горит» — разберём по одной.";
