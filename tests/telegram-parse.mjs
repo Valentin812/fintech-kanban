@@ -20,7 +20,7 @@ const dueEnd = source.indexOf('async function handleProjectChoice');
 assert.ok(cbStart > 0 && cbEnd > cbStart && dueStart > 0 && dueEnd > dueStart, 'callback section not found');
 await writeFile(cbFile, source.slice(cbStart, cbEnd) + source.slice(dueStart, dueEnd));
 const { parseProjectCallback: cb, dueChoice } = await import(pathToFileURL(cbFile).href);
-const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, buildGreetingReply, isAgreeToReview, parseProxyReply, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
+const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, buildGreetingReply, isAgreeToReview, parseProxyReply, taskLink, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
 const td = (s) => { const r = p(s); return [r.title, r.description, r.due]; };
 
 // The message that started it: dictated, no punctuation.
@@ -157,6 +157,9 @@ assert.match(attnReply, /просрочено 3/);
 assert.match(attnReply, /Начнём с этой:\n«Важная просроченная»\nПроект: MyDSS/);
 assert.ok(!attnReply.includes('Старая обычная') && !attnReply.includes('Сегодняшняя') && !attnReply.includes('Больше всего'), 'attention reply must be one task only, not a dump');
 assert.match(buildAttentionReply(attnIns, 'Важная просроченная'), /Начнём с этой:\n«Старая обычная»/, 'следующая задача выбирается после исключения текущей');
+assert.equal(taskLink({ id: 147, project: 'MyDSS' }), 'https://valentin812.github.io/fintech-kanban/#task=147&project=MyDSS');
+assert.equal(taskLink({ id: 5 }), 'https://valentin812.github.io/fintech-kanban/#task=5');
+assert.match(attnReply, /Ссылка: https:\/\/valentin812\.github\.io\/fintech-kanban\/#task=2&project=MyDSS/);
 assert.match(buildAttentionReply(dialogTaskInsights({ data: [], standaloneTasks: [] }, '2026-10-27')), /Срочного нет/);
 assert.match(buildGreetingReply('Валентин Иванов', attnIns), /^Привет, Валентин!/);
 assert.match(buildGreetingReply('', attnIns), /^Привет!\n\nСейчас:/);
