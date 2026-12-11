@@ -100,6 +100,12 @@ assert.equal(dlg('{"kind":"task","items":[]}'), null, 'task without items is rej
 assert.equal(dlg('{"kind":"ask","reply":""}'), null, 'question without text is rejected');
 assert.equal(dlg('{"kind":"delete_all","items":[{"title":"x"}]}'), null, 'unknown kind is rejected');
 assert.equal(dlg('просто текст'), null);
+const brokenJson = dlg(String.raw`{"kind": "chat", "reply": "Привет! Разберёмся? \"Задатки\" — на сегодня." \n\n}`);
+assert.equal(brokenJson?.kind, 'chat', 'model reply with stray \\n outside the string is repaired');
+assert.ok(brokenJson?.reply.includes('Разберёмся'), 'repaired reply keeps the text');
+const bareTail = dlg('{"kind": "chat", "reply": "Давай разберёмся? \\"Задатки\\" — на сегодня?" План будет готов!"}');
+assert.equal(bareTail?.kind, 'chat', 'reply with bare text after the closing quote is recovered');
+assert.ok(bareTail?.reply.includes('Давай разберёмся'), 'recovered reply keeps the text');
 assert.equal(dlg('{"kind":"note","items":' + JSON.stringify(Array.from({ length: 30 }, () => ({ title: 'n' }))) + '}').items.length, 10);
 assert.match(dlgPrompt(['Альфа'], '2026-10-27'), /Альфа/);
 // Dialog sees the user's tasks, urgent first.
