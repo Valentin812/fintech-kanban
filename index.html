@@ -581,6 +581,7 @@ body[data-theme="light"] .quick-filter{border-color:#c3cedd;background:#fff}
 body[data-theme="light"] .quick-filter.active{box-shadow:0 1px 3px rgba(29,99,216,.35)}
 body[data-theme="light"] .mytask-status{border:1px solid rgba(16,24,40,.12)}
 body[data-theme="light"] .btn{box-shadow:0 1px 1px rgba(16,24,40,.04)}
+
 /* All themes: visible keyboard focus */
 :focus-visible{outline:2px solid #1d63d8;outline-offset:2px}
 
@@ -1367,6 +1368,67 @@ body[data-theme="pixel"] .sel-pop{background:#413a5e;border:2px solid #7466c0;bo
 .myday-critical{border-top-color:#9763b9}
 .myday-suggestions{margin:0 0 14px}
 @media(max-width:600px){.myday-entry{align-items:flex-start;flex-wrap:wrap}.myday-taskinfo,.myday-actions{justify-content:flex-start}}
+/* Dark polish: тёмные слои всё равно читаются по отдельности */
+body.dark-theme .sidebar{background:#0d1420;border-right-color:#3a475b;box-shadow:1px 0 0 rgba(0,0,0,.35)}
+body.dark-theme .top{background:#151d2a;border-bottom-color:#303b4d;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+body.dark-theme .project.active{background:#1b3558;color:#8bbcff;box-shadow:inset 3px 0 0 #438bfa}
+body.dark-theme .mytask-list{background:#1b2534;border-color:#3a475b;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+body.dark-theme .mytask-row{border-top-color:#2b3648}
+body.dark-theme .mytask-row:hover{background:#223048}
+body.dark-theme .mytask-group h4{color:#c2ccda}
+body.dark-theme .qn-panel{background:#1d2738;border-color:#3a475b;box-shadow:inset 3px 0 0 #d9a441,0 2px 6px rgba(0,0,0,.3)}
+body.dark-theme .quick-filter{border-color:#3a475b;background:#182231}
+body.dark-theme .quick-filter.active{box-shadow:0 1px 4px rgba(67,139,250,.45)}
+body.dark-theme .mytask-status{border:1px solid rgba(255,255,255,.14)}
+/* Latte polish */
+body[data-theme="latte"] .sidebar{background:#fffaf3;border-right-color:#d3bfa5;box-shadow:1px 0 0 rgba(59,42,36,.05)}
+body[data-theme="latte"] .top{background:#fffaf3;border-bottom-color:#dccdb9;box-shadow:0 1px 2px rgba(59,42,36,.06)}
+body[data-theme="latte"] .project.active{background:#e8d6bb;color:#6e4326;box-shadow:inset 3px 0 0 #8a5a37}
+body[data-theme="latte"] .mytask-list{background:#fffdf9;border-color:#d3bfa5;box-shadow:0 1px 3px rgba(59,42,36,.08)}
+body[data-theme="latte"] .mytask-row{border-top-color:#eadfc9}
+body[data-theme="latte"] .mytask-row:hover{background:#f7efe0}
+body[data-theme="latte"] .mytask-group h4{color:#5a4636}
+body[data-theme="latte"] .qn-panel{background:#fffaf3;border-color:#dccdb9;box-shadow:inset 3px 0 0 #b07d4f,0 1px 2px rgba(59,42,36,.06)}
+body[data-theme="latte"] .quick-filter{border-color:#d3bfa5;background:#fffdf9}
+body[data-theme="latte"] .mytask-status{border:1px solid rgba(59,42,36,.15)}
+/* Cappuccino polish */
+body[data-theme="cappuccino"] .sidebar{background:#4a2d24;border-right-color:#6b4638;box-shadow:1px 0 0 rgba(0,0,0,.25)}
+body[data-theme="cappuccino"] .top{background:#54352b;border-bottom-color:#4a2d24;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+body[data-theme="cappuccino"] .project.active{background:#4a2c22;color:#ffd9a0;box-shadow:inset 3px 0 0 #ffd9a0}
+body[data-theme="cappuccino"] .mytask-list{background:#7a5444;border-color:#8a6250;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+body[data-theme="cappuccino"] .mytask-row{border-top-color:#8a6250}
+body[data-theme="cappuccino"] .mytask-row:hover{background:#8a6250}
+body[data-theme="cappuccino"] .mytask-group h4{color:#ffe3bd}
+body[data-theme="cappuccino"] .qn-panel{background:#7a5444;border-color:#8a6250;box-shadow:inset 3px 0 0 #ffd9a0,0 2px 6px rgba(0,0,0,.25)}
+body[data-theme="cappuccino"] .quick-filter{border-color:#8a6250;background:#54352b}
+body[data-theme="cappuccino"] .mytask-status{border:1px solid rgba(255,217,160,.35)}
+/* Pixel polish: плоские тени-смещения в духе темы */
+body[data-theme="pixel"] .top{background:#25203a;border-bottom:2px solid #7466c0}
+body[data-theme="pixel"] .project.active{box-shadow:inset 4px 0 0 #f3efd9}
+body[data-theme="pixel"] .mytask-list{box-shadow:4px 4px 0 #7466c0}
+body[data-theme="pixel"] .qn-panel{background:#413a5e;border:2px solid #7466c0;border-radius:0;box-shadow:3px 3px 0 #7466c0}
+body[data-theme="pixel"] .quick-filter{border:2px solid #7466c0;border-radius:0;background:#413a5e}
+body[data-theme="pixel"] .mytask-status{border-radius:0}
+/* Lamp polish */
+body[data-theme="lamp"] .sidebar{background:#f1e3c4;border-right-color:#b89a6d;box-shadow:1px 0 0 rgba(73,55,41,.08)}
+body[data-theme="lamp"] .top{background:#f1e3c4;border-bottom-color:#c9b592;box-shadow:0 1px 2px rgba(73,55,41,.07)}
+body[data-theme="lamp"] .project.active{background:#cdb283;color:#6f3f20;box-shadow:inset 3px 0 0 #a85f2b}
+body[data-theme="lamp"] .mytask-list{background:#f7ecd2;border-color:#b89a6d;box-shadow:0 1px 3px rgba(73,55,41,.1)}
+body[data-theme="lamp"] .mytask-row{border-top-color:#ddc9a3}
+body[data-theme="lamp"] .mytask-row:hover{background:#efe0c3}
+body[data-theme="lamp"] .mytask-group h4{color:#6f5138}
+body[data-theme="lamp"] .qn-panel{background:#f7ecd2;border-color:#c9b592;box-shadow:inset 3px 0 0 #a85f2b,0 1px 2px rgba(73,55,41,.08)}
+body[data-theme="lamp"] .quick-filter{border-color:#c9b592;background:#fffaf0}
+body[data-theme="lamp"] .mytask-status{border:1px solid rgba(73,55,41,.16)}
+/* Win95 polish: фаски у списков и заметок в стиле темы */
+body[data-theme="win95"] .mytask-list{background:#dfdfdf;border:2px solid #fff;border-radius:0;box-shadow:inset -2px -2px #808080,inset 2px 2px #fff}
+body[data-theme="win95"] .mytask-row{border-top-color:#808080}
+body[data-theme="win95"] .qn-panel{background:#dfdfdf;border:2px solid #fff;border-radius:0;box-shadow:inset -2px -2px #808080,inset 2px 2px #fff}
+body[data-theme="win95"] .quick-filter{border-radius:0}
+body[data-theme="win95"] .mytask-status{border-radius:0;border:1px solid #808080}
+/* Общие мелочи: тонкие скроллбары и уважение к reduced-motion */
+*{scrollbar-width:thin}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="qnPop" class="qn-pop" hidden></div><div class="app" hidden><nav id="mobileBar" aria-label="Основная навигация"><button type="button" data-mb="home"><span class="mb-icon" aria-hidden="true">⌂</span>Главная</button><button type="button" data-mb="tasks"><span class="mb-icon" aria-hidden="true">▦</span>Доска</button><button type="button" class="mb-add" data-mb="add" aria-label="Новая задача"><span class="mb-icon" aria-hidden="true">+</span></button><button type="button" data-mb="mytasks"><span class="mb-icon" aria-hidden="true">☰</span>Мои задачи<span class="mb-count" id="mbCount"></span></button><button type="button" data-mb="more" aria-expanded="false"><span class="mb-icon" aria-hidden="true">⋯</span>Ещё<span class="mb-count mb-dot" id="mbDot" hidden></span></button></nav><button type="button" id="qnFab" aria-label="Быстрая заметка" title="Быстрая заметка">⚡</button><aside class="sidebar"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2878f0"/><rect x="6.5" y="7" width="5" height="13" rx="1.6" fill="#fff"/><rect x="13.5" y="7" width="5" height="8" rx="1.6" fill="#fff" fill-opacity=".85"/><rect x="20.5" y="7" width="5" height="18" rx="1.6" fill="#fff" fill-opacity=".7"/></svg><span>Канбан проектов</span></div><button class="home-nav" id="homeNav" data-view="home"><span aria-hidden="true">⌂</span> Главная</button><button class="sidebar-inbox" id="standaloneNav" data-view="inbox" hidden style="display:none">Задачи без проектов <span id="standaloneCount"></span></button><button class="sidebar-inbox" id="myTasksNav" data-view="mytasks">Мои задачи <span id="myTasksCount"></span></button><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><div class="sidehead"><span>ПРОЕКТЫ</span><div class="side-actions"><button id="newProject" title="Создать проект" aria-label="Создать проект">＋</button><button id="exportBtn" title="Экспорт данных">↥</button><button id="importBtn" title="Импорт задач из JSON">↧</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="projectToTask" title="Преобразовать выбранный проект в задачу">⇢</button><button id="deleteProject" title="Удалить выбранный проект" aria-label="Удалить выбранный проект"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 10v6M14 10v6"/></svg></button></div></div><div class="sidebar-transform-hint">Преобразовать проект в задачу</div><div id="projects"></div></aside>
@@ -2573,6 +2635,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.11-08',date:'11.12.2026',title:'Остальные темы — те же слои',items:['Тёмная, «Ламповая», «Капучино», «Пиксель-арт» и Win95 получили такой же разбор по слоям: своя панель сайдбара и шапки, списки с границами и тенями, акцентные заметки и метка активного проекта — в палитре каждой темы.']},
  {v:'2026.12.11-07',date:'11.12.2026',title:'Светлая тема читаемее',items:['В светлой теме панели, списки и карточки лучше отделены друг от друга: белый сайдбар и шапка, видимые границы и тени у списков задач, акцентная полоса у быстрых заметок и активный проект с синей меткой слева.']},
  {v:'2026.12.11-06',date:'11.12.2026',title:'Ссылки на задачи',items:['Теперь по ссылке можно открыть конкретную задачу: Джарвис в Telegram и проактивных сообщениях даёт ссылку на задачу, а приложение открывает её из адреса #task=… сразу после входа.']},
  {v:'2026.12.11-05',date:'11.12.2026',title:'Бот больше не сваливается в шаблоны',items:['Исправлен разбор ответов ИИ в Telegram: битый JSON модели чинится на лету, а обычный текстовый ответ отправляется человеку как есть, а не заменяется шаблонной подсказкой.']},
