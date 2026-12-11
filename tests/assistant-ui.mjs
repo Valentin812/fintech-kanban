@@ -167,6 +167,11 @@ try {
   await page.locator('.ai-msg', { hasText: 'Начнём с этой' }).waitFor();
   const attnBubble = await page.locator('.ai-msg', { hasText: 'Начнём с этой' }).textContent();
   if (!attnBubble.includes('Позвонить Азату') || !attnBubble.includes('Сейчас:')) throw new Error('Attention reply should be structured with counts and one focus task: ' + attnBubble);
+  await page.locator('#aiInput').fill('дальше');
+  await page.locator('#aiInput').press('Enter');
+  await page.locator('.ai-msg', { hasText: 'Начнём с этой' }).last().waitFor();
+  const nextBubble = await page.locator('.ai-msg', { hasText: 'Начнём с этой' }).last().textContent();
+  if (!nextBubble.includes('Начнём с этой')) throw new Error('«Дальше» should show the next task, not create one from the word: ' + nextBubble);
   // Быстрые команды: «перенеси на следующую неделю» — сразу действие с датой, без сети и вопросов.
   const in7 = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; })();
   await page.locator('#aiInput').fill('перенеси на следующую неделю');

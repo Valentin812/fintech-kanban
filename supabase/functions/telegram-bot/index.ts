@@ -53,7 +53,7 @@ const OCR_MAX_BYTES = 900 * 1024;
 const imageLimit = () => (geminiKey || anthropicKey || gigaKey ? MAX_IMAGE_BYTES : OCR_MAX_BYTES);
 const HELP_TEXT =
   "Как создать задачу:\n" +
-  "• Просто отправь текст. Название — короткая суть, подробности уйдут в описание. Делится по новой строке, точке, «:», « — », словам «тема такая», «чтобы», «узнать…» или явному «Описание: …».\n" +
+  "• Чтобы создать задачу, напиши «создай задачу: <что сделать>» (можно со сроком и #проектом). Просто текст задачу не создаёт — Джарвис обсудит его как сообщение. Название — короткая суть, подробности уйдут в описание. Делится по новой строке, точке, «:», « — », словам «тема такая», «чтобы», «узнать…» или явному «Описание: …».\n" +
   "• Срок: «до 25.10», «до 25.10.2026», «сегодня», «завтра» или «послезавтра».\n" +
   "• Проект: добавь #название, например #Автооплата.\n" +
   "• Быстрая заметка (дело на пару часов): /заметка текст или «заметка: текст».\n" +
@@ -634,12 +634,18 @@ export function wantsProject(raw: string): boolean {
 export type DialogItem = { title: string; description: string; due: string; project: string };
 export type DialogReply = { kind: "task" | "note" | "ask" | "chat"; items: DialogItem[]; reply: string };
 
+// Явная просьба создать задачу/заметку: без неё обычный текст НЕ становится задачей.
+export function explicitCreateIntent(text: string): boolean {
+  return /(создай|создать|добавь|добавить|поставь|поставить|заведи|завести)\s+(?:задач|задачу|задачей|заметку|в заметки)|задача\s*[:：]|заметка\s*[:：]/i.test(String(text ?? ""));
+}
+
 export function dialogSystemPrompt(projects: string[], today: string, taskContext = ""): string {
   return "Ты — Джарвис, помощник в Telegram для канбан-приложения. Пользователь пишет свободным текстом (часто диктует голосом, без знаков препинания). " +
     "Веди себя как собеседник: можно просто поговорить о делах. Если просят посмотреть задачи («что горит?», «что у меня сегодня?») — отвечай по списку задач ниже, называй просрочки и ближайшие сроки и предлагай, что сделать дальше. " +
     "Не выдавай длинные списки задач: на вопросы «что горит» и «какие задачи требуют внимания» называй только счётчики одной строкой и одну самую срочную задачу, оформляй короткими абзацами через пустую строку и предлагай разобрать по одной. Полный список по проектам — только если пользователь явно попросил «покажи все». " +
     "Если просят изменить существующую задачу — сначала своими словами предложи изменение и спроси подтверждения (kind=chat или ask); новые задачи и заметки всё равно создаёт бот после кнопок подтверждения. " +
     "Определи, что он хочет: создать задачу (kind=task), сохранить быструю заметку (kind=note), или тебе нужно уточнить (kind=ask), или это просто вопрос/разговор (kind=chat). " +
+    "Создавай задачу или заметку ТОЛЬКО если пользователь явно просит её создать (например: «создай задачу: ...», «добавь задачу ...»). Обычный текст, ответы на вопросы и слова «дальше»/«следующая» задачей НЕ являются — отвечай как собеседник (kind=chat) или уточняй (kind=ask). " +
     "Одно сообщение может содержать несколько задач — верни каждую отдельным элементом items. " +
     "Название задачи — короткое действие с глагола; детали вынеси в description; срок (завтра, 30.10, в пятницу) — в due как написал пользователь. " +
     "Поле project заполняй только если пользователь явно назвал проект из списка, иначе пусто. " +
@@ -985,9 +991,9 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
     const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
     const taskContext = dialogTaskContext(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
     // «Что горит?» — структурированный ответ кодом, а не список от модели.
-    if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет|следующ)/i.test(text) && !/покажи все|весь список|полный список/i.test(text) && !/перенес|перенос|закрой|закрыть|сделано|выполнен/i.test(text)) {
+    if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет|следующ|дальше)/i.test(text) && !/покажи все|весь список|полный список/i.test(text) && !/перенес|перенос|закрой|закрыть|сделано|выполнен/i.test(text)) {
       const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
-      const exclude = /следующ/i.test(text) ? (String(lastAssistant).match(/«([^»]+)»/)?.[1] || "") : "";
+      const exclude = /следующ|дальше/i.test(text) ? (String(lastAssistant).match(/«([^»]+)»/)?.[1] || "") : "";
       const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
       await sendMessage(chatId, reply);
@@ -1009,6 +1015,13 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
     const answer = String((await chat.json().catch(() => null))?.choices?.[0]?.message?.content ?? "");
     const parsed = parseDialogReply(answer);
     if (!parsed) return false;
+    // Без явной просьбы «создай задачу» обычный текст задачей не становится.
+    if ((parsed.kind === "task" || parsed.kind === "note") && !explicitCreateIntent(text)) {
+      const reply = parsed.reply || "Понял. Если нужно создать задачу — напиши «создай задачу: <что сделать>». По текущим делам скажи «что горит» — разберём по одной.";
+      await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
+      await sendMessage(chatId, reply);
+      return true;
+    }
     if (parsed.kind === "ask" || parsed.kind === "chat") {
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: parsed.reply }]);
       await sendMessage(chatId, parsed.reply);
@@ -1102,7 +1115,7 @@ async function handleTaskMessage(chatId: number, providerUserId: string, text: s
     return;
   }
   if (await handleDialog(chatId, userId, text)) return;
-  await saveTask(chatId, userId, taskFromText(text), "✅ Задача", { askProject: true });
+  await sendMessage(chatId, "Понял. Если нужно создать задачу — напиши «создай задачу: <что сделать>» (можно со сроком и #проектом). По текущим делам скажи «что горит» — разберём по одной.");
 }
 
 async function handleListMessage(chatId: number, providerUserId: string, list: { kind: "tasks" | "notes"; items: string[] }) {

@@ -20,7 +20,7 @@ const dueEnd = source.indexOf('async function handleProjectChoice');
 assert.ok(cbStart > 0 && cbEnd > cbStart && dueStart > 0 && dueEnd > dueStart, 'callback section not found');
 await writeFile(cbFile, source.slice(cbStart, cbEnd) + source.slice(dueStart, dueEnd));
 const { parseProjectCallback: cb, dueChoice } = await import(pathToFileURL(cbFile).href);
-const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
+const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
 const td = (s) => { const r = p(s); return [r.title, r.description, r.due]; };
 
 // The message that started it: dictated, no punctuation.
@@ -120,6 +120,12 @@ assert.ok(tgCtx.indexOf('#2') < tgCtx.indexOf('#1'), 'overdue tasks come first')
 assert.ok(!tgCtx.includes('Закрыта'), 'completed tasks are excluded');
 assert.match(dlgPrompt(['Альфа'], '2026-10-27', tgCtx), /#2 \| Альфа \| Просрочка/);
 assert.match(dlgPrompt([], '2026-10-27'), /Не выдавай длинные списки/);
+assert.equal(explicitCreateIntent('создай задачу позвонить в банк'), true, 'explicit create phrase');
+assert.equal(explicitCreateIntent('добавь задачу на завтра'), true);
+assert.equal(explicitCreateIntent('заметка: купить воду'), true);
+assert.equal(explicitCreateIntent('дальше'), false, 'conversational reply must not become a task');
+assert.equal(explicitCreateIntent('надо позвонить в банк'), false, 'plain text must not become a task');
+assert.equal(explicitCreateIntent('следующая'), false);
 // «Что горит?» — структура вместо свалки: счётчики, топ по проектам, одна задача.
 const attnIns = dialogTaskInsights({
   data: [
