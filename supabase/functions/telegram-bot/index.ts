@@ -1174,7 +1174,7 @@ async function handleVoiceMessage(chatId: number, providerUserId: string, fileId
   const userId = await authorize(chatId, providerUserId);
   if (!userId) return;
   if (!gigaKey) {
-    await sendMessage(chatId, "Голосовые пока не поддерживаю — напиши задачу текстом.");
+    await sendMessage(chatId, "Голосовые пока не поддерживаю — напиши текстом. Чтобы создать задачу, начни со слов «создай задачу: ...»");
     return;
   }
   if (duration > MAX_VOICE_SECONDS) {
@@ -1198,7 +1198,15 @@ async function handleVoiceMessage(chatId: number, providerUserId: string, fileId
     await sendMessage(chatId, "Не получилось расшифровать голосовое. Попробуй ещё раз или напиши текстом.");
     return;
   }
-  const parsed = parseTaskText(caption ? `${caption}\n${transcript}` : transcript);
+  const spoken = caption ? `${caption}\n${transcript}` : transcript;
+  // Голос без явного «создай задачу» — реплика в диалог, а не новая задача.
+  if (!explicitCreateIntent(spoken)) {
+    if (await handleDialog(chatId, userId, transcript)) return;
+    await sendMessage(chatId, `Понял: «${transcript.slice(0, 300)}». Если нужно создать задачу — скажи голосом или текстом «создай задачу: ...». По текущим делам скажи «что горит» — разберём по одной.`);
+    return;
+  }
+  const cleanSpoken = spoken.replace(/^\s*(создай|создать|добавь|добавить|поставь|поставить|заведи|завести)\s+(?:задач[аиуей]*|заметку)\s*[:：-]?\s*/i, "");
+  const parsed = parseTaskText(cleanSpoken || spoken);
   const description = [parsed.description, `Расшифровка голосового:\n${transcript}`].filter(Boolean)
     .filter((v, i, a) => a.indexOf(v) === i).join("\n\n").slice(0, 4000);
   const attachment = await storeTaskFile(userId, file, "voice");
