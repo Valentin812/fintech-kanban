@@ -136,9 +136,9 @@ assert.equal(attnIns.overdue.length, 3);
 assert.deepEqual(attnIns.byProject.map(x => [x.project, x.count]), [['MyDSS', 2], ['Нативная реклама', 1]]);
 const attnReply = buildAttentionReply(attnIns);
 assert.match(attnReply, /просрочено 3/);
-assert.match(attnReply, /Больше всего просрочено: MyDSS — 2, Нативная реклама — 1/);
-assert.match(attnReply, /Начнём с этой: «Важная просроченная»/);
-assert.ok(!attnReply.includes('Старая обычная') && !attnReply.includes('Сегодняшняя'), 'attention reply must not dump the whole list');
+assert.match(attnReply, /Начнём с этой:\n«Важная просроченная»\nПроект: MyDSS/);
+assert.ok(!attnReply.includes('Старая обычная') && !attnReply.includes('Сегодняшняя') && !attnReply.includes('Больше всего'), 'attention reply must be one task only, not a dump');
+assert.match(buildAttentionReply(attnIns, 'Важная просроченная'), /Начнём с этой:\n«Старая обычная»/, 'следующая задача выбирается после исключения текущей');
 assert.match(buildAttentionReply(dialogTaskInsights({ data: [], standaloneTasks: [] }, '2026-10-27')), /Срочного нет/);
 console.log('Telegram list message OK');
 
