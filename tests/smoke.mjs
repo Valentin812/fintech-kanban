@@ -161,6 +161,12 @@ try {
     throw new Error('The task from mocked cloud state was not restored onto the board');
   }
 
+  await restorePage.goto(`${origin}/#task=4242&project=${encodeURIComponent('Smoke project')}`);
+  await restorePage.locator('#drawer.open').waitFor();
+  if (await restorePage.evaluate(() => location.hash)) {
+    throw new Error('Deep link hash should be cleared after opening the task');
+  }
+
   const overdueChecks = await restorePage.evaluate(() => ({
     shortYearPast: isPast('08.10.20'),
     longYearPast: isPast('08.10.2020'),

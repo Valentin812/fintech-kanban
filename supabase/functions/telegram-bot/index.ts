@@ -643,10 +643,17 @@ export function explicitCreateIntent(text: string): boolean {
   return /(создай|создать|добавь|добавить|поставь|поставить|заведи|завести)\s+(?:задач|задачу|задачей|заметку|в заметки)|задача\s*[:：]|заметка\s*[:：]/i.test(String(text ?? ""));
 }
 
+export const APP_URL = "https://valentin812.github.io/fintech-kanban/";
+
+export function taskLink(item: { id: number; project?: string }): string {
+  return `${APP_URL}#task=${item.id}${item.project ? `&project=${encodeURIComponent(item.project)}` : ""}`;
+}
+
 export function dialogSystemPrompt(projects: string[], today: string, taskContext = ""): string {
   return "Ты — Джарвис, помощник в Telegram для канбан-приложения. Пользователь пишет свободным текстом (часто диктует голосом, без знаков препинания). " +
     "Веди себя как собеседник: можно просто поговорить о делах. Если просят посмотреть задачи («что горит?», «что у меня сегодня?») — отвечай по списку задач ниже, называй просрочки и ближайшие сроки и предлагай, что сделать дальше. " +
     "Пиши коротко и тепло: 1–3 предложения, абзацы через пустую строку, без канцелярита и занудства. В конце — максимум один вопрос. Если пользователь устал или раздражён — коротко посочувствуй и предложи один маленький следующий шаг. Лёгкая шутка уместна только если шутит пользователь. Изредка (не в каждом сообщении) можно обратиться по имени. " +
+    "Ссылка на задачу в Канбане: https://valentin812.github.io/fintech-kanban/#task=<id>&project=<название проекта> (без параметра project — для задач без проекта). Если пользователь просит ссылку — дай её именно в таком виде, не отказывайся. " +
     "Не выдавай длинные списки задач: на вопросы «что горит» и «какие задачи требуют внимания» называй только счётчики одной строкой и одну самую срочную задачу, оформляй короткими абзацами через пустую строку и предлагай разобрать по одной. Полный список по проектам — только если пользователь явно попросил «покажи все». " +
     "Если просят изменить существующую задачу — сначала своими словами предложи изменение и спроси подтверждения (kind=chat или ask); новые задачи и заметки всё равно создаёт бот после кнопок подтверждения. " +
     "Определи, что он хочет: создать задачу (kind=task), сохранить быструю заметку (kind=note), или тебе нужно уточнить (kind=ask), или это просто вопрос/разговор (kind=chat). " +
@@ -727,6 +734,7 @@ export function dialogTaskInsights(state: any, today: string) {
     noOwner: rows.filter((r) => !r.owner),
     important: rows.filter((r) => r.important),
     total: rows.length,
+    all: rows,
     byProject: [...byProjectMap.entries()].map(([project, count]) => ({ project, count })).sort((a, b) => b.count - a.count),
   };
 }
@@ -765,7 +773,7 @@ export function buildAttentionReply(ins: any, excludeTitle = ""): string {
   }
   const title = String(focus.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
   const deadline = focus.end ? (focus.days !== null && focus.days < 0 ? `Срок был до: ${focus.end}` : `Срок: ${focus.end}`) : "Срок: нет";
-  lines.push(`Начнём с этой:\n«${title}»\nПроект: ${focus.project || "нет"}\n${deadline}\nОтветственный: ${focus.owner || "нет"}`);
+  lines.push(`Начнём с этой:\n«${title}»\nПроект: ${focus.project || "нет"}\n${deadline}\nОтветственный: ${focus.owner || "нет"}\nСсылка: ${taskLink(focus)}`);
   lines.push("Что делаем — берёмся, переносим срок или закрываем?");
   return lines.join("\n\n");
 }
@@ -1057,6 +1065,25 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
     const projects = [...new Set(await projectNamesFor(userId))];
     const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
     const taskContext = dialogTaskContext(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
+    // «Дай ссылку на неё» — ссылка на задачу из контекста диалога или по названию/номеру.
+    if (/ссылк|линк/i.test(text)) {
+      const ins = dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
+      const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
+      const lastTitle = String(lastAssistant).match(/«([^»]+)»/)?.[1] || "";
+      const byId = text.match(/#(\d{2,})/)?.[1];
+      const lowText = text.toLowerCase();
+      let item: any = byId ? ins.all.find((i: any) => String(i.id) === byId) : null;
+      if (!item && lastTitle) item = ins.all.find((i: any) => i.title === lastTitle) || ins.all.find((i: any) => lastTitle.includes(i.title) || i.title.includes(lastTitle));
+      if (!item) item = ins.all.find((i: any) => i.title && lowText.includes(i.title.toLowerCase().slice(0, Math.min(24, i.title.length))));
+      if (item) {
+        const reply = `Вот ссылка:\n\n«${item.title}»\nПроект: ${item.project || "нет"}\n\n${taskLink(item)}`;
+        await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
+        await sendMessage(chatId, reply);
+        return true;
+      }
+      await sendMessage(chatId, "Не нашёл такую задачу. Скажи «что горит» — покажу главную, или уточни название задачи.");
+      return true;
+    }
     // «Что горит?» — структурированный ответ кодом, а не список от модели.
     if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет|следующ|дальше)/i.test(text) && !/покажи все|весь список|полный список/i.test(text) && !/перенес|перенос|закрой|закрыть|сделано|выполнен/i.test(text)) {
       const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";

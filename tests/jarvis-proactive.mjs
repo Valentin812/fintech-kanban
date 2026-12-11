@@ -1,6 +1,6 @@
 // node --experimental-strip-types tests/jarvis-proactive.mjs
 import assert from 'node:assert/strict';
-const { taskInsights, localParts, isQuiet, decideSend, buildMessage, pickFocus } = await import('../supabase/functions/jarvis-proactive/logic.ts');
+const { taskInsights, localParts, isQuiet, decideSend, buildMessage, pickFocus, taskLink } = await import('../supabase/functions/jarvis-proactive/logic.ts');
 
 // 2026-10-27T07:00Z = 10:00 МСК
 const state = {
@@ -40,6 +40,8 @@ assert.equal(decideSend({ last_sent_at: '2026-10-27T17:00:00Z', snooze_until: nu
 const msg = buildMessage('urgent', ins);
 assert.match(msg.text, /просрочено 1/);
 assert.match(msg.text, /Начнём с этой:\n«Просрочена»\nПроект: Альфа/);
+assert.equal(taskLink({ id: 1, project: 'Альфа' }), 'https://valentin812.github.io/fintech-kanban/#task=1&project=' + encodeURIComponent('Альфа'));
+assert.match(msg.text, /Ссылка: https:\/\/valentin812\.github\.io\/fintech-kanban\/#task=1&project=/);
 assert.match(msg.text, /Что делаем —/);
 assert.ok(!msg.text.includes('Сегодняшняя'), 'only one focus task is named, no dump of the rest');
 assert.ok(!msg.text.includes('Закрыта'));

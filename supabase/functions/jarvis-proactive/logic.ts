@@ -114,6 +114,12 @@ export function pickFocus(ins: Insights): InsightItem | null {
   return null;
 }
 
+export const APP_URL = "https://valentin812.github.io/fintech-kanban/";
+
+export function taskLink(item: { id: number; project?: string }): string {
+  return `${APP_URL}#task=${item.id}${item.project ? `&project=${encodeURIComponent(item.project)}` : ""}`;
+}
+
 export function buildMessage(kind: ProactiveKind, ins: Insights): { title: string; text: string } {
   const head = kind === "morning" ? "☀️ Доброе утро! Посмотрел твои дела — давай разгребать спокойно, по одной задаче."
     : kind === "evening" ? "🌙 Вечер. Давай подведём день спокойно, по одной задаче."
@@ -133,7 +139,7 @@ export function buildMessage(kind: ProactiveKind, ins: Insights): { title: strin
     const req = ins.statusRequests[0];
     const reqTask = req.taskId !== null ? focus : undefined;
     const reqTitle = clip(reqTask?.title || req.title, 80);
-    lines.push(`Тебя попросили отчитаться:\n«${reqTitle}»\n${clip(req.sender, 40) || "коллега"} ждёт статуса. Ответь комментарием, обнови статус задачи или нажми «Понятно» в «Моих задачах».`);
+    lines.push(`Тебя попросили отчитаться:\n«${reqTitle}»\n${clip(req.sender, 40) || "коллега"} ждёт статуса. Ответь комментарием, обнови статус задачи или нажми «Понятно» в «Моих задачах».${reqTask ? `\nСсылка: ${taskLink(reqTask)}` : ""}`);
     lines.push("Что делаем: отвечаем сейчас, обновляем статус или откладываем? Напиши «позже», если некогда.");
     return { title: `Джарвис: отчитаться по задаче «${clip(reqTitle, 60)}»`, text: lines.join("\n\n") };
   }
@@ -142,7 +148,7 @@ export function buildMessage(kind: ProactiveKind, ins: Insights): { title: strin
     return { title: "Джарвис: всё спокойно", text: lines.join("\n\n") };
   }
   const deadline = focus.end ? (focus.days !== null && focus.days < 0 ? `Срок был до: ${focus.end}` : `Срок: ${focus.end}`) : "Срок: нет";
-  lines.push(`Начнём с этой:\n«${clip(focus.title, 80)}»\nПроект: ${focus.project ? clip(focus.project, 40) : "нет"}\n${deadline}\nОтветственный: ${focus.owner ? clip(focus.owner, 40) : "нет"}`);
+  lines.push(`Начнём с этой:\n«${clip(focus.title, 80)}»\nПроект: ${focus.project ? clip(focus.project, 40) : "нет"}\n${deadline}\nОтветственный: ${focus.owner ? clip(focus.owner, 40) : "нет"}\nСсылка: ${taskLink(focus)}`);
   lines.push(kind === "evening"
     ? "Что с ней: закрываем сегодня, переносим на завтра или оставляем как есть? Напиши «позже», если сейчас некогда."
     : "Что делаем — берёмся сейчас, переносим срок или закрываем как неактуальную?");
