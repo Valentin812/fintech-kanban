@@ -20,7 +20,7 @@ const dueEnd = source.indexOf('async function handleProjectChoice');
 assert.ok(cbStart > 0 && cbEnd > cbStart && dueStart > 0 && dueEnd > dueStart, 'callback section not found');
 await writeFile(cbFile, source.slice(cbStart, cbEnd) + source.slice(dueStart, dueEnd));
 const { parseProjectCallback: cb, dueChoice } = await import(pathToFileURL(cbFile).href);
-const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
+const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
 const td = (s) => { const r = p(s); return [r.title, r.description, r.due]; };
 
 // The message that started it: dictated, no punctuation.
@@ -119,6 +119,27 @@ assert.match(tgCtx, /#2 \| Альфа \| Просрочка/);
 assert.ok(tgCtx.indexOf('#2') < tgCtx.indexOf('#1'), 'overdue tasks come first');
 assert.ok(!tgCtx.includes('Закрыта'), 'completed tasks are excluded');
 assert.match(dlgPrompt(['Альфа'], '2026-10-27', tgCtx), /#2 \| Альфа \| Просрочка/);
+assert.match(dlgPrompt([], '2026-10-27'), /Не выдавай длинные списки/);
+// «Что горит?» — структура вместо свалки: счётчики, топ по проектам, одна задача.
+const attnIns = dialogTaskInsights({
+  data: [
+    { name: 'MyDSS', tasks: [
+      { id: 1, title: 'Старая обычная', status: 'Очередь', owner: 'Я', end: '01.08.2026' },
+      { id: 2, title: 'Важная просроченная', status: 'Очередь', owner: 'Я', end: '01.09.2026', important: true },
+      { id: 3, title: 'Сегодняшняя', status: 'Очередь', owner: 'Я', end: '2026-10-27' },
+    ] },
+    { name: 'Нативная реклама', tasks: [{ id: 4, title: 'Ещё просроченная', status: 'Очередь', owner: 'Я', end: '05.08.2026' }] },
+  ],
+  standaloneTasks: [{ id: 5, title: 'Без проекта задача', status: 'Очередь' }],
+}, '2026-10-27');
+assert.equal(attnIns.overdue.length, 3);
+assert.deepEqual(attnIns.byProject.map(x => [x.project, x.count]), [['MyDSS', 2], ['Нативная реклама', 1]]);
+const attnReply = buildAttentionReply(attnIns);
+assert.match(attnReply, /просрочено 3/);
+assert.match(attnReply, /Больше всего просрочено: MyDSS — 2, Нативная реклама — 1/);
+assert.match(attnReply, /Начнём с этой: «Важная просроченная»/);
+assert.ok(!attnReply.includes('Старая обычная') && !attnReply.includes('Сегодняшняя'), 'attention reply must not dump the whole list');
+assert.match(buildAttentionReply(dialogTaskInsights({ data: [], standaloneTasks: [] }, '2026-10-27')), /Срочного нет/);
 console.log('Telegram list message OK');
 
 // Hybrid modes: explicit words, bullets, or a question for ambiguous multi-line text.

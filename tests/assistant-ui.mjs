@@ -161,6 +161,12 @@ try {
   const talkSent = JSON.stringify(globalThis.__asked?.messages || []);
   if (!talkSent.includes('Контекст') || !talkSent.includes('Позвонить Азату')) throw new Error('Talk button must send focus-task context: ' + talkSent);
   await page.locator('[data-ai-skip]').click();
+  // «Какие задачи требуют внимания» — структура, а не список-свалка.
+  await page.locator('#aiInput').fill('какие задачи требуют внимания');
+  await page.locator('#aiInput').press('Enter');
+  await page.locator('.ai-msg', { hasText: 'Начнём с этой' }).waitFor();
+  const attnBubble = await page.locator('.ai-msg', { hasText: 'Начнём с этой' }).textContent();
+  if (!attnBubble.includes('Позвонить Азату') || !attnBubble.includes('Сейчас:')) throw new Error('Attention reply should be structured with counts and one focus task: ' + attnBubble);
   // Быстрые команды: «перенеси на следующую неделю» — сразу действие с датой, без сети и вопросов.
   const in7 = (() => { const d = new Date(); d.setDate(d.getDate() + 7); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; })();
   await page.locator('#aiInput').fill('перенеси на следующую неделю');
