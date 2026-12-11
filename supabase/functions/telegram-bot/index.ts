@@ -637,6 +637,7 @@ export type DialogReply = { kind: "task" | "note" | "ask" | "chat"; items: Dialo
 export function dialogSystemPrompt(projects: string[], today: string, taskContext = ""): string {
   return "Ты — Джарвис, помощник в Telegram для канбан-приложения. Пользователь пишет свободным текстом (часто диктует голосом, без знаков препинания). " +
     "Веди себя как собеседник: можно просто поговорить о делах. Если просят посмотреть задачи («что горит?», «что у меня сегодня?») — отвечай по списку задач ниже, называй просрочки и ближайшие сроки и предлагай, что сделать дальше. " +
+    "Не выдавай длинные списки задач: на вопросы «что горит» и «какие задачи требуют внимания» называй только счётчики и одну самую срочную задачу и предлагай разобрать по одной. Полный список по проектам — только если пользователь явно попросил «покажи все». " +
     "Если просят изменить существующую задачу — сначала своими словами предложи изменение и спроси подтверждения (kind=chat или ask); новые задачи и заметки всё равно создаёт бот после кнопок подтверждения. " +
     "Определи, что он хочет: создать задачу (kind=task), сохранить быструю заметку (kind=note), или тебе нужно уточнить (kind=ask), или это просто вопрос/разговор (kind=chat). " +
     "Одно сообщение может содержать несколько задач — верни каждую отдельным элементом items. " +
@@ -679,6 +680,67 @@ export function dialogTaskContext(state: any, today: string): string {
   const head = `Всего открытых: ${rows.length}. Просрочено: ${count((r) => r.days !== null && r.days < 0)}. Сегодня: ${count((r) => r.days === 0)}. Завтра: ${count((r) => r.days === 1)}. Без проекта: ${count((r) => !r.project)}. Без ответственного: ${count((r) => !r.owner)}. Важных: ${count((r) => r.important)}.`;
   const lines = rows.slice(0, 60).map((r) => `#${r.id} | ${r.project || "(без проекта)"} | ${r.title}${r.important ? " 🔥" : ""} | ${r.status} | ${r.owner} | ${r.end}`);
   return [head, ...lines].join("\n");
+}
+
+// Структурированные факты для вопроса «что горит»: счётчики и топ по проектам.
+export function dialogTaskInsights(state: any, today: string) {
+  const cut = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const dayNum = (v: unknown): number | null => {
+    const s = String(v ?? "").trim();
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5;
+    m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
+    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5;
+    return null;
+  };
+  const open = (t: any) => t && !t.archived && !t.completedAt && !t.done && t.status !== "Готово" && !t.crm?.cancelled && !t.parent;
+  const t0 = dayNum(today);
+  type Row = { id: number; project: string; title: string; owner: string; end: string; days: number | null; important: boolean };
+  const rows: Row[] = [];
+  const add = (t: any, project: string) => {
+    if (!open(t)) return;
+    const d = dayNum(t.end);
+    rows.push({ id: Number(t.id), project: cut(project, 40), title: cut(t.title, 120), owner: cut(t.owner, 30), end: cut(t.end, 12), days: d !== null && t0 !== null ? d - t0 : null, important: !!(t as any).important });
+  };
+  for (const p of Array.isArray(state?.data) ? state.data : []) for (const t of Array.isArray(p?.tasks) ? p.tasks : []) add(t, String(p?.name ?? ""));
+  for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) add(t, "");
+  const byDay = (a: Row, b: Row) => (a.days ?? 9999) - (b.days ?? 9999);
+  const overdue = rows.filter((r) => r.days !== null && r.days < 0).sort(byDay);
+  const byProjectMap = new Map<string, number>();
+  for (const r of overdue) byProjectMap.set(r.project || "(без проекта)", (byProjectMap.get(r.project || "(без проекта)") ?? 0) + 1);
+  return {
+    overdue,
+    today: rows.filter((r) => r.days === 0),
+    tomorrow: rows.filter((r) => r.days === 1),
+    noProject: rows.filter((r) => !r.project),
+    noOwner: rows.filter((r) => !r.owner),
+    important: rows.filter((r) => r.important),
+    total: rows.length,
+    byProject: [...byProjectMap.entries()].map(([project, count]) => ({ project, count })).sort((a, b) => b.count - a.count),
+  };
+}
+
+// Ответ «что горит» без свалки: счётчики, топ просроченных по проектам, одна задача.
+export function buildAttentionReply(ins: any): string {
+  const parts: string[] = [];
+  if (ins.overdue.length) parts.push(`просрочено ${ins.overdue.length}`);
+  if (ins.today.length) parts.push(`срок сегодня ${ins.today.length}`);
+  if (ins.tomorrow.length) parts.push(`на завтра ${ins.tomorrow.length}`);
+  if (ins.noProject.length) parts.push(`без проекта ${ins.noProject.length}`);
+  if (ins.noOwner.length) parts.push(`без ответственного ${ins.noOwner.length}`);
+  const impIds = new Set((ins.important ?? []).map((i: any) => i.id));
+  const focus = ins.overdue.find((i: any) => impIds.has(i.id)) || ins.overdue[0] || ins.today.find((i: any) => impIds.has(i.id)) || ins.today[0] || ins.important[0] || ins.tomorrow[0] || null;
+  const lines: string[] = [];
+  if (!focus && !parts.length) return `Открытых задач: ${ins.total}. Срочного нет: просроченных и сегодняшних не вижу.`;
+  lines.push(`Сейчас: ${parts.join(" · ")}.`);
+  if ((ins.byProject ?? []).length > 1) lines.push(`Больше всего просрочено: ${ins.byProject.slice(0, 3).map((p: any) => `${p.project} — ${p.count}`).join(", ")}.`);
+  if (focus) {
+    const title = String(focus.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const meta = [focus.project || "без проекта", focus.end ? (focus.days !== null && focus.days < 0 ? `срок был до ${focus.end}` : `срок ${focus.end}`) : "без срока", focus.owner || "ответственного нет"].join(" · ");
+    lines.push(`Начнём с этой: «${title}» (${meta}). Что делаем — берёмся, переносим срок или закрываем?`);
+  }
+  lines.push("Если нужен полный список — скажи «покажи все».");
+  return lines.join("\n");
 }
 
 export function parseDialogReply(raw: string): DialogReply | null {
@@ -901,12 +963,19 @@ async function saveDialog(userId: string, history: DialogMsg[]) {
 
 // Returns true when the message was fully handled by the AI dialog; false means "use the usual parser".
 async function handleDialog(chatId: number, userId: string, text: string): Promise<boolean> {
-  if (!gigaKey) return false;
   try {
     const history = await loadDialog(userId);
     const projects = [...new Set(await projectNamesFor(userId))];
     const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
     const taskContext = dialogTaskContext(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
+    // «Что горит?» — структурированный ответ кодом, а не список от модели.
+    if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет)/i.test(text) && !/покажи все|весь список|полный список/i.test(text)) {
+      const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)));
+      await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
+      await sendMessage(chatId, reply);
+      return true;
+    }
+    if (!gigaKey) return false;
     const token = await gigaAccessToken();
     if (!token) return false;
     const chat = await gigaFetch(`${gigaApi}/chat/completions`, {
