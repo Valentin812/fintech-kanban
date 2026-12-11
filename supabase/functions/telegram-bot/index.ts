@@ -20,6 +20,10 @@ const gigaApi = (Deno.env.get("GIGACHAT_API_URL") ?? "https://api.giga.chat/v1")
 const gigaOauth = Deno.env.get("GIGACHAT_OAUTH_URL") ?? "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
 // Public root certificate of the Russian Ministry of Digital Development (PEM), needed to talk to Sber.
 const gigaCa = Deno.env.get("GIGACHAT_CA_PEM") ?? "";
+// Посредник GigaChat из Meeting Hub (giga-proxy): ключ Сбера там, у нас — только код доступа.
+const gigaProxyUrl = (Deno.env.get("GIGA_PROXY_URL") ?? "https://swprtuowqpuwgthigweq.supabase.co/functions/v1/giga-proxy").replace(/\/+$/, "");
+const gigaProxyToken = Deno.env.get("GIGA_PROXY_TOKEN") ?? "";
+const gigaProxyModel = Deno.env.get("GIGA_PROXY_MODEL") ?? "GigaChat-2-Pro";
 const visionModel = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
 
 const db = createClient(supabaseUrl, serviceRoleKey);
@@ -778,6 +782,12 @@ export function buildGreetingReply(name: string, ins: any): string {
   return `${first ? `Привет, ${first}!` : "Привет!"}\n\n${buildAttentionReply(ins)}`;
 }
 
+export function parseProxyReply(data: unknown): string {
+  const d: any = data as any;
+  const content = d?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? content : "";
+}
+
 export function parseDialogReply(raw: string): DialogReply | null {
   const text = String(raw ?? "");
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -1008,6 +1018,24 @@ async function sendTyping(chatId: number) {
   } catch { /* индикатор — не критично */ }
 }
 
+// Диалог через посредника Meeting Hub: очередь и повторы при лимитах Сбера — на его стороне.
+async function proxyComplete(messages: unknown[]): Promise<string> {
+  if (!gigaProxyToken) return "";
+  try {
+    const r = await fetch(gigaProxyUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-hub-token": gigaProxyToken, "User-Agent": "FinTechKanbanBot" },
+      body: JSON.stringify({ model: gigaProxyModel, messages, stream: false, temperature: 0.3 }),
+      signal: AbortSignal.timeout(50000),
+    });
+    if (!r.ok) { console.error("Giga proxy HTTP error:", r.status); return ""; }
+    return parseProxyReply(await r.json().catch(() => null));
+  } catch (e) {
+    console.error("Giga proxy error:", String((e as Error)?.message ?? e).slice(0, 200));
+    return "";
+  }
+}
+
 // Returns true when the message was fully handled by the AI dialog; false means "use the usual parser".
 async function handleDialog(chatId: number, userId: string, text: string): Promise<boolean> {
   try {
@@ -1039,21 +1067,25 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
       await sendMessage(chatId, reply, attentionKeyboard());
       return true;
     }
-    if (!gigaKey) return false;
     await sendTyping(chatId);
-    const token = await gigaAccessToken();
-    if (!token) return false;
-    const chat = await gigaFetch(`${gigaApi}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        model: gigaModel, temperature: 0.1, max_tokens: 900,
-        messages: [{ role: "system", content: dialogSystemPrompt(projects, new Date().toISOString().slice(0, 10), taskContext) }, ...history, { role: "user", content: text.slice(0, 3000) }],
-      }),
-      signal: AbortSignal.timeout(25000),
-    });
-    if (!chat.ok) { console.error("GigaChat dialog HTTP error:", chat.status); return false; }
-    const answer = String((await chat.json().catch(() => null))?.choices?.[0]?.message?.content ?? "");
+    const dialogMessages = [{ role: "system", content: dialogSystemPrompt(projects, new Date().toISOString().slice(0, 10), taskContext) }, ...history, { role: "user", content: text.slice(0, 3000) }];
+    let answer = await proxyComplete(dialogMessages);
+    if (!answer) {
+      if (!gigaKey) return false;
+      const token = await gigaAccessToken();
+      if (!token) return false;
+      const chat = await gigaFetch(`${gigaApi}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          model: gigaModel, temperature: 0.1, max_tokens: 900,
+          messages: dialogMessages,
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!chat.ok) { console.error("GigaChat dialog HTTP error:", chat.status); return false; }
+      answer = String((await chat.json().catch(() => null))?.choices?.[0]?.message?.content ?? "");
+    }
     const parsed = parseDialogReply(answer);
     if (!parsed) return false;
     // Без явной просьбы «создай задачу» обычный текст задачей не становится.
