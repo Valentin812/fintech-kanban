@@ -20,7 +20,7 @@ const dueEnd = source.indexOf('async function handleProjectChoice');
 assert.ok(cbStart > 0 && cbEnd > cbStart && dueStart > 0 && dueEnd > dueStart, 'callback section not found');
 await writeFile(cbFile, source.slice(cbStart, cbEnd) + source.slice(dueStart, dueEnd));
 const { parseProjectCallback: cb, dueChoice } = await import(pathToFileURL(cbFile).href);
-const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, buildGreetingReply, isAgreeToReview, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
+const { parseTaskText: p, parseImageReply: img, ocrTextToTask: ocr, parseNoteCommand: note, parseListMessage: listMsg, parseDialogReply: dlg, dialogSystemPrompt: dlgPrompt, dialogTaskContext, dialogTaskInsights, buildAttentionReply, buildGreetingReply, isAgreeToReview, parseProxyReply, explicitCreateIntent, classifyMessage: cls, wantsProject, splitItems, cleanNoteText, noteRow, parseChecklistTask: chk, taskFromText } = await import(pathToFileURL(file).href);
 const td = (s) => { const r = p(s); return [r.title, r.description, r.due]; };
 
 // The message that started it: dictated, no punctuation.
@@ -128,6 +128,10 @@ assert.equal(explicitCreateIntent('надо позвонить в банк'), fa
 assert.equal(explicitCreateIntent('следующая'), false);
 assert.equal(explicitCreateIntent('Поставь срок до конца года'), false, 'voice instruction about an existing task is not a new task');
 assert.equal(explicitCreateIntent('Создай задачу поставить срок до конца года'), true);
+assert.equal(parseProxyReply({ choices: [{ message: { content: 'привет' } }] }), 'привет', 'proxy OpenAI-style reply');
+assert.equal(parseProxyReply({ choices: [] }), '');
+assert.equal(parseProxyReply(null), '');
+assert.equal(parseProxyReply({ error: 'x' }), '');
 // «Что горит?» — структура вместо свалки: счётчики, топ по проектам, одна задача.
 const attnIns = dialogTaskInsights({
   data: [
