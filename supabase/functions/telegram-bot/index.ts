@@ -637,7 +637,7 @@ export type DialogReply = { kind: "task" | "note" | "ask" | "chat"; items: Dialo
 export function dialogSystemPrompt(projects: string[], today: string, taskContext = ""): string {
   return "Ты — Джарвис, помощник в Telegram для канбан-приложения. Пользователь пишет свободным текстом (часто диктует голосом, без знаков препинания). " +
     "Веди себя как собеседник: можно просто поговорить о делах. Если просят посмотреть задачи («что горит?», «что у меня сегодня?») — отвечай по списку задач ниже, называй просрочки и ближайшие сроки и предлагай, что сделать дальше. " +
-    "Не выдавай длинные списки задач: на вопросы «что горит» и «какие задачи требуют внимания» называй только счётчики и одну самую срочную задачу и предлагай разобрать по одной. Полный список по проектам — только если пользователь явно попросил «покажи все». " +
+    "Не выдавай длинные списки задач: на вопросы «что горит» и «какие задачи требуют внимания» называй только счётчики одной строкой и одну самую срочную задачу, оформляй короткими абзацами через пустую строку и предлагай разобрать по одной. Полный список по проектам — только если пользователь явно попросил «покажи все». " +
     "Если просят изменить существующую задачу — сначала своими словами предложи изменение и спроси подтверждения (kind=chat или ask); новые задачи и заметки всё равно создаёт бот после кнопок подтверждения. " +
     "Определи, что он хочет: создать задачу (kind=task), сохранить быструю заметку (kind=note), или тебе нужно уточнить (kind=ask), или это просто вопрос/разговор (kind=chat). " +
     "Одно сообщение может содержать несколько задач — верни каждую отдельным элементом items. " +
@@ -721,7 +721,7 @@ export function dialogTaskInsights(state: any, today: string) {
 }
 
 // Ответ «что горит» без свалки: счётчики, топ просроченных по проектам, одна задача.
-export function buildAttentionReply(ins: any): string {
+export function buildAttentionReply(ins: any, excludeTitle = ""): string {
   const parts: string[] = [];
   if (ins.overdue.length) parts.push(`просрочено ${ins.overdue.length}`);
   if (ins.today.length) parts.push(`срок сегодня ${ins.today.length}`);
@@ -729,18 +729,34 @@ export function buildAttentionReply(ins: any): string {
   if (ins.noProject.length) parts.push(`без проекта ${ins.noProject.length}`);
   if (ins.noOwner.length) parts.push(`без ответственного ${ins.noOwner.length}`);
   const impIds = new Set((ins.important ?? []).map((i: any) => i.id));
-  const focus = ins.overdue.find((i: any) => impIds.has(i.id)) || ins.overdue[0] || ins.today.find((i: any) => impIds.has(i.id)) || ins.today[0] || ins.important[0] || ins.tomorrow[0] || null;
-  const lines: string[] = [];
-  if (!focus && !parts.length) return `Открытых задач: ${ins.total}. Срочного нет: просроченных и сегодняшних не вижу.`;
-  lines.push(`Сейчас: ${parts.join(" · ")}.`);
-  if ((ins.byProject ?? []).length > 1) lines.push(`Больше всего просрочено: ${ins.byProject.slice(0, 3).map((p: any) => `${p.project} — ${p.count}`).join(", ")}.`);
-  if (focus) {
-    const title = String(focus.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
-    const meta = [focus.project || "без проекта", focus.end ? (focus.days !== null && focus.days < 0 ? `срок был до ${focus.end}` : `срок ${focus.end}`) : "без срока", focus.owner || "ответственного нет"].join(" · ");
-    lines.push(`Начнём с этой: «${title}» (${meta}). Что делаем — берёмся, переносим срок или закрываем?`);
+  const pools = [
+    ins.overdue.filter((i: any) => impIds.has(i.id)),
+    ins.overdue,
+    ins.today.filter((i: any) => impIds.has(i.id)),
+    ins.today,
+    ins.important ?? [],
+    ins.tomorrow,
+    ins.noProject,
+  ];
+  let focus: any = null;
+  for (const pool of pools) {
+    for (const i of pool) {
+      if (!excludeTitle || i.title !== excludeTitle) { focus = i; break; }
+    }
+    if (focus) break;
   }
-  lines.push("Если нужен полный список — скажи «покажи все».");
-  return lines.join("\n");
+  const lines: string[] = [];
+  if (!focus && !parts.length) return `Открытых задач: ${ins.total}.\n\nСрочного нет: просроченных и сегодняшних не вижу.`;
+  if (parts.length) lines.push(`Сейчас: ${parts.join(" · ")}.`);
+  if (!focus) {
+    lines.push("Срочного нет — скажи, с чего начать.");
+    return lines.join("\n\n");
+  }
+  const title = String(focus.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const deadline = focus.end ? (focus.days !== null && focus.days < 0 ? `Срок был до: ${focus.end}` : `Срок: ${focus.end}`) : "Срок: нет";
+  lines.push(`Начнём с этой:\n«${title}»\nПроект: ${focus.project || "нет"}\n${deadline}\nОтветственный: ${focus.owner || "нет"}`);
+  lines.push("Что делаем — берёмся, переносим срок или закрываем?");
+  return lines.join("\n\n");
 }
 
 export function parseDialogReply(raw: string): DialogReply | null {
@@ -969,8 +985,10 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
     const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
     const taskContext = dialogTaskContext(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
     // «Что горит?» — структурированный ответ кодом, а не список от модели.
-    if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет)/i.test(text) && !/покажи все|весь список|полный список/i.test(text)) {
-      const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)));
+    if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет|следующ)/i.test(text) && !/покажи все|весь список|полный список/i.test(text) && !/перенес|перенос|закрой|закрыть|сделано|выполнен/i.test(text)) {
+      const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
+      const exclude = /следующ/i.test(text) ? (String(lastAssistant).match(/«([^»]+)»/)?.[1] || "") : "";
+      const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
       await sendMessage(chatId, reply);
       return true;
