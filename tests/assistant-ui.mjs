@@ -22,6 +22,7 @@ const browser = await chromium.launch(launchOptions);
 
 try {
   const page = await browser.newPage();
+  await page.clock.install();
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -206,11 +207,33 @@ try {
   await page.locator('.ai-msg', { hasText: 'отмечаю просьбу' }).waitFor();
   await page.waitForFunction(() => inAppNotifications.some(n => String(n.id) === 'r2' && n.read_at), null, { timeout: 10000 });
   // Всплывающее окно Джарвиса: срочная задача + ответ прямо в окне открывает чат.
+  await page.evaluate(() => {
+    standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' });
+    for(let i=0;i<20;i++)standaloneTasks.push({id:9200+i,title:`Строка ${i}`,status:'Очередь'});
+    window.myTasksFilter='focus';switchView('mytasks');save();renderAll();
+  });
   await page.locator('#aiClose').click();
-  await page.evaluate(() => { standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' }); save(); renderAll(); });
+  const grip=page.locator('#myTasksView [data-my-grip]').first();
+  await grip.hover();
+  await page.mouse.down();
+  await page.locator('.mytask-row.is-dragging').waitFor();
+  const top=(await grip.boundingBox()).y;
+  await page.clock.fastForward(14000);
+  if(await page.locator('.jarvis-popup').count()||Math.abs((await grip.boundingBox()).y-top)>1)throw new Error('Jarvis shifted the list while dragging');
+  await page.mouse.up();
+  await page.clock.fastForward(3000);
   await page.locator('.jarvis-popup').waitFor({ timeout: 25000 });
+  if (await page.locator('.jarvis-popup').evaluate(el => ['fixed','absolute'].includes(getComputedStyle(el).position))) throw new Error('Jarvis must not overlay tasks');
   const popText = await page.locator('.jarvis-popup').textContent();
   if (!popText.includes('Срочный звонок') || !popText.includes('Позже')) throw new Error('Jarvis popup should name the urgent task and offer reply/later: ' + popText);
+  await page.setViewportSize({width:360,height:640});
+  const popup=page.locator('.jarvis-popup');
+  if(!await popup.evaluate(e=>e.scrollWidth<=e.clientWidth+1))throw new Error('Jarvis overflows phone viewport');
+  await popup.getByRole('button',{name:'Позже'}).click({trial:true});
+  await page.locator('#myTasksView .mytask-row').last().click({trial:true});
+  if(await popup.evaluate(e=>e.getBoundingClientRect().bottom>0))throw new Error('Jarvis must scroll away with the list');
+  await page.locator('#addInboxTask').click({trial:true});
+  await page.setViewportSize({width:1280,height:850});
   await page.locator('.jarvis-popup-form input').fill('Что именно горит?');
   await page.locator('.jarvis-popup-form button[type="submit"]').click();
   await page.locator('#aiPanel.show').waitFor();
@@ -229,6 +252,9 @@ try {
   await page.evaluate(() => window.__ai.open(true));
   await page.keyboard.press('Escape');
   if (await page.locator('#aiPanel.show').count()) throw new Error('Escape must close the panel');
+  await page.evaluate(()=>openStandaloneTask(9100));
+  await page.locator('#drawer.open #closeDrawer').click({trial:true});
+  if(await page.locator('.jarvis-popup:visible').count())throw new Error('Suggestion covers open task');
   if (pageErrors.length) throw new Error('Page errors: ' + pageErrors.join('; '));
   console.log('Assistant UI OK');
 } finally {
