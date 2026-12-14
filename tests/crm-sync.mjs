@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -31,14 +32,16 @@ const sync = (t) => { t.clTotal = (t.checklist || []).length; t.clDone = (t.chec
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 8000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(150); } throw new Error('Timeout waiting for condition'); }
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ timezoneId:'Asia/Yekaterinburg' });
   const pageErrors = [];
   page.on('dialog', (d) => d.accept());
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
-  await page.route('https://vdlfdnhfiiltdyrucdtn.supabase.co/**', async (route) => {
+  await page.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if(url.origin===`http://127.0.0.1:${port}`)return route.continue();
+    if(url.origin!=='https://vdlfdnhfiiltdyrucdtn.supabase.co')return route.abort();
     if (url.pathname === '/auth/v1/token' && request.method() === 'POST') {
       await route.fulfill({
         status: 200,
@@ -61,7 +64,7 @@ try {
       return;
     }
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(crm.restore?[{state:crm.restore}]:[]) });
       return;
     }
     if ((url.pathname === '/rest/v1/telegram_inbox' || url.pathname === '/rest/v1/kanban_avatars') && request.method() === 'GET') {
@@ -102,14 +105,40 @@ try {
       const b = JSON.parse(request.postData() || '{}');
       crm.calls.push(b);
       const ok = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+      if (b.action === 'reminder-seen') {
+        if (b.productId !== 7 || b.id !== (crm.scenario?'616':'220')) throw new Error('Wrong CRM reminder');
+        if (crm.rejectAck) { await ok({error:'offline'},502); return; }
+        if (crm.invalidAck) { await ok({seen:-1}); return; }
+        crm.notice = false;
+        await ok({seen:crm.seen??2}); return;
+      }
       if (b.action === 'pull' && crm.authBroken) { await ok({ error: 'CRM не приняла логин или пароль. Обновите данные для входа.', authFailed: true }, 502); return; }
-      if (b.action === 'pull') { await ok({ me: { id: '101', name: 'Валентин' }, crmUrl: 'https://crm.example.test', products: [{ id: 7, name: 'Ремонты', complete: true, tasks: crm.tasks.filter((x) => !x.hidden).map(listView) }, { id: 8, name: 'Продажи', complete: true, tasks: [] }] }); return; }
+      if (b.action === 'pull') {
+        assert.equal(b.includeDay,true);
+        if(crm.holdPull)await crm.holdPull;
+        if(crm.scenario){await ok(crm.scenario(),crm.offline?502:200);return}
+        const products=[7,8].map(id=>{
+          const tasks=crm.tasks.filter(x=>x.productId===id&&!x.hidden).map(t=>crm.embedChecklist?t:listView(t));
+          const delegatedIds=tasks.filter(x=>x.assigneeId&&x.assigneeId!=='101').map(x=>x.id);
+          return {id,name:id===7?'Ремонты':'Продажи',complete:id===7||!crm.partial,tasks,
+            mineIds:tasks.filter(x=>!delegatedIds.includes(x.id)||x.additional?.includes('101')).map(x=>x.id),
+            delegatedIds,delegatedComplete:true,remindersComplete:true,
+            reminders:id===7&&crm.notice?[{id:'220',sender:'Сергей',count:2,at:'2026-12-14T04:43:00Z'}]:[]};
+        });
+        await ok({ me: { id: '101', name: 'Валентин' }, crmUrl: 'https://crm.example.test', products }); return;
+      }
       if (b.action === 'creds-status') { await ok({ configured: true, source: 'env', login: 'old-login', updatedAt: '', keyReady: true }); return; }
       if (b.action === 'creds-save') { crm.saved = b; if (b.password === 'wrong') { await ok({ error: 'CRM не приняла логин или пароль. Обновите данные для входа.', authFailed: true }, 400); return; } await ok({ ok: true, login: b.login }); return; }
       if (b.action === 'products') { await ok({ products: [{ id: 7, name: 'Ремонты' }, { id: 8, name: 'Продажи' }] }); return; }
-      if (b.action === 'task') { await ok({ task: crm.tasks.find((x) => x.id === b.id) }); return; }
+      if (b.action === 'task') {
+        const task=crm.tasks.find(x=>x.id===b.id&&x.productId===b.productId);
+        if(!task)return ok({error:'Нет задачи'},404);
+        await ok({task});return;
+      }
       if (b.action === 'update') {
-        const t = crm.tasks.find((x) => x.id === b.id);
+        const t = crm.tasks.find((x) => x.id === b.id&&x.productId===b.productId);
+        if(crm.rejectUpdate)return ok({error:'Недоступно'},403);
+        if(crm.holdUpdate)await crm.holdUpdate;
         if (crm.conflictNext) { crm.conflictNext = false; t.version++; t.title = 'Изменено в CRM'; await ok({ conflict: true, task: listView(t) }, 409); return; }
         if (b.base.version !== t.version) { await ok({ conflict: true, task: listView(t) }, 409); return; }
         const f = b.fields;
@@ -181,6 +210,45 @@ try {
   if (t220.crm.pn !== 'Ремонты' || t220.crm.priority !== 5 || t221.crm.priority !== 3) throw new Error('Project name and priority must be stored for My Day');
   if (await page.evaluate(() => !projectMeta.__crm__?.enabled)) throw new Error('Enabled flag must be stored');
   if (crm.calls.some((c) => c.action === 'update' || c.action === 'checklist')) throw new Error('Nothing must be pushed back right after the pull: ' + JSON.stringify(crm.calls.filter((c) => c.action === 'update' || c.action === 'checklist')));
+  await until(() => page.evaluate(() => !window.__crm.state.busy));
+  const accuracy = await page.evaluate(() => {
+    const names = new Set(['alex']);
+    const mine = (aid, add, owner) => assignedToCurrentUser({owner, crm:{aid, add}}, names);
+    const task = {end:'14.12.2026',crm:{dueTime:'10:00',dueTz:'Asia/Yekaterinburg'}};
+    return [mine('101', [], 'A.'), mine('102', ['101'], 'B.'), !mine('102', [], 'Alex'),
+      !taskPastDue(task,new Date('2026-12-14T04:59:00Z')),taskPastDue(task,new Date('2026-12-14T05:01:00Z')),
+      !taskPastDue({end:task.end},new Date(2026,11,14,23,59))];
+  });
+  if (!accuracy.every(Boolean)) throw new Error('CRM assignment or deadline mismatch: '+accuracy);
+  Object.assign(crm.tasks[1],{assigneeId:'102',assignee:'Лена',additional:['101'],additionalNames:['Яковлев В.'],requesterId:'101'});
+  crm.notice = true;
+  await syncNow();
+  await page.locator('[data-my-delegated]').click();
+  if (await page.locator('#myTasksView .mytask-row').count() !== 1 || !(await page.locator('#myTasksView .mytask-row').textContent()).includes(t221.title)) throw new Error('Delegated membership must use CRM selection');
+  await page.locator('[data-my-day="yes"]').click();
+  const notice = page.locator('#myDayReminders');
+  if (!(await notice.textContent()).includes('Сергей') || !(await notice.textContent()).includes('×2')) throw new Error('CRM reminder missing');
+  assert.match(await notice.textContent(),/09:43/);
+  assert.equal(crm.calls.filter(b=>b.action==='reminder-seen').length,0);
+  await notice.locator('[data-crm-reply]').click();
+  assert.equal(await page.evaluate(()=>currentDrawerTask().crm.id),'220');
+  await page.waitForFunction(()=>document.activeElement?.id==='newComment');
+  await page.locator('#closeDrawer').click();
+  assert.ok(await notice.locator('[data-crm-ack]').isVisible());
+  crm.rejectAck = true;
+  await notice.locator('[data-crm-ack]').click();
+  await until(() => page.evaluate(() => !window.__crm.state.busy));
+  if (!await notice.locator('[data-crm-ack]').isVisible()) throw new Error('Failed acknowledgement lost reminder');
+  crm.rejectAck = false;
+  await notice.locator('[data-crm-ack]').click();
+  await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
+  await page.locator('[data-my-day="no"]').click();
+  crm.partial = true;
+  await syncNow();
+  if (!await page.locator('#crmLoadWarning').isVisible()) throw new Error('Missing partial sync warning');
+  crm.partial = false;
+  await page.locator('#crmLoadWarning button').click();
+  await page.locator('#crmLoadWarning').waitFor({state:'hidden'});
   await page.locator('[data-my-filter="all"]').click();
   await page.evaluate(() => { standaloneTasks.push({id:990012,title:'Closed CRM fixture',status:'Готово',crm:{id:'fixture'}}); renderMyTasks(); });
   const crmFilter=page.locator('[data-crm-only]');
@@ -230,6 +298,27 @@ try {
   const cl = (await ST('220')).checklist;
   if (!cl[1].done || cl[2].text !== 'Из CRM' || cl[2].cid !== '777') throw new Error('Checklist pull: ' + JSON.stringify(cl));
   if (crm.calls.filter((c) => c.action === 'checklist').length !== 3) throw new Error('Pulled checklist must not be echoed back');
+  crm.tasks[0].checklist[2].title='Переименовано в CRM';crm.tasks[0].version++;
+  await syncNow();
+  assert.equal((await ST('220')).checklist[2].text,'Переименовано в CRM','Same checklist size and completion count');
+  assert.equal(crm.calls.filter(c=>c.action==='checklist').length,3);
+  const beforePreview=crm.calls.length;
+  crm.embedChecklist=true;
+  crm.tasks[0].checklist[2].title='Пункты из списка';crm.tasks[0].version++;
+  await syncNow();
+  assert.equal((await ST('220')).checklist[2].text,'Пункты из списка');
+  assert.deepEqual(crm.calls.slice(beforePreview).map(b=>b.action),['pull'],'Full preview needs no separate task request or write');
+  const mergeItems=await page.evaluate(()=>{
+    const t=structuredClone(standaloneTasks.find(t=>t.crm.id==='220'));
+    t.checklist[2].done=true;
+    t.checklist.push({text:'Локальный пункт',done:false});
+    const remote=t.checklist.slice(0,3).map(i=>({id:i.cid,title:i.csnap.text,completed:i.csnap.done}));
+    remote[2].title='Согласовать договор';
+    window.__crm.mergeCl(t,{checklist:remote,clTotal:3,clDone:2,version:t.crm.version+1});
+    return t.checklist.slice(2).map(i=>[i.text,i.done,i.csnap?.done??null]);
+  });
+  assert.deepEqual(mergeItems,[['Согласовать договор',true,false],['Локальный пункт',false,null]]);
+  crm.embedChecklist=false;
   // Задача, связанная до появления комментариев (без sent/cids/cseen), не ломает синхронизацию.
   await page.evaluate((id) => { const x = standaloneTasks.find((q) => q.id === id); delete x.crm.sent; delete x.crm.cids; delete x.crm.cseen; x.comment = ''; }, t221.id);
   await syncNow();
@@ -254,6 +343,7 @@ try {
   crm.conflictNext = true;
   await page.evaluate((id) => { const t = standaloneTasks.find((x) => x.id === id); t.title = 'Локальное название'; save(); }, t221.id);
   await until(async () => (await ST('221')).title === 'Изменено в CRM', 10000);
+  assert.equal((await ST('221')).crm.drafts.title,'Локальное название','Preserve local variant on a simultaneous edit');
   // Личная задача CRM, которой нет в общем списке, остаётся связанной: карточку проверяем напрямую.
   crm.tasks.push(T({ id: '230', title: 'Личная в CRM', status: 'active', version: 2, hidden: true }));
   await page.evaluate(() => { standaloneTasks.push({ id: 9200, title: 'Личная в CRM', status: 'В работе', start: '', end: '', crm: { id: '230', productId: 7, version: 1, sent: [], cids: [], cseen: 0, cl: { ids: [], tot: 0, done: 0 }, cancelled: false, snap: { title: 'Личная в CRM', description: '', status: 'В работе', end: '', start: '' } } }); });
@@ -483,6 +573,266 @@ try {
   const fixed = await page.evaluate((k) => standaloneTasks.find((t) => t.id === k).link, linkInfo.a.key);
   if (fixed !== `https://crm.example.test/?task=${linkInfo.a.id}&product=${linkInfo.a.pid}`) throw new Error('Link points to the task on the new address: ' + fixed);
   if (linkInfo.c !== null) { const mine = await page.evaluate((k) => standaloneTasks.find((t) => t.id === k).link, linkInfo.c); if (mine !== 'https://mine.example.test/x') throw new Error('Own link must stay: ' + mine); }
+  // Отдельная доска: два направления, пересечение выборок и четыре уникальных просроченных.
+  await until(()=>page.evaluate(()=>!window.__crm.state.busy));
+  const task=(id,fields={})=>T({id:String(id),title:`Карточка ${id}`,version:1,status:'new',assigneeId:'101',due:'2026-12-11',...fields});
+  const external=(id,fields={})=>task(id,{assigneeId:'102',assignee:'Валентин',requesterId:'101',requester:'Валентин',...fields});
+  crm.tasks=[
+    task(379,{assignee:'Яковлев В.',due:'2026-11-30'}),
+    external(216,{assignee:'Сотрудник',additional:['101'],additionalNames:['Яковлев Валентин'],additionalPeople:[{id:'101',name:'Яковлев Валентин'}],dueTime:'10:00',dueAt:'2026-12-11T05:00:00Z'}),
+    task(575,{assignee:'Валентин Яковлев'}),task(611,{assignee:'Яковлев Валентин'}),
+    task(616,{due:'',comments:1}),external(617,{assigneeId:'103',priority:5}),external(618,{status:'done'}),
+    task(619,{status:'cancelled'}),task(620,{archived:true}),task(621,{status:'done'}),
+    task(622,{due:'2026-12-14'}),task(623,{due:'2026-12-15'}),task(624,{due:'2026-12-24',priority:5}),
+    task(625),external(379,{productId:8,title:'Второе направление',assigneeId:'104',assignee:'Андрей'})
+  ];
+  crm.comments=[{id:'501',task_id:'616',body:'Отчёт\n\nВторой абзац',created_at:'2026-12-14T04:30:00Z',author_name:'Коллега'}];
+  crm.notice=true;
+  const notice616={id:'616',sender:'Сергей',at:'2026-12-14T04:43:00Z',count:3};
+  crm.scenario=()=>{
+    const records=crm.tasks.filter(t=>t.productId===7).map(listView);
+    const first={id:7,name:'Ремонты',complete:!crm.damaged,mineComplete:!crm.damaged,delegatedComplete:!crm.damaged,remindersComplete:!crm.damaged,
+      mineIds:records.filter(t=>t.assigneeId==='101'||t.additional?.includes('101')).map(t=>t.id),
+      delegatedIds:crm.damaged?[]:['216','617','618'],reminders:crm.notice&&!crm.damaged?[notice616,notice616]:[],
+      tasks:crm.damaged?[null,{id:'379'},records.find(t=>t.id==='575')]:[...records,records[0]]};
+    const second={id:8,name:'Продажи',complete:true,reminders:[],remindersComplete:true,mineIds:[],delegatedIds:['379'],delegatedComplete:true,tasks:crm.tasks.filter(t=>t.productId===8).map(listView)};
+    if(crm.legacy)return {me:{id:'101',name:'Валентин'},products:[{id:7,name:first.name,complete:true,tasks:records.filter(t=>first.mineIds.includes(t.id))}]};
+    return {me:{id:'101',name:'Валентин'},products:crm.damaged?[first]:[first,second],truncated:!!crm.damaged};
+  };
+  crm.restore={data:[{name:'Личный',tasks:[]}],standaloneTasks:[],projectMeta:{__crm__:{enabled:true}},archived:[{name:'Архив',tasks:[{id:62,crm:{id:'625',productId:7}}]}]};
+  const start=crm.calls.length;
+  await page.clock.setFixedTime(new Date('2026-12-14T05:30:00Z'));
+  await page.reload();
+  await page.waitForFunction(()=>window.__crm?.state.ready&&!window.__crm.state.busy);
+  await syncNow();
+  const imported=await page.evaluate(()=>standaloneTasks.map(t=>`${t.crm.productId}:${t.crm.id}`));
+  assert.equal(imported.length,new Set(imported).size);
+  assert.ok(imported.includes('7:379')&&imported.includes('8:379'));
+  for(const id of ['618','619','620','625'])assert.ok(!imported.includes('7:'+id),'No archived/cancelled or new closed delegation '+id);
+  assert.deepEqual(crm.calls.slice(start).filter(b=>!['pull','task','comments'].includes(b.action)).map(b=>b.action),[],'No reverse writes, even for multiline comments');
+  const precision=await page.evaluate(()=>{
+    const names=new Set(['валентин яковлев']);
+    const who=(owner,c={})=>assignedToCurrentUser({owner,crm:c},names);
+    const day={end:'14.12.2026',crm:{dueTz:'Asia/Tokyo'}};
+    const timed={end:day.end,crm:{dueTz:'America/New_York',dueAt:'2026-12-14T15:00:15Z',dueTime:'10:00',snap:{end:day.end}}};
+    const at=(t,s)=>taskDueDays(t,new Date(s));
+    return [
+      ...['Валентин','Яковлев В.','Валентин Яковлев','Яковлев Валентин'].map(n=>who(n)),
+      !who('Яковлев И.'),!who('Яковлев'),!who('Валентин Яковлев',{aid:'202'}),!who('Яковлев В.',{add:['202']}),
+      who('Тёзка',{add:['101']}),!who('Валентин',{aid:cloudSession.user.id}),!who('Валентин',{aid:'102',add:['105'],addNames:['Яковлев В.']}),
+      at(day,'2026-12-14T14:59:59Z')===0,at(day,'2026-12-14T15:00:00Z')<0,
+      at(timed,'2026-12-14T15:00:15Z')===0,at(timed,'2026-12-14T15:00:16Z')<0,
+      at(timed,'2026-12-14T02:00:00Z')===1,
+      !isDayTaskOpen({parent:1}),!isDayTaskOpen({completedAt:'2026-12-14'}),!isDayTaskOpen({crm:{cancelled:true}})];
+  });
+  assert.ok(precision.every(Boolean),'Assignment and zone assertions: '+precision);
+  const titles=()=>page.locator('#myTasksView .mytask-row:visible .mytask-title').allTextContents();
+  for(const f of ['focus','all','noproject','active','hot','overdue']){
+    await page.locator(`[data-my-filter="${f}"]`).click();
+    const list=await titles();
+    assert.ok(!list.some(t=>t.includes('617')||t.includes('Второе направление')),`Outgoing-only task leaked to ${f}`);
+    assert.equal(list.filter(t=>t.includes('Карточка 216')).length,1);
+    if(f==='hot')assert.ok(list.some(t=>t.includes('623'))&&list.some(t=>t.includes('624')));
+  }
+  assert.equal((await titles()).length,4);
+  assert.deepEqual(await page.evaluate(()=>deadlineItems().filter(d=>d.kind==='overdue').map(d=>d.task.crm.id).sort()),['216','379','575','611']);
+  const together=await page.locator('.mytask-row',{hasText:'Карточка 216'}).textContent();
+  assert.ok(together.includes('вместе с: Сотрудник')&&!together.includes('Яковлев Валентин'));
+  await page.clock.setFixedTime(new Date('2026-12-14T19:00:00Z'));
+  await page.evaluate(()=>refreshDeadlineView());
+  assert.equal((await titles()).length,5,'Midnight updates overdue filter on an open page');
+  await page.clock.setFixedTime(new Date('2026-12-14T05:30:00Z'));
+  await page.evaluate(()=>refreshDeadlineView());
+  assert.equal((await titles()).length,4);
+  const views=await page.evaluate(()=>{
+    const t=standaloneTasks.find(t=>t.crm.id==='622');
+    const index=standaloneTasks.indexOf(t);
+    standaloneTasks.splice(index,1);
+    activeProject=data[0].name;data[0].tasks.push(t);
+    Object.assign(t.crm,{dueTime:'10:00',dueAt:'2026-12-14T05:00:00Z'});
+    renderBoard();renderRoadmap();renderHomeDashboard();
+    const result=[
+      document.querySelector('#board .date.late')?.textContent,
+      document.querySelector('.roadmap-stat:last-child strong')?.textContent,
+      document.querySelector('.timeline-bar.overdue')?.textContent,
+      document.querySelector('[data-home-overdue] .home-stat-value')?.textContent,
+      document.querySelector(`[data-home-task="${t.id}"] .home-task-date`)?.textContent,
+      personalInbox().some(t=>t.crm.id==='617'||t.crm.productId===8),
+      deadlineItems().find(d=>d.task.id===t.id)?.kind
+    ];
+    Object.assign(t.crm,{dueTime:'',dueAt:''});
+    data[0].tasks.pop();standaloneTasks.splice(index,0,t);
+    renderAll();return result;
+  });
+  assert.deepEqual(views,['до 14.12.26 10:00','1','Просрочено','5','Просрочено · 10:00',false,'overdue']);
+  await page.locator('[data-my-delegated]').click();
+  assert.equal((await titles()).length,3);
+  assert.match(await page.locator('[data-delegated-owner="валентин"]').textContent(),/Открыто 1.*просрочено 1.*критичных 1/);
+  await page.locator('[data-delegated-owner="сотрудник"]').click();
+  assert.equal((await titles()).length,1,'Exclude the current additional assignee from employee counts');
+  const secondOwner=crm.tasks.find(t=>t.productId===8);
+  secondOwner.assignee='Валентин';
+  await syncNow();
+  const twins=page.locator('[data-delegated-owner]',{hasText:'Валентин · CRM №'});
+  assert.equal(await twins.count(),2,'People with the same name but different CRM IDs');
+  await twins.filter({hasText:'№104'}).click();
+  assert.equal((await titles()).length,1);
+  assert.match((await titles())[0],/Второе направление/);
+  secondOwner.assignee='Андрей';
+  await syncNow();
+  await page.locator('[data-my-day="yes"]').click();
+  assert.equal(await page.locator('.myday-urgent [data-day-task]').count(),5,'Own burning includes today, excludes tomorrow');
+  assert.equal(await page.locator('.myday-control [data-day-task]').count(),3);
+  assert.equal(await notice.locator('[data-crm-ack]').count(),1);
+  await page.evaluate(()=>{
+    inAppNotifications=[1,2].map(id=>({id,kind:'status_request',project_id:'7',task_id:616,title:'Внутренний запрос',read_at:null}));
+    refreshDayReminders();renderNotifBadge();
+  });
+  assert.equal(await notice.locator('h4 span').textContent(),'2');
+  assert.match(await page.locator('[data-my-day="yes"]').textContent(),/🔔 2/);
+  await page.locator('#notifButton').click();
+  await page.locator('[data-crm-report]').click();
+  assert.equal(crm.calls.slice(start).filter(x=>x.action==='reminder-seen').length,0);
+  crm.invalidAck=true;
+  await notice.locator('[data-crm-ack]').click();
+  await until(()=>page.evaluate(()=>!window.__crm.state.busy));
+  assert.ok(await notice.locator('[data-crm-ack]').isEnabled());
+  crm.invalidAck=false;crm.seen=0;
+  await notice.locator('[data-crm-ack]').click();
+  await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
+  assert.equal(await notice.locator('[data-day-ack]').count(),1,'CRM acknowledgement does not read Supabase requests');
+  crm.notice=true;
+  await syncNow();
+  await page.evaluate(()=>{
+    const t=standaloneTasks.find(t=>t.crm.productId===7&&t.crm.id==='379');
+    standaloneTasks.splice(standaloneTasks.indexOf(t),1);data[0].tasks.push(t);
+    localStorage.setItem('fintech-kanban-hidden-tasks:'+cloudSession.user.id,JSON.stringify([pinKey(data[0].name,t.id)]));
+    window.myTasksDelegatedOwner='';window.myTasksDay=false;window.myTasksFilter='overdue';renderMyTasks();
+  });
+  await syncNow();
+  assert.equal((await titles()).length,3);
+  assert.equal(await page.evaluate(()=>deadlineItems().filter(d=>d.kind==='overdue').length),3);
+  const syncInfo=page.locator('#crmSyncInfo');
+  await syncInfo.locator('summary').click();
+  await syncInfo.locator('input').fill('379');
+  await syncInfo.locator('form button').click();
+  assert.match(await syncInfo.locator('output').textContent(),/Личный.*Яковлев В\..*скрыта/);
+  assert.match(await syncInfo.locator('[data-crm-summary]').textContent(),/поручено 3.*напоминаний 1.*полное обновление/);
+  await page.setViewportSize({width:360,height:720});
+  await syncInfo.locator('form button').click({trial:true});
+  assert.ok(await syncInfo.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Diagnostics fit a phone');
+  await page.setViewportSize({width:1280,height:850});
+  const stamp=await page.evaluate(()=>crmDayForUser().lastSuccess);
+  crm.damaged=true;
+  const beforeDamage=crm.calls.length;
+  await syncNow();
+  assert.match(await page.locator('#crmLoadWarning').textContent(),/частично/);
+  assert.equal(await page.evaluate(()=>crmDayForUser().lastSuccess),stamp);
+  assert.equal(crm.calls.slice(beforeDamage).filter(c=>c.action==='task').length,0);
+  assert.deepEqual(await page.evaluate(()=>[crmDayReminders().length,crmDelegation(standaloneTasks.find(t=>t.crm.id==='617')),data[0].tasks[0].title]),[1,true,'Карточка 379']);
+  crm.damaged=false;
+  crm.restore=await page.evaluate(()=>currentCloudState());
+  crm.offline=true;
+  await page.reload();
+  await page.locator('#crmLoadWarning').waitFor();
+  assert.equal(await page.evaluate(()=>crmDayReminders().length),1,'Reload with failed sync retains reminders');
+  await page.locator('[data-my-delegated]').click();
+  assert.equal((await titles()).length,3,'Reload retains assignments');
+  crm.offline=false;
+  await page.locator('#crmLoadWarning button').click();
+  await page.locator('#crmLoadWarning').waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>data[0].tasks[0].crm.id),'379');
+  crm.tasks.find(t=>t.id==='575').assigneeId='105';
+  crm.tasks.find(t=>t.id==='575').assignee='Другой';
+  await syncNow();
+  assert.equal((await ST('575')).owner,'Другой','Same-version assignment name changed');
+  await page.locator('[data-my-day="no"]').click();
+  await page.locator('[data-my-filter="active"]').click();
+  assert.ok(!(await titles()).some(t=>t.includes('575')));
+  crm.legacy=true;
+  await syncNow();
+  assert.match(await syncInfo.textContent(),/предыдущая версия/);
+  assert.ok(await page.locator('#crmLoadWarning').isVisible());
+  assert.equal((await ST('617')).crm.gone,false);
+  crm.legacy=false;
+  await syncNow();
+  await page.locator('[data-my-day="yes"]').click();
+  crm.notice=false;
+  await syncNow();
+  assert.equal(await notice.locator('[data-crm-ack]').count(),0,'Another client read the reminder');
+  crm.notice=true;await syncNow();
+  await notice.locator('[data-crm-reply]').click();
+  await page.locator('#newComment').fill('Проверил');
+  await page.evaluate(()=>commitDraftComment());
+  await page.locator('#closeDrawer').click();
+  await notice.locator('[data-crm-ack]').waitFor({state:'detached',timeout:10000});
+  assert.equal(crm.calls.filter(b=>b.action==='comment'&&b.id==='616'&&b.body==='Проверил').length,1);
+  await syncNow();
+  await page.evaluate(()=>openMyDayTask('',standaloneTasks.find(t=>t.crm.id==='616').id));
+  await page.locator('[data-crm-done]').click();
+  await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
+  await until(()=>page.evaluate(()=>!window.__crm.state.busy));
+  await page.locator('#closeDrawer').click();
+  crm.tasks.find(t=>t.id==='616').status='active';crm.tasks.find(t=>t.id==='616').version++;
+  await syncNow();
+  assert.equal(await notice.locator('[data-crm-ack]').count(),1);
+  assert.equal((await ST('616')).completedAt,undefined,'Reopened task is active');
+  crm.rejectUpdate=true;
+  await page.evaluate(()=>{standaloneTasks.find(t=>t.crm.id==='616').description='Мой черновик';save()});
+  await syncNow();
+  assert.ok(await page.locator('#crmLoadWarning').isVisible());
+  assert.equal((await ST('616')).description,'Мой черновик');
+  assert.equal((await ST('616')).crm.snap.description,'');
+  assert.equal(await notice.locator('[data-crm-ack]').count(),1,'Failed update does not clear a report');
+  crm.rejectUpdate=false;crm.notice=false;
+  await syncNow();
+  assert.equal(crm.tasks.find(t=>t.id==='616').description,'Мой черновик');
+  assert.equal((await ST('616')).crm.snap.description,'Мой черновик');
+  let releaseUpdate;
+  crm.holdUpdate=new Promise(resolve=>{releaseUpdate=resolve});
+  const updating=page.waitForRequest(r=>r.url().endsWith('/crm-sync')&&r.postDataJSON()?.action==='update');
+  await page.evaluate(()=>{
+    standaloneTasks.find(t=>t.crm.id==='616').description='Версия 1';
+    window.pendingUpdate=window.__crm.sync(true);
+  });
+  await updating;
+  await page.evaluate(()=>{standaloneTasks.find(t=>t.crm.id==='616').description='Версия 2';save()});
+  releaseUpdate();
+  await page.evaluate(()=>window.pendingUpdate);
+  const pendingEdit=await ST('616');
+  assert.equal(pendingEdit.crm.snap.description,'Версия 1');
+  assert.equal(pendingEdit.description,'Версия 2','An edit made during PATCH must stay pending');
+  await syncNow();
+  assert.equal(crm.tasks.find(t=>t.id==='616').description,'Версия 2');
+  const budgetStart=crm.calls.length;
+  for(let i=0;i<13;i++)crm.tasks.push(task(800+i,{clTotal:1,checklist:[{id:String(i+1),title:'Проверить',completed:false}]}));
+  crm.comments.push({id:'1001',task_id:'616',body:'Новый ответ',created_at:'2026-12-14T05:10:00Z',author_name:'Коллега'});
+  crm.tasks.find(t=>t.id==='616').comments++;
+  await syncNow();
+  assert.equal(crm.calls.slice(budgetStart).filter(b=>b.action!=='pull').length,12,'Bound follow-up requests per sync');
+  assert.match((await ST('616')).comment,/Новый ответ/,'Checklist backlog does not block comments');
+  assert.match(await page.locator('#crmLoadWarning').textContent(),/следующем обновлении/);
+  await syncNow();
+  assert.equal((await ST('812')).checklist[0].text,'Проверить');
+  assert.ok(await page.locator('#crmLoadWarning').isHidden());
+  assert.ok(crm.calls.slice(budgetStart).every(b=>['pull','task','comments'].includes(b.action)));
+  crm.notice=true;
+  let releasePull;
+  crm.holdPull=new Promise(resolve=>{releasePull=resolve});
+  const pendingRequest=page.waitForRequest(r=>r.url().endsWith('/crm-sync')&&r.postDataJSON()?.action==='pull');
+  await page.evaluate(()=>{window.delayedSync=window.__crm.sync(true)});
+  await pendingRequest;
+  const switched=await page.evaluate(async()=>{
+    await clearLocalCloudSession('Тест');
+    cloudSession={user:{id:'other-user'},access_token:'mock-other'};
+    projectMeta={__crm__:{enabled:true}};data=[{name:'Другой',tasks:[]}];standaloneTasks=[];
+    renderMyTasks();
+    return [crmDayReminders().length,dayReminderCount(),document.querySelector('#myTasksView').textContent.includes('Сергей'),window.__crm.state.ready];
+  });
+  assert.deepEqual(switched,[0,0,false,false]);
+  releasePull();
+  await page.evaluate(()=>window.delayedSync);
+  assert.deepEqual(await page.evaluate(()=>[crmDayReminders().length,standaloneTasks.length,window.__crm.state.ready]),[0,0,false]);
   if (pageErrors.length) throw new Error('Page errors: ' + pageErrors.join('; '));
   console.log('CRM sync OK');
 } finally {
