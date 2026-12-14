@@ -2,7 +2,7 @@
 // Вход в CRM — логин и пароль владельца из секретов функции; токен CRM не покидает сервер.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cleanCreds, decryptSecret, encryptSecret, MIN_KEY_LENGTH } from "./creds.ts";
-import { buildChecklist, buildComment, buildCreate, buildPatch, normalizeComment, normalizeTask } from "./logic.ts";
+import { productTask, pullProduct, commentPages, buildChecklist, buildComment, buildCreate, buildPatch, normalizeComment, normalizeTask } from "./logic.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -71,20 +71,11 @@ async function crm(path: string, init: { method?: string; product?: number; body
   return b;
 }
 
-// Задачи, где владелец — основной или дополнительный ответственный; страницы по 50 через курсор before.
-async function myTasks(product: number) {
-  const seen = new Map<string, unknown>();
-  let before = "", complete = false;
-  for (let page = 0; page < 40; page++) {
-    const q = `/api/tasks?scope=search&status=all&archived=false&assignee=mine${before ? `&before=${encodeURIComponent(before)}` : ""}`;
-    const b = await crm(q, { product });
-    const items = Array.isArray(b?.items) ? b.items : [];
-    for (const it of items) { const t = normalizeTask(it); if (t) seen.set(t.id, t); }
-    if (items.length < 50) { complete = true; break; }
-    before = String(items[items.length - 1]?.id ?? "");
-    if (!before) break;
-  }
-  return { tasks: [...seen.values()], complete };
+// По умолчанию GET карточки в CRM регистрирует просмотр исполнителем.
+async function readTask(id: string, product: number) {
+  const task = productTask(await crm(`/api/tasks/${id}?view=0`, { product }), product);
+  if (!task || task.id !== id) throw new CrmError(502, "Не удалось проверить карточку CRM.");
+  return task;
 }
 
 const saves = new Map<string, number[]>();
@@ -135,16 +126,34 @@ Deno.serve(async (req) => {
       crmToken = session;
       return json({ ok: true, login: c.login });
     }
+    if (body?.action === "reminder-seen") {
+      const id = String(body.id ?? "");
+      if (!/^[1-9]\d{0,19}$/.test(id) || !Number.isSafeInteger(product) || product < 1) return json({ error: "Нет задачи." }, 400);
+      const result = await crm(`/api/tasks/${id}/reminder-seen`, { method: "POST", product });
+      if (!Number.isSafeInteger(result?.seen) || result.seen < 0) return json({ error: "CRM не подтвердила прочтение." }, 502);
+      return json({ seen: result.seen });
+    }
     if (body?.action === "pull") {
       const me = await crm("/api/me");
+      if (!/^[1-9]\d{0,19}$/.test(String(me?.id))) throw new CrmError(502, "Не удалось определить пользователя CRM.");
       const productsRaw = await crm("/api/products");
-      const products = (Array.isArray(productsRaw) ? productsRaw : []).map((p: any) => ({ id: Number(p?.id) || 0, name: String(p?.name ?? "").slice(0, 80) })).filter((p) => p.id).slice(0, 20);
+      if (!Array.isArray(productsRaw)) throw new CrmError(502, "CRM не вернула список направлений.");
+      const products = productsRaw.map(p => ({ id: Number(p?.id), name: String(p?.name ?? "").slice(0, 80) }))
+        .filter((p, i, all) => Number.isSafeInteger(p.id) && p.id > 0 && all.findIndex(x => x.id === p.id) === i).slice(0, 20);
       const out = [];
+      // Не запускать новые страницы бесконечно при медленной CRM. Остаток помечается неполным.
+      const until = Date.now() + 55_000;
+      let budget = 120;
       for (const p of products) {
-        try { out.push({ ...p, ...(await myTasks(p.id)) }); }
-        catch (e) { console.error("CRM pull failed for product", p.id, (e as Error).message); out.push({ ...p, tasks: [], complete: false }); }
+        const get = async (path: string) => {
+          if (budget-- <= 0 || Date.now() >= until) throw new Error("pull limit");
+          return await crm(path, { product: p.id });
+        };
+        // Старый клиент считает каждую полученную карточку личной.
+        try { out.push({ ...p, ...(await pullProduct(p.id, get, body.includeDay === true)) }); }
+        catch { out.push({ ...p, tasks: [], complete: false, issues: ["Сбой загрузки направления"] }); }
       }
-      return json({ me: { id: String(me?.id ?? ""), name: String(me?.name ?? "").slice(0, 100) }, crmUrl: crmBase, products: out });
+      return json({ me: { id: String(me.id), name: String(me.name ?? "").slice(0, 100) }, crmUrl: crmBase, products: out, truncated: productsRaw.length !== products.length });
     }
     if (body?.action === "update") {
       const id = String(body?.id ?? "");
@@ -153,11 +162,12 @@ Deno.serve(async (req) => {
       if ("error" in built) return json({ error: built.error }, 400);
       try {
         const t = await crm(`/api/tasks/${id}`, { method: "PATCH", product, body: built.body });
-        return json({ task: normalizeTask(t) });
+        const task = productTask(t, product);
+        if (!task || task.id !== id) throw new CrmError(502, "CRM не подтвердила изменение задачи.");
+        return json({ task });
       } catch (e) {
         if (e instanceof CrmError && e.status === 409) {
-          const fresh = await myTasks(product).catch(() => null);
-          return json({ conflict: true, task: fresh?.tasks.find((t: any) => t.id === id) ?? null }, 409);
+          return json({ conflict: true, task: await readTask(id, product).catch(() => null) }, 409);
         }
         throw e;
       }
@@ -183,7 +193,7 @@ Deno.serve(async (req) => {
     if (body?.action === "task") {
       const id = String(body?.id ?? "");
       if (!/^\d{1,20}$/.test(id) || !product) return json({ error: "Нет задачи." }, 400);
-      return json({ task: normalizeTask(await crm(`/api/tasks/${id}`, { product })) });
+      return json({ task: await readTask(id, product) });
     }
     if (body?.action === "checklist") {
       const id = String(body?.id ?? "");
@@ -192,11 +202,12 @@ Deno.serve(async (req) => {
       if ("error" in built) return json({ error: built.error }, 400);
       try {
         const r = await crm(`/api/tasks/${id}/checklist${built.suffix}`, { method: built.method, product, body: built.body });
-        return json({ task: normalizeTask(r?.task ?? r), duplicate: !!r?.duplicate });
+        const task = productTask(r?.task ?? r, product);
+        if (!task?.checklist || task.id !== id) throw new CrmError(502, "CRM не подтвердила изменение чек-листа.");
+        return json({ task, duplicate: !!r?.duplicate });
       } catch (e) {
         if (e instanceof CrmError && e.status === 409) {
-          const fresh = await crm(`/api/tasks/${id}`, { product }).catch(() => null);
-          return json({ conflict: true, task: normalizeTask(fresh) }, 409);
+          return json({ conflict: true, task: await readTask(id, product).catch(() => null) }, 409);
         }
         throw e;
       }
@@ -216,8 +227,7 @@ Deno.serve(async (req) => {
     if (body?.action === "comments") {
       const id = String(body?.id ?? "");
       if (!/^\d{1,20}$/.test(id) || !product) return json({ error: "Нет задачи." }, 400);
-      const r = await crm(`/api/tasks/${id}/comments`, { product });
-      return json({ comments: (Array.isArray(r?.items) ? r.items : []).map(normalizeComment).filter(Boolean).slice(0, 30) });
+      return json(await commentPages(id, body.count, path => crm(path, { product }), body.before));
     }
     if (body?.action === "operators") {
       if (!product) return json({ error: "Нет проекта." }, 400);

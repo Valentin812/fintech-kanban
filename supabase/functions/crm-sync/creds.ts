@@ -12,7 +12,7 @@ function b64(u: Uint8Array): string {
   for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192));
   return btoa(s);
 }
-function unb64(t: string): Uint8Array {
+function unb64(t: string) {
   return Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 }
 
