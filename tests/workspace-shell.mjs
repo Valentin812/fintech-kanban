@@ -267,11 +267,26 @@ try {
   await $('#myTasksProject').selectOption('');
   await $('#myTasksNav').click();
   await mode('board').click();
-  await $('.ws-board').evaluate(el=>el.scrollLeft=el.scrollWidth);
-  const left=await $('.ws-board').evaluate(el=>el.scrollLeft);
+  const boardAfterFrame=()=>page.evaluate(()=>new Promise(resolve=>{
+    requestAnimationFrame(()=>resolve(document.querySelector('.ws-board').scrollLeft));
+  }));
+  const left=await $('.ws-board').evaluate(el=>{
+    el.scrollLeft=el.scrollWidth;
+    return el.scrollLeft;
+  });
   assert.ok(left>0,'Narrow board scrolls to the last column');
+  assert.equal(await boardAfterFrame(),left,'Opening the board must not undo the first scroll');
   await page.evaluate(()=>renderAll());
-  await page.waitForFunction(x=>document.querySelector('.ws-board').scrollLeft===x,left);
+  assert.equal(await boardAfterFrame(),left,'A background refresh preserves the visible column');
+  await page.evaluate(()=>{
+    renderAll();
+    document.querySelector('.ws-board').scrollLeft=0;
+  });
+  assert.equal(await boardAfterFrame(),0,'A newer scroll takes precedence over the position before refresh');
+  await $('[data-ws-done]').click();
+  assert.equal(await $('[data-my-filter=done]').getAttribute('aria-pressed'),'true');
+  assert.equal(await boardAfterFrame(),left,'Showing completed tasks scrolls to the last column');
+  await $('[data-my-filter=active]').click();
   await mode('list').click();
   for(const w of [1440,1230,1080,1024,1000,991,990,840,720,701,700,390,360,320]){
     await page.setViewportSize({width:w,height:820});

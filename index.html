@@ -3606,18 +3606,18 @@ function revealWorkspaceFilter(){
 }
 function renderMyTasks(){
  const view=$('myTasksView'),el=$('taskStream'),ctx=workspaceContext();
- const boardX=el.querySelector('.ws-board')?.scrollLeft||0;
+ const boardX=workspace.board?el.querySelector('.ws-board')?.scrollLeft:0;
  view.taskFilterScopes=view.delegatedScope=null;
  $('workspaceMenu')?.hidePopover();
  syncWorkspace();renderWorkspaceAside(ctx);
  if(window.myTasksDay){renderMyDay(el,ctx);return}
- // Перерисовка при синхронизации не должна прятать выбранный фильтр или текущую колонку.
- requestAnimationFrame(()=>{
-   revealWorkspaceFilter();
-   const board=el.querySelector('.ws-board');
-   if(board)board.scrollLeft=boardX;
- });
- if(window.myTasksDelegated){renderAssignedByMe(el,ctx);return}
+ if(window.myTasksDelegated)renderAssignedByMe(el,ctx);
+ else renderPersonalTasks(el,ctx);
+ // Восстанавливаем колонку сразу: к следующему кадру пользователь уже может прокрутить доску.
+ if(boardX)el.querySelector('.ws-board').scrollLeft=boardX;
+ requestAnimationFrame(revealWorkspaceFilter);
+}
+function renderPersonalTasks(el,ctx){
  const projects=data.map(p=>p.name);
  const project=projects.includes(window.myTasksProject)?window.myTasksProject:'';
  const ownerKeys=ctx.names;
@@ -3659,7 +3659,7 @@ function renderMyTasks(){
  };
  const counts=Object.fromEntries(Object.entries(scopes).map(([key,tasks])=>[key,tasks.length]));
  const visible=scopes[filter];
- view.taskFilterScopes=scopes;
+ $('myTasksView').taskFilterScopes=scopes;
  const reminderMap=pendingReminderMap(),row=t=>workspaceRow(t,ctx,reminderMap);
  const myRank=(()=>{const m=new Map();((projectMeta.__myorder__||{}).list||[]).forEach((k,i)=>m.set(k,i));return m})();const orderMy=items=>{const free=items.filter(t=>!myRank.has(tkey(t))),ranked=items.filter(t=>myRank.has(tkey(t))).sort((x,y)=>myRank.get(tkey(x))-myRank.get(tkey(y)));return [...free,...ranked]};
  const listHtml=items=>`<div class="mytask-list">${orderMy(items).map(row).join('')}</div>`;
@@ -3945,7 +3945,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
- {v:'2026.12.14-03',date:'14.12.2026',title:'Рабочее пространство',items:['Мой день, личные задачи и поручения доступны в боковом меню, на телефоне — внизу экрана. Поиск по задачам, подзадачам, проектам и номерам CRM открывается по Ctrl+K.','В «Моём дне» можно добавить заметку, изменить статус задачи и посмотреть пояснение к каждой группе. Синий счётчик показывает число напоминаний.','Переключайтесь между списком и доской. Просроченные и сегодняшние задачи разделены, поручения собраны по сотрудникам.','При создании задачи можно сразу выбрать проект и прикрепить файлы. Статус меняется прямо в списке, на узком экране — через меню «…». Действие можно отменить.','В боковой панели — подсказки Джарвиса, сегодняшние встречи и быстрые заметки. Статус CRM и проверка по номеру — в шапке.','У заметок появился компактный вид. Нажмите на текст для правки или на «…», чтобы создать задачу. Выполненные заметки собраны отдельно.','При переносе между личными проектами сохраняются подзадачи, документы, связь с этапами, видимость, закрепление и порядок. Открывать подзадачи и закреплять карточки можно и без проекта.','Для задач CRM доступны только личные проекты. При фоновом обновлении CRM выбор исполнителей остаётся в форме до подтверждения.']},
+ {v:'2026.12.14-03',date:'14.12.2026',title:'Рабочее пространство',items:['Мой день, личные задачи и поручения доступны в боковом меню, на телефоне — внизу экрана. Поиск по задачам, подзадачам, проектам и номерам CRM открывается по Ctrl+K.','В «Моём дне» можно добавить заметку, изменить статус задачи и посмотреть пояснение к каждой группе. Синий счётчик показывает число напоминаний.','Переключайтесь между списком и доской. При обновлении доска сохраняет положение прокрутки. Просроченные и сегодняшние задачи разделены, поручения собраны по сотрудникам.','При создании задачи можно сразу выбрать проект и прикрепить файлы. Статус меняется прямо в списке, на узком экране — через меню «…». Действие можно отменить.','В боковой панели — подсказки Джарвиса, сегодняшние встречи и быстрые заметки. Статус CRM и проверка по номеру — в шапке.','У заметок появился компактный вид. Нажмите на текст для правки или на «…», чтобы создать задачу. Выполненные заметки собраны отдельно.','При переносе между личными проектами сохраняются подзадачи, документы, связь с этапами, видимость, закрепление и порядок. Открывать подзадачи и закреплять карточки можно и без проекта.','Для задач CRM доступны только личные проекты. При фоновом обновлении CRM выбор исполнителей остаётся в форме до подтверждения.']},
  {v:'2026.12.14-02',date:'14.12.2026',title:'Оформление списков задач',items:['Во всех семи темах заметнее выбранные фильтры, сроки и счётчики поручений.','На компьютере подсказка Джарвиса появляется под доской и не сдвигает заголовки колонок.','Из меню аккаунта убран скрытый раздел с заготовками игр.']},
  {v:'2026.12.14-01',date:'14.12.2026',title:'Сроки, поручения и напоминания CRM',items:['«Мои задачи» учитывают основного и дополнительных исполнителей по ID, точное время и часовой пояс срока. В «Порученных мной» видны просроченные и критичные задачи сотрудников.','На напоминание CRM можно ответить из «Моего дня» или нажать «Понятно». При неполном обновлении видны причина, повтор и проверка по номеру CRM.','Подсказка Джарвиса не закрывает кнопки и ждёт окончания перетаскивания задач и колонок.']},
  {v:'2026.12.11-09',date:'11.12.2026',title:'Удобства интерфейса',items:['Заголовки групп в «Моих задачах» липнут при прокрутке, список можно сделать компактным одной кнопкой (настройка запоминается), клавиша / фокусирует поиск, ↑ в чате Джарвиса возвращает предыдущий запрос, а пустые состояния стали наряднее.']},
@@ -7096,7 +7096,7 @@ function jarvisDayProposals(request,apply) {
     if(board)board.scrollLeft=0;
     renderMyTasks();
     if(workspace.board&&window.myTasksFilter==='done'&&!window.myTasksDelegated){
-      requestAnimationFrame(()=>stream.querySelector('[data-ws-status="Готово"]')?.scrollIntoView({block:'nearest',inline:'end'}));
+      stream.querySelector('[data-ws-status="Готово"]')?.scrollIntoView({block:'nearest',inline:'end'});
     }
     const current=stream.querySelector(d.wsMode?'[data-ws-mode][aria-pressed=true]':'.ws-tabs [aria-pressed=true]');
     current?.focus();stream.scrollTop=0;
