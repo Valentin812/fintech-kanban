@@ -210,9 +210,30 @@ try {
   await page.evaluate(() => {
     standaloneTasks.push({ id: 9100, title: 'Срочный звонок', start: '01.12.2026', end: '01.12.2026', status: 'Очередь', owner: 'smoke@example.test' });
     for(let i=0;i<20;i++)standaloneTasks.push({id:9200+i,title:`Строка ${i}`,status:'Очередь'});
-    window.myTasksFilter='focus';switchView('mytasks');save();renderAll();
+    activeProject='CRM';switchView('tasks');save();renderAll();
   });
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+2000)));
   await page.locator('#aiClose').click();
+  // Таймер срабатывает, пока курсор уже над местом сброса колонки или карточки.
+  const queue=page.locator('#board .column[data-status="Очередь"]');
+  const dragOnBoard=async (source,target)=>{
+    const box=await target.boundingBox();
+    const y=box.y+Math.min(60,box.height/2);
+    await source.hover();
+    await page.mouse.down();
+    await page.mouse.move(box.x+12,y,{steps:6});
+    await page.clock.fastForward(14000);
+    const shift=(await target.boundingBox()).y-box.y;
+    if(await page.locator('.jarvis-popup').count()||Math.abs(shift)>1)throw new Error(`Jarvis shifted the board by ${shift}px during drag`);
+    await page.mouse.move(box.x+10,y);
+    await page.mouse.up();
+  };
+  await dragOnBoard(page.locator('#board .column[data-status="На анализе"] .col-grip'),queue);
+  if(await page.locator('#board .column').first().getAttribute('data-status')!=='На анализе')throw new Error('Column drop failed during timer tick');
+  const destination=page.locator('#board .column[data-status="В работе"] .cards');
+  await dragOnBoard(queue.locator('article.task').first(),destination);
+  if(!await destination.locator('article.task').count())throw new Error('Card drop failed during timer tick');
+  await page.evaluate(()=>{window.myTasksFilter='focus';switchView('mytasks')});
   const grip=page.locator('#myTasksView [data-my-grip]').first();
   await grip.hover();
   await page.mouse.down();
@@ -222,6 +243,7 @@ try {
   if(await page.locator('.jarvis-popup').count()||Math.abs((await grip.boundingBox()).y-top)>1)throw new Error('Jarvis shifted the list while dragging');
   await page.mouse.up();
   await page.clock.fastForward(3000);
+  await page.clock.resume();
   await page.locator('.jarvis-popup').waitFor({ timeout: 25000 });
   if (await page.locator('.jarvis-popup').evaluate(el => ['fixed','absolute'].includes(getComputedStyle(el).position))) throw new Error('Jarvis must not overlay tasks');
   const popText = await page.locator('.jarvis-popup').textContent();

@@ -1625,6 +1625,7 @@ function undoToast(message,onUndo){document.getElementById('undoToast')?.remove(
 (function themeIntoAccountMenu(){const select=$('themeToggle'),security=$('cloudSecurityGroup');if(!select||!security||$('cloudThemeGroup'))return;const group=document.createElement('section');group.className='cloud-action-group';group.id='cloudThemeGroup';group.innerHTML='<label class="cloud-group-title" for="themeToggle">Оформление</label>';security.parentNode.insertBefore(group,security);group.appendChild(select);select.classList.add('cloud-theme-select')})();
 
 var draggingColumn=null;
+function dragInProgress(){return !!draggingColumn||!!document.querySelector('.is-dragging,.dragging,[draggable="true"]:active')}
 function wireColumnDrag(){document.querySelectorAll('#board .column').forEach(col=>{const head=col.querySelector('.colhead');if(!head)return;head.draggable=true;head.title='Перетащите, чтобы переставить колонку';
  head.ondragstart=e=>{if(e.target.closest('textarea,input,form'))return;draggingColumn=col.dataset.status;e.dataTransfer.setData('application/x-kanban-column',draggingColumn);e.dataTransfer.effectAllowed='move';try{const r=col.getBoundingClientRect();e.dataTransfer.setDragImage(col,Math.max(0,Math.min(r.width,e.clientX-r.left)),Math.max(0,Math.min(r.height,e.clientY-r.top)))}catch(err){}requestAnimationFrame(()=>col.classList.add('column-dragging'))};
  head.ondragend=()=>{draggingColumn=null;document.querySelectorAll('.column-dragging,.column-drop-before,.column-drop-after').forEach(x=>x.classList.remove('column-dragging','column-drop-before','column-drop-after'))};
@@ -2270,7 +2271,7 @@ function taskPastDue(t,now){return taskDueDays(t,now)<0}
 // Даже без сети срок может истечь, пока вкладка открыта или компьютер спит.
 let lastDeadlineCheck=new Date();
 function refreshDeadlineView(){
-  if(document.hidden||!cloudStateReady||document.querySelector('.drawer.open,.modal.show,.qn-edit,.is-dragging')||
+  if(document.hidden||!cloudStateReady||dragInProgress()||document.querySelector('.drawer.open,.modal.show,.qn-edit')||
      document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
   const now=new Date(),prev=lastDeadlineCheck;
   lastDeadlineCheck=now;
@@ -2905,7 +2906,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
- {v:'2026.12.14-01',date:'14.12.2026',title:'Сроки, поручения и напоминания CRM',items:['«Мои задачи» учитывают основного и дополнительных исполнителей по ID, точное время и часовой пояс срока. В «Порученных мной» видны просроченные и критичные задачи сотрудников.','На напоминание CRM можно ответить из «Моего дня» или нажать «Понятно». При неполном обновлении видны причина, повтор и проверка по номеру CRM.','Подсказка Джарвиса размещена в списке и не закрывает кнопки.']},
+ {v:'2026.12.14-01',date:'14.12.2026',title:'Сроки, поручения и напоминания CRM',items:['«Мои задачи» учитывают основного и дополнительных исполнителей по ID, точное время и часовой пояс срока. В «Порученных мной» видны просроченные и критичные задачи сотрудников.','На напоминание CRM можно ответить из «Моего дня» или нажать «Понятно». При неполном обновлении видны причина, повтор и проверка по номеру CRM.','Подсказка Джарвиса не закрывает кнопки и ждёт окончания перетаскивания задач и колонок.']},
  {v:'2026.12.11-09',date:'11.12.2026',title:'Удобства интерфейса',items:['Заголовки групп в «Моих задачах» липнут при прокрутке, список можно сделать компактным одной кнопкой (настройка запоминается), клавиша / фокусирует поиск, ↑ в чате Джарвиса возвращает предыдущий запрос, а пустые состояния стали наряднее.']},
  {v:'2026.12.11-08',date:'11.12.2026',title:'Остальные темы — те же слои',items:['Тёмная, «Ламповая», «Капучино», «Пиксель-арт» и Win95 получили такой же разбор по слоям: своя панель сайдбара и шапки, списки с границами и тенями, акцентные заметки и метка активного проекта — в палитре каждой темы.']},
  {v:'2026.12.11-07',date:'11.12.2026',title:'Светлая тема читаемее',items:['В светлой теме панели, списки и карточки лучше отделены друг от друга: белый сайдбар и шапка, видимые границы и тени у списков задач, акцентная полоса у быстрых заметок и активный проект с синей меткой слева.']},
@@ -4476,7 +4477,7 @@ function jarvisDayProposals(request,apply) {
     const busy=document.querySelector('.modal.show,.drawer.open,.overlay.show');
     const existing=document.querySelector('.jarvis-popup');
     if(existing&&busy){existing.remove();popupDone=true;return}
-    if(popupDone||panel.classList.contains('show')||popupSnoozed()||busy||document.querySelector('.is-dragging'))return;
+    if(popupDone||panel.classList.contains('show')||popupSnoozed()||busy||dragInProgress())return;
     if(Date.now()-lastPopupCheck<10000)return;lastPopupCheck=Date.now();
     try{if(typeof cloudStateReady!=='undefined'&&!cloudStateReady)return}catch(e){}
     if(showJarvisPopup())popupDone=true;
