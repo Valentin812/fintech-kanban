@@ -83,7 +83,69 @@ try {
   assert(lum(colors.latte.bg) > 0.85 && lum(colors.latte.card) > lum(colors.latte.bg), `Latte should be light with lighter cards: ${JSON.stringify(colors.latte)}`);
   assert(lum(colors.cappuccino.bg) > 0.15 && lum(colors.cappuccino.bg) < 0.3 && lum(colors.cappuccino.card) > lum(colors.cappuccino.bg) && lum(colors.cappuccino.ink) > 0.9, `Cappuccino should be a chocolate brown with light text: ${JSON.stringify(colors.cappuccino)}`);
   assert(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\)$/.test(colors.latte.bg) && colors.latte.bg.match(/\d+/g).map(Number).every((v, i, a) => i === 0 || v <= a[0]), 'Latte background should be warm, not blue');
-  await d.page.evaluate(() => { themeToggle.value = 'light'; themeToggle.dispatchEvent(new Event('change')); });
+  // Measure actual foreground/background pairs in the task list and employee picker.
+  const contrastFailures = await d.page.evaluate(() => {
+    const luminance = css => {
+      const [r,g,b] = css.match(/[\d.]+/g).map(x => Number(x)/255).map(v => v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4);
+      return 0.2126*r + 0.7152*g + 0.0722*b;
+    };
+    const contrast = (a,b) => {
+      const x=luminance(a), y=luminance(b);
+      return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);
+    };
+    const failures=[];
+    const showTheme = value => {
+      applyTheme(value);
+      // Measure the selected theme at the end of the colour transition.
+      for (const anim of document.getAnimations()) if (anim instanceof CSSTransition) anim.finish();
+    };
+    const style = s => getComputedStyle(document.querySelector('#myTasksView '+s));
+    const check = (s,bg=s) => {
+      const n=contrast(style(s).color,style(bg).backgroundColor);
+      if(n<4.5)failures.push(`${document.body.dataset.theme}: ${s} ${n.toFixed(2)}`);
+    };
+    const selection = s => {
+      const on=s+'[aria-pressed="true"]',off=s+'[aria-pressed="false"]';
+      check(on);check(off);
+      if(contrast(style(on).backgroundColor,style(off).backgroundColor)<3)failures.push(`${document.body.dataset.theme}: ${s} selection blends in`);
+    };
+    active().tasks.push({id:11,title:'Срок',end:'01.01.2020',owner:cloudSession.user.email,status:'Очередь'},
+      {id:12,title:'Поручение',owner:'Коллега',status:'В работе',delegatedBy:cloudSession.user.id});
+    window.myTasksFilter='active';
+    switchView('mytasks');
+    const title=document.querySelector('#myTasksView .mytask-title');
+    title.insertAdjacentHTML('afterbegin','<span class="crm-badge">CRM №123</span><span class="crm-badge off">Нет в CRM</span>');
+    for (const option of themeToggle.options) {
+      showTheme(option.value);
+      selection('.mytask-filters .quick-filter');
+      selection('.myday-tabs .btn');
+      check('.crm-badge');
+      check('.crm-badge.off');
+      check('.mytask-meta','.mytask-list');
+      check('.mytask-late','.mytask-list');
+      check('.mytask-status.st-queue');
+      check('.mytask-group h4 span','.mytask-group h4');
+    }
+    document.querySelector('[data-my-day="yes"]').click();
+    for (const option of themeToggle.options) {
+      showTheme(option.value);
+      check('.myday-urgent .linkbtn','.myday-urgent');
+      check('.myday-urgent .mini','.myday-urgent');
+      if(style('.myday-urgent .linkbtn').backgroundColor!=='rgba(0, 0, 0, 0)')failures.push(`${option.value}: opaque task link`);
+    }
+    document.querySelector('[data-my-delegated]').click();
+    for (const option of themeToggle.options) {
+      showTheme(option.value);
+      selection('[data-delegated-owner]');
+      for (const value of ['true','false']) {
+        const chip=`[data-delegated-owner][aria-pressed="${value}"]`;
+        check(chip+' small',chip);
+      }
+    }
+    applyTheme('light');switchView('tasks');
+    return failures;
+  });
+  assert(!contrastFailures.length, `Theme contrast: ${contrastFailures.join('; ')}`);
 
   // 2. Compact task drawer: the whole empty card fits on a normal laptop screen.
   await d.page.evaluate(() => openTask(1));
@@ -122,7 +184,7 @@ try {
   const unexpected = [...d.unexpected, ...m.unexpected];
   assert(!unexpected.length, `Unexpected network requests: ${unexpected.join('; ')}`);
   assert(!errors.length, `Browser page errors: ${errors.join('; ')}`);
-  console.log('Mobile + themes OK: Latte/Cappuccino, compact drawer, phone header and filters, tap targets, no overflow');
+  console.log('Mobile + themes OK: contrast in all themes, Latte/Cappuccino, compact drawer, phone header and filters, tap targets, no overflow');
 } finally {
   await browser.close();
   await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));

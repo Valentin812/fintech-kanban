@@ -60,6 +60,8 @@ function assert(condition, message) {
 
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  await page.clock.install({ time: new Date(today.getTime() - 60000) });
+  await page.clock.pauseAt(today);
   const errors = [];
   const writes = [];
   const patches = [];
@@ -101,6 +103,13 @@ try {
   assert(await page.locator('#board .col-move-btn, #board [data-move-status]').count() === 0, 'Columns are reordered with the mouse only — no arrow buttons');
   const headerBox = async (st) => page.locator(`.column[data-status="${st}"]`).boundingBox();
   let box = await headerBox('На анализе');
+  // Джарвис появляется после наведения, но до нажатия кнопки мыши.
+  await page.locator('.column[data-status="На анализе"] .col-grip').hover();
+  await page.clock.fastForward(3100);
+  await page.clock.resume();
+  await page.locator('.jarvis-popup').waitFor({ state: 'visible', timeout: 5000 });
+  const afterPopup = await headerBox('На анализе');
+  assert(Math.abs(afterPopup.y - box.y) < 1, `Jarvis moved the column under the pointer: ${box.y} → ${afterPopup.y}`);
   await page.locator('.column[data-status="На анализе"] .col-grip').dragTo(page.locator('.column[data-status="Очередь"]'), { targetPosition: { x: 8, y: 20 } });
   box = await headerBox('В работе');
   await page.locator('.column[data-status="Очередь"] .col-grip').dragTo(page.locator('.column[data-status="В работе"]'), { targetPosition: { x: Math.round(box.width) - 8, y: 20 } });
