@@ -53,7 +53,8 @@ try {
   const dl = await page.locator('#drawer').evaluate((e) => e.getBoundingClientRect().left);
   assert(right <= dl + 1, `Rows stay visible left of the drawer: board ${right} vs drawer ${dl}`);
   await page.evaluate(() => closeDrawer());
-  assert(await page.waitForFunction(() => document.body.classList.contains('drawer-anim'), null, { timeout: 1500 }).then(() => true) && await page.locator('#board .column').first().evaluate((e) => getComputedStyle(e).transitionProperty.includes('max-width')), 'Rows block resizes smoothly when the drawer closes');
+  await page.waitForFunction(() => document.body.classList.contains('drawer-anim') &&
+    getComputedStyle(document.querySelector('#board .column')).transitionProperty.includes('max-width'), null, { timeout: 1500 });
   // A width chosen by the user is kept as is while the drawer is open.
   await page.evaluate(() => window.__listWidth.set(560));
   await page.waitForTimeout(600);
@@ -146,20 +147,18 @@ try {
   await page.evaluate(() => { switchView('inbox'); const v = document.getElementById('myTasksView'); if (!v.querySelector('.mytask-list')) { const d = document.createElement('div'); d.className = 'mytask-list'; d.innerHTML = '<button class="mytask-row"><span class="mytask-title">Проверка</span></button>'; v.appendChild(d); } });
   const lists = await page.evaluate(() => { const L = (c) => { const [r, g, b] = c.match(/\d+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 }; const l = document.querySelector('#myTasksView .mytask-list'); return { bg: L(getComputedStyle(l).backgroundColor), text: L(getComputedStyle(l.querySelector('.mytask-title')).color) }; });
   assert(lists.bg < 0.3 && lists.text > 0.6, 'Pixel task list is dark with light text: ' + JSON.stringify(lists));
-  // «Лаборатория»: hidden, opens after 5 taps on the version line, hides after expiry
+  // The retired games cannot be brought back by the old shortcut or a previous session.
   await page.setViewportSize({ width: 1400, height: 800 });
+  await page.evaluate(() => sessionStorage.setItem('fintech-kanban-lab-until', String(Date.now()+3600000)));
+  await page.reload();
+  await page.locator('.app').waitFor({ state:'visible' });
   await page.evaluate(() => cloudOpen());
-  assert(await page.locator('#cloudLabGroup').isHidden(), 'Lab is hidden by default');
-  for (let i = 0; i < 4; i++) await page.locator('.app-version').click();
-  assert(await page.locator('#cloudLabGroup').isHidden(), 'Four taps are not enough');
-  await page.locator('.app-version').click();
-  assert(await page.locator('#cloudLabGroup').isVisible(), 'Five taps open the lab entry');
-  await page.locator('#labOpen').click();
-  assert(await page.locator('#labModal .lab-game').count() === 3, 'Lab lists three games');
-  await page.locator('#labClose').click();
-  await page.evaluate(() => window.__lab.expire());
-  assert(await page.locator('#cloudLabGroup').isHidden(), 'Lab hides when the hour is over');
-  await page.evaluate(() => { document.getElementById('cloudModal').classList.remove('show'); });
+  for (let i = 0; i < 5; i++) await page.locator('.app-version').click();
+  assert(await page.locator('#cloudLabGroup,#labOpen,#labModal,.lab-game').count() === 0, 'No games entry or dialog');
+  assert(await page.evaluate(() => !window.__lab), 'No lab module');
+  await page.locator('#changelogButton').click();
+  assert(await page.locator('#changelogModal.show .changelog-entry').count() > 1, 'Version history is still available');
+  await page.locator('#changelogClose').click();
   // Mobile: link title is not squeezed vertically
   await page.setViewportSize({ width: 390, height: 800 });
   await page.evaluate(() => { switchView('links'); renderResources('links'); });

@@ -630,8 +630,6 @@ body.dark-theme .notif-panel{background:#182233;color:#dbe4f0;border-color:#3341
 
 .quick-filters{display:inline-flex;gap:6px;flex-wrap:wrap}
 .quick-filter{padding:7px 11px;font-size:13px}
-.quick-filter.active,.quick-filter[aria-pressed="true"]{background:#e8f0fe;border-color:#1d63d8;color:#1749a6;font-weight:600}
-body.dark-theme .quick-filter.active{background:#1b3558;border-color:#4b75ad;color:#cfe0ff}
 .home-stat-action{cursor:pointer;transition:border-color .12s,box-shadow .12s}.home-stat-action:hover{border-color:#e5a3a3;box-shadow:0 2px 8px rgba(180,35,24,.10)}
 .autosave-note{font-size:12px;color:#556173;margin-right:auto;align-self:center}.autosave-note.saved{color:#067647;font-weight:600}
 body.dark-theme .autosave-note{color:#9aa8bc}body.dark-theme .autosave-note.saved{color:#6ce9a6}
@@ -662,10 +660,10 @@ body.dark-theme .shared-invite{border-top-color:#2a3547}body.dark-theme .shared-
 .modal.file-drop .modalcard{outline:2px dashed var(--blue);outline-offset:-4px}.mf-chip{display:inline-flex;gap:4px;align-items:center;margin-right:6px}.modal-attach{margin-top:8px}
 .attach-drop{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:2px;padding:0 2px;border:1px dashed transparent;border-radius:9px;line-height:1.2}.attach-file{display:inline-block;padding:7px 2px;font-weight:600;word-break:break-all}#drawer.file-drop .attach-drop{padding:6px 10px;border-color:var(--blue);background:rgba(59,111,214,.10)}#drawer.file-drop{outline:2px dashed var(--blue);outline-offset:-4px}
 .mytask-filters{display:grid;gap:6px;margin:4px 0 18px}
-.mytask-filter-selects,.mytask-filter-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.delegated-assignee-filters{display:flex;gap:8px;overflow-x:auto;max-width:960px;padding:4px 0 8px}.delegated-assignee-filter{display:flex;flex:0 0 132px;min-height:48px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;text-align:left;white-space:normal}.delegated-assignee-filter small{font-size:11px;color:var(--muted,#788397);font-weight:500}.delegated-assignee-filter.active{border-color:var(--blue,#2878f0);background:#edf4ff;color:#1d4ed8}.delegated-hint{max-width:960px;margin:-8px 0 12px;color:var(--muted,#788397)}
+.mytask-filter-selects,.mytask-filter-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.delegated-assignee-filters{display:flex;gap:8px;overflow-x:auto;max-width:960px;padding:4px 0 8px}.delegated-assignee-filter{display:flex;flex:0 0 132px;min-height:48px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;text-align:left;white-space:normal}.delegated-assignee-filter small{font-size:11px;color:inherit;font-weight:500}.delegated-hint{max-width:960px;margin:-8px 0 12px;color:var(--muted,#788397)}
 .mytask-group{max-width:960px;margin:0 0 18px}
 .mytask-group h4{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#556173}
-.mytask-group h4 span{font-weight:600;color:#7a8597;margin-left:4px}
+.mytask-group h4 span{font-weight:600;color:inherit;margin-left:4px}
 .mytask-group-overdue h4{color:#b42318}
 .mytask-list{display:grid;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .mytask-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;padding:11px 14px;font:inherit;color:inherit;cursor:pointer;min-width:0}
@@ -685,7 +683,7 @@ body.dark-theme .shared-invite{border-top-color:#2a3547}body.dark-theme .shared-
 .mytask-late{color:#b42318;font-weight:600}
 .mytask-comments{cursor:pointer;flex:none;font-size:11px;color:#24447a;background:#eef3fb;border-radius:999px;padding:3px 7px}
 .mytask-status{flex:none;font-size:11px;font-weight:600;border-radius:999px;padding:4px 9px;background:#eef1f5;color:#475467;white-space:nowrap}
-.st-queue{--st:#667085;--stbg:#eef1f5}.st-progress{--st:#1d63d8;--stbg:#e8f0fe}.st-review{--st:#6941c6;--stbg:#f1ecfd}.st-done{--st:#067647;--stbg:#e6f6ee}.st-custom{--st:#b54708;--stbg:#fdf1e4}
+.st-queue{--st:#535e71;--stbg:#eef1f5}.st-progress{--st:#1856bd;--stbg:#e8f0fe}.st-review{--st:#6941c6;--stbg:#f1ecfd}.st-done{--st:#067647;--stbg:#e6f6ee}.st-custom{--st:#a13d05;--stbg:#fdf1e4}
 .mytask-dot.st-queue,.mytask-dot.st-progress,.mytask-dot.st-review,.mytask-dot.st-done,.mytask-dot.st-custom{background:var(--st)}
 .mytask-status.st-queue,.mytask-status.st-progress,.mytask-status.st-review,.mytask-status.st-done,.mytask-status.st-custom{background:var(--stbg);color:var(--st)}
 @media (max-width:700px){.mytask-row{flex-wrap:wrap;gap:6px 10px}.mytask-main{flex-basis:calc(100% - 24px)}.mytask-status,.mytask-comments{margin-left:21px}.mytask-comments+.mytask-status{margin-left:0}}
@@ -769,7 +767,6 @@ body[data-theme="latte"] .col-move-btn{color:#6f5b4c}body[data-theme="latte"] .c
 body[data-theme="latte"] .comment-peek-btn{background:#f3e8d6;color:#6a452a}
 body[data-theme="latte"] .comment-peek{background:#fffaf3;color:#3b2d24;border-color:#d8c6ac}body[data-theme="latte"] .comment-peek-head{color:#2e2219}body[data-theme="latte"] .comment-peek-item{border-top-color:#e6d9c6}body[data-theme="latte"] .comment-peek-date,body[data-theme="latte"] .comment-peek-more{color:#6f5b4c}
 body[data-theme="latte"] .notif-panel{background:#fffaf3;color:#3b2d24;border-color:#d8c6ac}body[data-theme="latte"] .notif-title{color:#2e2219}body[data-theme="latte"] .notif-item.is-new{background:#f3e8d6}body[data-theme="latte"] button.notif-item:hover{background:#e9dac4}body[data-theme="latte"] .notif-kind,body[data-theme="latte"] .notif-meta,body[data-theme="latte"] .notif-section,body[data-theme="latte"] .notif-hint,body[data-theme="latte"] .notif-empty{color:#6f5b4c}body[data-theme="latte"] .notif-hint{border-top-color:#e6d9c6}body[data-theme="latte"] .notif-badge{box-shadow:0 0 0 2px #fffaf3}
-body[data-theme="latte"] .quick-filter.active{background:#e8d6bb;border-color:#b98f68;color:#5e3b1e}
 body[data-theme="latte"] .autosave-note{color:#6f5b4c}body[data-theme="latte"] .autosave-note.saved{color:#2d7a4f}
 body[data-theme="latte"] .date-btn:hover{background:#e9dac4}
 body[data-theme="latte"] .project-menu{background:#fffaf3;border-color:#d8c6ac}body[data-theme="latte"] .project-menu button{color:#3b2d24}body[data-theme="latte"] .project-menu button:hover{background:#e9dac4}body[data-theme="latte"] .project-menu button.danger{color:#b4422f}
@@ -834,7 +831,6 @@ body[data-theme="cappuccino"] .col-move-btn{color:#f0e3d3}body[data-theme="cappu
 body[data-theme="cappuccino"] .comment-peek-btn{background:#4a2d24;color:#ffe3bd}
 body[data-theme="cappuccino"] .comment-peek{background:#54352b;color:#fff5ea;border-color:#4a2d24}body[data-theme="cappuccino"] .comment-peek-head{color:#ffffff}body[data-theme="cappuccino"] .comment-peek-item{border-top-color:#8a6250}body[data-theme="cappuccino"] .comment-peek-date,body[data-theme="cappuccino"] .comment-peek-more{color:#f0e3d3}
 body[data-theme="cappuccino"] .notif-panel{background:#54352b;color:#fff5ea;border-color:#4a2d24}body[data-theme="cappuccino"] .notif-title{color:#ffffff}body[data-theme="cappuccino"] .notif-item.is-new{background:#4a2d24}body[data-theme="cappuccino"] button.notif-item:hover{background:#97705c}body[data-theme="cappuccino"] .notif-kind,body[data-theme="cappuccino"] .notif-meta,body[data-theme="cappuccino"] .notif-section,body[data-theme="cappuccino"] .notif-hint,body[data-theme="cappuccino"] .notif-empty{color:#f0e3d3}body[data-theme="cappuccino"] .notif-hint{border-top-color:#8a6250}body[data-theme="cappuccino"] .notif-badge{box-shadow:0 0 0 2px #54352b}
-body[data-theme="cappuccino"] .quick-filter.active{background:#4a2c22;border-color:#ffd9a0;color:#fbe3c2}
 body[data-theme="cappuccino"] .autosave-note{color:#f0e3d3}body[data-theme="cappuccino"] .autosave-note.saved{color:#7fdcaa}
 body[data-theme="cappuccino"] .date-btn:hover{background:#97705c}
 body[data-theme="cappuccino"] .project-menu{background:#54352b;border-color:#4a2d24}body[data-theme="cappuccino"] .project-menu button{color:#fff5ea}body[data-theme="cappuccino"] .project-menu button:hover{background:#97705c}body[data-theme="cappuccino"] .project-menu button.danger{color:#ff9f8f}
@@ -964,7 +960,6 @@ body[data-theme="cappuccino"] .home-progress>span,body[data-theme="cappuccino"] 
 #drawer .draweractions #pinTask[aria-pressed="true"],#drawer .draweractions #importantTask[aria-pressed="true"]{background:#fff4d6;border-color:#e8c46a;color:#6b4a00}
 .mytask-hide-action{color:inherit;border:1px solid var(--line);border-radius:8px;padding:3px 6px;font-size:12px;white-space:nowrap}.mytask-hide-action:hover,.mytask-hide-action:focus-visible{color:var(--blue)}
 .mytask-project-filter{display:inline-flex;align-items:center;gap:6px;max-width:100%}.mytask-project-filter select{max-width:min(65vw,240px);font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
-.mytask-filters .quick-filter[aria-pressed="true"]{background:#184da3;color:white;border-color:#184da3;font-weight:700}
 .mytask-filters .quick-filter[aria-pressed="true"]::before{content:"✓ ";font-weight:bold}
 .mytask-group-noproject>h4{color:var(--blue)}
 .mytask-group-noproject .mytask-list{border-left:4px solid var(--blue)}
@@ -1344,7 +1339,7 @@ body[data-theme="pixel"] .sel-pop{background:#413a5e;border:2px solid #7466c0;bo
 .crm-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:6px 10px;border:1px solid var(--line,#d7deea);border-radius:10px;background:var(--card,#fff)}
 .crm-bar .mini{flex:1;min-width:160px;opacity:.75}
 .crm-mark{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;color:#fff;background:#e2453a;border-radius:6px;padding:1px 6px}
-.crm-badge.off{background:#7b8798;border-color:#7b8798}.crm-badge{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#e2453a;border:1px solid #e2453a;border-radius:6px;padding:0 5px;margin-right:2px;vertical-align:1px;white-space:nowrap}
+.crm-badge.off{background:#566579;border-color:#566579}.crm-badge{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#bd3027;border:1px solid #bd3027;border-radius:6px;padding:0 5px;margin-right:2px;vertical-align:1px;white-space:nowrap}
 .crm-info{margin:6px 0 10px;padding:8px 10px;border-left:3px solid #e2453a;border-radius:6px;background:rgba(226,69,58,.07);font-size:13px;line-height:1.45}
 .crm-checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:220px;overflow:auto;padding:6px 8px;border:1px solid var(--line,#d7deea);border-radius:10px}.crm-check{display:flex;align-items:center;gap:6px;font-size:14px}.crm-check input{width:auto}.mytask-dot{display:none}.crm-fresh{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1f7aec;margin-right:6px;vertical-align:middle;flex:none}.crm-fresh.upd{background:#f08c00}.mytask-group-crmnew h4 .smallbtn{margin-left:8px;font-weight:400}.crm-create-row{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:14px}.crm-create-row input{width:auto}.crm-info a{color:inherit}
 .crm-info a{color:inherit}.crm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -1360,7 +1355,7 @@ body[data-theme="pixel"] .sel-pop{background:#413a5e;border:2px solid #7466c0;bo
 .myday-card p{margin:3px 0 7px}
 .myday-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border,#ccd8e7)}
 .myday-entry[hidden]{display:none}
-.myday-entry .linkbtn{padding:0;text-align:left;color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.myday-entry .linkbtn{padding:0;text-align:left;background:transparent;color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .myday-taskinfo,.myday-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
 .myday-reminders{border-top-color:#bd7a10}
 .myday-urgent{border-top-color:#d75147}
@@ -1426,6 +1421,21 @@ body[data-theme="win95"] .mytask-row{border-top-color:#808080}
 body[data-theme="win95"] .qn-panel{background:#dfdfdf;border:2px solid #fff;border-radius:0;box-shadow:inset -2px -2px #808080,inset 2px 2px #fff}
 body[data-theme="win95"] .quick-filter{border-radius:0}
 body[data-theme="win95"] .mytask-status{border-radius:0;border:1px solid #808080}
+/* Выбранный вид, фильтр и сотрудник используют одну пару цветов в каждой теме. */
+body[data-theme="dark"]{--selected-bg:#99c6ff;--selected-ink:#10213b}
+body[data-theme="win95"]{--selected-bg:#000080}
+body[data-theme="lamp"]{--selected-bg:#87491f}
+body[data-theme="pixel"]{--selected-bg:#d8caff;--selected-ink:#2d2840}
+body[data-theme="latte"]{--selected-bg:#80502c}
+body[data-theme="cappuccino"]{--selected-bg:#ffd9a0;--selected-ink:#422418}
+body[data-theme] :is(.quick-filter,.delegated-assignee-filter,.myday-tabs .btn)[aria-pressed="true"]{background:var(--selected-bg,#184da3);color:var(--selected-ink,#fff);border-color:var(--selected-bg,#184da3);font-weight:700}
+body[data-theme="win95"] .mytask-group h4{color:#222}
+body[data-theme="lamp"] #myTasksView .mini{color:#6f5138}
+body[data-theme="cappuccino"] .mytask-late{color:#ffe0db}
+body[data-theme="cappuccino"] .mytask-row:hover{background:#694434}
+body[data-theme="pixel"] .mytask-meta{color:#d7d0f0}
+body[data-theme] .mytask-row.is-done .mytask-title{color:var(--ink);text-decoration-color:currentColor}
+.mytask-badge{color:var(--ink)}
 /* Общие мелочи: тонкие скроллбары и уважение к reduced-motion */
 *{scrollbar-width:thin}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -2645,6 +2655,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.14-02',date:'14.12.2026',title:'Оформление списков задач',items:['Во всех семи темах заметнее выбранные фильтры, сроки и счётчики поручений.','Из меню аккаунта убран скрытый раздел с заготовками игр.']},
  {v:'2026.12.11-09',date:'11.12.2026',title:'Удобства интерфейса',items:['Заголовки групп в «Моих задачах» липнут при прокрутке, список можно сделать компактным одной кнопкой (настройка запоминается), клавиша / фокусирует поиск, ↑ в чате Джарвиса возвращает предыдущий запрос, а пустые состояния стали наряднее.']},
  {v:'2026.12.11-08',date:'11.12.2026',title:'Остальные темы — те же слои',items:['Тёмная, «Ламповая», «Капучино», «Пиксель-арт» и Win95 получили такой же разбор по слоям: своя панель сайдбара и шапки, списки с границами и тенями, акцентные заметки и метка активного проекта — в палитре каждой темы.']},
  {v:'2026.12.11-07',date:'11.12.2026',title:'Светлая тема читаемее',items:['В светлой теме панели, списки и карточки лучше отделены друг от друга: белый сайдбар и шапка, видимые границы и тени у списков задач, акцентная полоса у быстрых заметок и активный проект с синей меткой слева.']},
@@ -4015,41 +4026,6 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
   window.addEventListener('resize',fitAll);
   window.__fitTextareas=fitAll;
 })();
-/* ===== «Лаборатория»: скрытый раздел (5 нажатий на «Версия …»), прячется через час и при выходе ===== */
-(function labModule(){
-  const KEY='fintech-kanban-lab-until',HOUR=3600*1000;
-  const ss={get:()=>{try{return sessionStorage.getItem(KEY)}catch(e){return null}},set:v=>{try{sessionStorage.setItem(KEY,v)}catch(e){}},del:()=>{try{sessionStorage.removeItem(KEY)}catch(e){}}};
-  const changelog=$('cloudChangelogGroup');if(!changelog)return;
-  const group=document.createElement('section');group.className='cloud-action-group';group.id='cloudLabGroup';group.hidden=true;
-  group.innerHTML='<div class="cloud-group-title">Лаборатория</div><button class="btn" id="labOpen" type="button">🧪 Открыть лабораторию</button>';
-  changelog.parentNode.insertBefore(group,changelog.nextSibling);
-  const modal=document.createElement('div');modal.className='modal';modal.id='labModal';
-  modal.innerHTML='<div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="labTitle"><h3 id="labTitle">Лаборатория</h3><p class="mini" style="margin:0 0 12px;line-height:1.5">Здесь будут небольшие игры на 2–3 человек между пользователями. Раздел сам спрячется через час или при выходе из аккаунта.</p><div class="lab-games"><div class="lab-game"><b>Захват территорий</b><span class="mini">Пошаговая стратегия на 2–3 игроков · скоро</span></div><div class="lab-game"><b>Дуэль слов</b><span class="mini">Слова из общего набора букв · скоро</span></div><div class="lab-game"><b>Мини-герои</b><span class="mini">Тактика с героями и отрядами · позже</span></div></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" id="labClose" type="button">Закрыть</button></div></div>';
-  document.body.appendChild(modal);
-  const st=document.createElement('style');
-  st.textContent='.lab-games{display:grid;gap:8px}.lab-game{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff)}#cloudModal #labOpen{width:100%;text-align:left}';
-  document.head.appendChild(st);
-  const active=()=>{const until=Number(ss.get()||0);return until>Date.now()&&!!cloudSession};
-  function tick(){
-    const on=active();
-    if(!on){if(ss.get()!==null)ss.del();modal.classList.remove('show')}
-    group.hidden=!on;
-  }
-  let taps=0,timer=0;
-  document.addEventListener('click',e=>{
-    if(!e.target.closest('.app-version'))return;
-    taps++;clearTimeout(timer);timer=setTimeout(()=>{taps=0},3000);
-    if(taps>=5){taps=0;if(!cloudSession){return}ss.set(String(Date.now()+HOUR));tick();if(typeof toast==='function')toast('Лаборатория открыта на час')}
-  });
-  $('labOpen').addEventListener('click',()=>{if(!active()){tick();return}modal.classList.add('show')});
-  $('labClose').addEventListener('click',()=>modal.classList.remove('show'));
-  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
-  setInterval(tick,15000);
-  const cm=$('cloudModal');if(cm)new MutationObserver(tick).observe(cm,{attributes:true,attributeFilter:['class']});
-  tick();
-  window.__lab={tick,expire:()=>{ss.set(String(Date.now()-1000));tick()}};
-})();
-
 function jarvisDayProposals(request,apply) {
   const cache = new Map(), retries = new Map(), inFlight = new Set();
   const storageKey = id => `fintech-kanban-jarvis-day:${id}`;
