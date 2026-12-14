@@ -161,6 +161,14 @@ try {
   // Search and filter.
   await view.locator('#mtSearch').fill('несуществующее');
   await view.locator('.mt-empty').waitFor();
+  const selection=await page.evaluate(()=>{
+    const input=document.getElementById('mtSearch');
+    input.select();
+    renderMeetings(); // Meeting Hub may refresh between selecting the text and pressing Delete.
+    const current=document.activeElement;
+    return current.id==='mtSearch'&&current.selectionStart===0&&current.selectionEnd===current.value.length;
+  });
+  if(!selection)throw new Error('Meeting search lost the selection on refresh');
   await view.locator('#mtSearch').fill('');
   await view.locator('#mtFilter').selectOption('plan');
   // Delete with undo.

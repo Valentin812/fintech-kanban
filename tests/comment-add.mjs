@@ -101,6 +101,9 @@ try {
   await page.waitForFunction(() => !document.querySelector('#drawer').classList.contains('open'));
   const badge = page.locator('#myTasksView .mytask-row', { hasText: 'Без комментариев' }).locator('.mytask-comments');
   assert((await badge.textContent()).includes('2'), 'The «Мои задачи» list shows the comment count right after closing');
+  await badge.click();
+  assert(await page.evaluate(()=>currentDrawerTask()?.id===1&&document.activeElement.id==='newComment'), 'Clicking the preview badge opens the comment field on the same task');
+  await page.locator('#drawer.open #closeDrawer').click();
 
   // Same for a task without a project; typed text left in the field is saved when the drawer closes through «Готово».
   await page.locator('#myTasksView .mytask-row', { hasText: 'Быстрая без проекта' }).click();

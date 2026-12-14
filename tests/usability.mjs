@@ -77,14 +77,24 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.evaluate(() => { activeProject = 'Main'; switchView('tasks'); renderAll(); });
   const lastSavedTask = (id) => writes.at(-1)?.state?.data?.flatMap((p) => p.tasks).find((t) => t.id === id);
+  // Сохранение отложено, а предыдущий POST может ещё выполняться. Ждём
+  // успешный ответ именно для новой версии, а не произвольную паузу в 1100 мс.
+  const saved = check => page.waitForResponse(response => {
+    const request = response.request();
+    return response.ok() && request.method() === 'POST' && new URL(request.url()).pathname === '/rest/v1/kanban_state' &&
+      check(request.postDataJSON().state);
+  }, { timeout: 5000 });
+  const mine = state => state.data.find(p => p.name === 'Main').tasks.find(t => t.id === 3);
   const visibleCards = () => page.locator('#board article.task').evaluateAll((els) => els.map((e) => Number(e.dataset.id)).sort((a, b) => a - b));
 
   // 1. Autosave: edits are saved while the drawer stays open; Escape cancels (with undo), outside click saves.
   await page.evaluate(() => openTask(3));
   assert(await page.locator("#saveTask").textContent() === "Сохранить", 'Save button should read «Сохранить»');
-  await page.locator('#dDescription').fill('Autosaved description');
-  await page.waitForFunction(() => document.querySelector('#autosaveNote')?.classList.contains('saved'), null, { timeout: 4000 });
-  await page.waitForTimeout(1100);
+  await Promise.all([
+    saved(state => mine(state).description === 'Autosaved description'),
+    page.waitForFunction(() => document.querySelector('#autosaveNote')?.classList.contains('saved'), null, { timeout: 4000 }),
+    page.locator('#dDescription').fill('Autosaved description'),
+  ]);
   assert(lastSavedTask(3)?.description === 'Autosaved description', 'Description should be autosaved to the cloud');
   assert(await page.locator('#drawer').evaluate((d) => d.classList.contains('open')), 'Autosave must not close the drawer');
 
@@ -105,17 +115,23 @@ try {
   const reverted = await page.evaluate(() => active().tasks.find((t) => t.id === 3));
   assert(reverted.description !== 'Autosaved description' && reverted.end !== '01.12.2099' && !(reverted.comment || '').includes('Comment kept on Escape'), `Escape should cancel the edits: ${JSON.stringify(reverted)}`);
   // ...and «Отменить» in the toast brings everything back, including the unsent comment.
-  await page.locator('#undoToast button').click();
-  await page.waitForTimeout(1100);
+  await Promise.all([
+    saved(state => mine(state).comment?.includes('Comment kept on Escape')),
+    page.locator('#undoToast button').click(),
+  ]);
+  assert(await page.evaluate(() => commentEntries(active().tasks.find(t => t.id === 3).comment).length === 1), 'Undo restores the comment once in the card');
   assert((lastSavedTask(3)?.comment || '').includes('Comment kept on Escape'), 'Undo should restore the typed comment');
+  assert(lastSavedTask(3).comment.split('Comment kept on Escape').length === 2, 'The saved comment is not duplicated');
   assert(lastSavedTask(3)?.end === '01.12.2099', 'Undo should restore the typed due date');
   assert(lastSavedTask(3)?.description === 'Autosaved description', 'Undo should restore the description');
   // Clicking outside (the overlay) saves and closes.
   await page.evaluate(() => openTask(3));
   await page.locator('#dDescription').fill('Saved by outside click');
-  await page.locator('#overlay').click({ position: { x: 5, y: 5 } });
+  await Promise.all([
+    saved(state => mine(state).description === 'Saved by outside click'),
+    page.locator('#overlay').click({ position: { x: 5, y: 5 } }),
+  ]);
   await page.waitForFunction(() => !document.querySelector('#drawer').classList.contains('open'));
-  await page.waitForTimeout(1100);
   assert(lastSavedTask(3)?.description === 'Saved by outside click', 'Outside click should save');
 
   // 3. Quick filters + home tile.
@@ -160,9 +176,11 @@ try {
 
   // 8. Columns can be dragged by their header.
   const order = () => page.locator('#board .column').evaluateAll((cols) => cols.map((c) => c.dataset.status));
-  await page.locator('.column[data-status="На анализе"] .col-grip').dragTo(page.locator('.column[data-status="Очередь"]'), { targetPosition: { x: 10, y: 60 } });
+  await Promise.all([
+    saved(state => state.projectMeta.Main?.statusOrder?.[0] === 'На анализе'),
+    page.locator('.column[data-status="На анализе"] .col-grip').dragTo(page.locator('.column[data-status="Очередь"]'), { targetPosition: { x: 10, y: 60 } }),
+  ]);
   assert(JSON.stringify(await order()) === JSON.stringify(['На анализе', 'Очередь', 'В работе']), `Column drag should reorder: ${await order()}`);
-  await page.waitForTimeout(1100);
   assert(JSON.stringify((writes.at(-1)?.state?.projectMeta?.Main?.statusOrder || []).filter((s) => s !== 'Готово')) === JSON.stringify(['На анализе', 'Очередь', 'В работе']), 'Dragged order should be saved');
   assert(await page.evaluate(() => data[0].tasks.length) === 4, 'Dragging a column must not move or lose tasks');
 
@@ -173,7 +191,7 @@ try {
   // My tasks: grouped list, active by default, rows open the task.
   await page.evaluate(() => switchView('mytasks'));
   const groupTitles = await page.locator('#myTasksView .mytask-group h4').allTextContents();
-  assert(groupTitles[0].startsWith('Горят и просрочены') && !groupTitles.some((g) => g.startsWith('Завершённые')), `Default «Главное» view should start with hot/overdue (no standalone or pinned tasks here) and hide finished: ${groupTitles}`);
+  assert(groupTitles[0].startsWith('Просрочено') && !groupTitles.some((g) => g.startsWith('Завершённые')), `Default «Главное» should start with overdue and hide finished: ${groupTitles}`);
   await page.locator('[data-my-filter="active"]').click();
   const activeTitles = await page.locator('#myTasksView .mytask-group h4').allTextContents();
   assert(activeTitles[0].startsWith('Просрочено') && !activeTitles.some((g) => g.startsWith('Завершённые')), `Active filter should start with overdue and hide finished: ${activeTitles}`);

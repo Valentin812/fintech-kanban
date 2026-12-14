@@ -63,7 +63,13 @@ try {
   assert(await page.locator('#mobileBar').isVisible(), 'Bottom navigation should be visible on a phone');
   const bar = await page.locator('#mobileBar').boundingBox();
   assert(Math.abs(bar.y + bar.height - 844) <= 1, 'Bottom navigation should be pinned to the bottom edge');
-  assert(await page.locator('#mobileBar [data-mb="tasks"].active').count() === 1, 'The board tab should be active in a project');
+  const more=page.locator('#mobileBar [data-mb="more"]');
+  const openBoard=async()=>{
+    await more.click();
+    await page.locator('#mobileBoard').click();
+    await page.waitForFunction(()=>activeView==='tasks'&&!document.body.classList.contains('mb-top-open'));
+  };
+  assert(await page.locator('#mobileBar [data-mb="more"].active').count() === 1, 'A project is a destination under More');
   const headerBottom = await page.locator('#taskToolbar').boundingBox();
   assert(headerBottom.y < 170, `Header should be compact, toolbar starts at ${headerBottom.y}px`);
 
@@ -94,9 +100,24 @@ try {
   await page.locator('#mobileBar [data-mb="add"]').click();
   await page.locator('#standaloneTaskModal.show').waitFor();
   await page.locator('#standaloneTaskModal.show').evaluate((m) => m.classList.remove('show'));
-  await page.locator('#mobileBar [data-mb="home"]').click();
+  await page.locator('#mobileBar [data-mb="day"]').tap();
+  assert(await page.locator('#myDayReminders').isVisible() && await page.locator('[data-mb="day"].active').count()===1,'My Day opens from the bar');
+  await page.locator('#mobileBar [data-mb="delegated"]').tap();
+  assert(await page.locator('.delegated-assignee-filters').isVisible() && await page.locator('[data-mb="delegated"].active').count()===1,'Assignments open from the bar');
+  await page.locator('.ws-expand-filters').waitFor({state:'hidden',timeout:3000});
+  await page.evaluate(()=>{
+    active().tasks.push({id:42,title:'Согласовать план',status:'В работе',owner:'Коллега',delegatedBy:cloudSession.user.id});
+    renderMyTasks();
+  });
+  const comment=page.getByRole('button',{name:'Написать комментарий: Согласовать план'});
+  assert(await comment.evaluate(b=>getComputedStyle(b,'::before').content==='none'),'The progress indicator must not cover the comment icon');
+  await comment.tap();
+  assert(await page.evaluate(()=>currentDrawerTask().id===42&&document.activeElement.id==='newComment'),'Comment opens on the assigned task');
+  await page.locator('#closeDrawer').tap();
+  await more.click();
+  await page.locator('#mobileHome').click();
   await page.waitForFunction(() => activeView === 'home');
-  assert(await page.locator('#mobileBar [data-mb="home"].active').count() === 1, 'Home tab should become active');
+  assert(await page.locator('#mobileHome.active').count() === 1 && await page.locator('#homeView').isVisible(), 'Home should become active');
   // Other views must not show the old board above them, and carry no explanatory text.
   for (const v of ['mytasks', 'completed', 'links', 'releases']) {
     await page.evaluate((x) => switchView(x), v);
@@ -104,8 +125,7 @@ try {
   }
   await page.evaluate(() => switchView('completed'));
   assert(await page.locator('#completedView .viewhead .mini').first().isHidden(), 'Explanatory text under the tab title is hidden on a phone');
-  await page.locator('#mobileBar [data-mb="tasks"]').click();
-  await page.waitForFunction(() => activeView === 'tasks');
+  await openBoard();
 
   // Phone portrait: every project tab is reachable (they wrap instead of hiding off-screen) and «Встречи» lives under «Ещё».
   await page.locator('#tabsMore').waitFor({ state: 'visible' });
@@ -121,8 +141,7 @@ try {
   await page.locator('#meetingsTopButton').click();
   await page.waitForFunction(() => !document.getElementById('meetingsView').hidden);
   assert(!(await page.evaluate(() => document.body.classList.contains('mb-top-open'))), 'The top panel closes after choosing «Встречи»');
-  await page.locator('#mobileBar [data-mb="tasks"]').click();
-  await page.waitForFunction(() => activeView === 'tasks');
+  await openBoard();
 
   // Space: the board gets most of the screen; the top bar lives under «Ещё».
   const room = await page.evaluate(() => {
@@ -176,9 +195,9 @@ try {
   await page.locator('#globalSearch').waitFor({ state: 'visible' });
   assert(await page.locator('#mobileBar').isVisible(), 'Bar stays visible while «Ещё» is open');
   await page.locator('#mobileBar [data-mb="mytasks"]').click();
-  await page.locator('#globalSearch').waitFor({ state: 'hidden' });
-  assert(await page.evaluate(() => activeView) === 'mytasks', 'Navigation works from the open «Ещё» menu');
-  await page.locator('#mobileBar [data-mb="tasks"]').click();
+  await page.locator('#mobileTools').waitFor({ state: 'hidden' });
+  assert(await page.evaluate(() => activeView==='mytasks'&&!window.myTasksDay&&!window.myTasksDelegated) && await page.locator('#globalSearch').isVisible(), 'Navigation from More restores personal tasks with the search bar');
+  await openBoard();
 
   // Review: active project tab stays visible, drawer actions form a compact grid, touch targets are big enough.
   await page.evaluate(() => switchView('releases'));

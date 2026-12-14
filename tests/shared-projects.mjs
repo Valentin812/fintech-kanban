@@ -37,7 +37,7 @@ const db = {
         { id: 11, title: 'Shared one', status: 'Очередь', owner: '', end: '', description: '' },
         { id: 12, title: 'Shared two', status: 'В работе', owner: '', end: '', description: '' },
       ] },
-    ], projectMeta: { Team: { milestones: [], docs: [], links: [], extraStatuses: ['Ревью'] } }, standaloneTasks: [], members: [] },
+    ], projectMeta: { Team: { milestones: [{name:'Этап',taskIds:[11],movedTaskKeys:['Personal\u00011']}], docs: [], links: [], extraStatuses: ['Ревью'] } }, standaloneTasks: [], members: [] },
     [users['token-b'].id]: { data: [{ name: 'Mine', tasks: [] }], projectMeta: {}, standaloneTasks: [], members: [] },
   },
   projects: [],
@@ -84,6 +84,7 @@ async function handle(route, token) {
     return ok(rows.slice(offset, offset + limit));
   }
   if (path === '/rest/v1/shared_tasks' && method === 'POST') {
+    if(db.holdUpsert)await db.holdUpsert;
     for (const row of request.postDataJSON()) {
       if (!isMember(row.project_id, me.id) || row.updated_by !== me.id) return ok({ message: 'denied' }, 403);
       const i = db.tasks.findIndex((t) => t.project_id === row.project_id && t.task_id === row.task_id);
@@ -168,11 +169,13 @@ try {
   await confirmDialog(a.page);
   await a.page.locator('#sharedModal.show #sharedInviteEmail').waitFor();
   assert(db.projects.length === 1 && db.tasks.length === 2, 'Shared project with both tasks should be created on the server');
+  assert(!JSON.stringify(db.projects[0].meta).includes('Personal') && db.projects[0].meta.milestones[0].taskIds.join()==='11', 'Sharing keeps local milestones and excludes private task references');
   assert((await a.page.locator('#projects .project', { hasText: 'Team' }).textContent()).includes('👥'), 'Shared project should be marked in the sidebar');
   await a.page.waitForTimeout(1200);
   const personalA = db.kanbanState[users['token-a'].id];
   assert(!personalA.data.some((p) => p.name === 'Team') && personalA.data.some((p) => p.name === 'Personal'), 'Personal state must no longer contain the shared project');
   assert(personalA.backups?.length === 1 && personalA.backups[0].tasks.length === 2, 'A backup of the project should be stored before sharing');
+  assert(personalA.backups[0].meta.milestones[0].movedTaskKeys[0]==='Personal\u00011', 'The private backup retains the original cross-project link');
   assert(!personalA.projectMeta.Team, 'Shared project columns must not stay in personal state');
   await a.page.locator('#sharedInviteEmail').fill('stranger@example.test');
   await a.page.locator('#sharedInviteForm button[type="submit"]').click();
@@ -208,6 +211,43 @@ try {
   await sync(a.page);
   const orderA = await a.page.evaluate(() => { activeProject = 'Team'; return projectStatuses(); });
   assert(orderA.indexOf('Готово') < orderA.indexOf('На анализе'), `Owner should see the new column order: ${orderA}`);
+
+  // An undo while a shared update is in flight must be sent to the other member.
+  await b.page.locator('#myTasksNav').click();
+  await b.page.locator('#myTasksProject').selectOption('Team');
+  await b.page.locator('[data-ws-mode=board]').click();
+  const lanes=await b.page.locator('.ws-lane').evaluateAll(nodes=>nodes.map(el=>el.dataset.wsStatus));
+  assert(JSON.stringify(lanes)===JSON.stringify(orderA),'Workspace respects shared column order');
+  const status=b.page.locator('.ws-lane [data-my-open="11"] .mytask-status');
+  let release;
+  db.holdUpsert=new Promise(resolve=>{release=resolve});
+  try{
+    const sent=b.page.waitForRequest(r=>r.method()==='POST'&&r.url().includes('/rest/v1/shared_tasks?'));
+    await status.click();
+    await b.page.locator('#workspaceMenu').getByText('Ревью').click();
+    await b.page.evaluate(()=>{window.pendingShared=pushSharedChanges()});
+    const req=await sent;
+    assert(req.postDataJSON().length===1&&req.postDataJSON()[0].data.status==='Ревью','Only the selected shared task is sent');
+    await b.page.locator('#undoToast button').click();
+  }finally{release();db.holdUpsert=null}
+  await b.page.evaluate(()=>window.pendingShared);
+  await sync(b.page);
+  await sync(a.page);
+  const undone=(await sharedProject(a.page)).tasks.find(t=>t.id===11);
+  assert(undone.status==='Очередь'&&undone.description==='Edited by member','Shared undo survives a slow upload');
+  await status.click();
+  await b.page.locator('#workspaceMenu').getByText('Ревью').click();
+  await sync(b.page);
+  await sync(a.page);
+  assert((await sharedProject(a.page)).tasks.find(t=>t.id===11).status==='Ревью','New status reaches the owner');
+  await a.page.evaluate(()=>{data.find(p=>p.shared).tasks.find(t=>t.id===11).description='New details';save()});
+  await sync(a.page);
+  await sync(b.page);
+  await b.page.locator('#undoToast button').click();
+  await sync(b.page);
+  await sync(a.page);
+  const edited=(await sharedProject(a.page)).tasks.find(t=>t.id===11);
+  assert(edited.status==='Очередь'&&edited.description==='New details','Undo after a refresh restores only status fields');
 
   // 5. Deleting a task removes it for everyone.
   await a.page.evaluate(() => { activeProject = 'Team'; switchView('tasks'); renderAll(); openTask(12); });

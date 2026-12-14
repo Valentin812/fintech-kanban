@@ -18,7 +18,7 @@ const ME = '00000000-0000-4000-8000-000000000001';
 const session = { access_token: 'm', refresh_token: 'r', user: { id: ME, email: 'o@example.test', user_metadata: {} } };
 const proj = (name) => ({ name, tasks: [{ id: name.length * 100 + 1, title: 'T ' + name, status: 'Очередь', owner: '', end: '', description: '', comment: '' }] });
 const remoteState = { data: [proj('Альфа'), proj('Бета'), proj('Гамма')], projectMeta: {}, standaloneTasks: [], members: [] };
-let lastState = null;
+let lastState = null, holdUpload;
 const uploads = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1300, height: 800 } });
@@ -32,7 +32,11 @@ try {
     if (url.pathname === '/auth/v1/user') return ok(session.user);
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') return ok([{ user_id: ME, state: (Array.isArray(lastState) ? lastState[0] : lastState)?.state ?? remoteState }]);
     if (url.pathname === '/rest/v1/kanban_state') { try { lastState = JSON.parse(request.postData()); } catch (e) {} return route.fulfill({ status: 201, body: '' }); }
-    if (url.pathname.startsWith('/storage/v1/object/task-files/') && request.method() === 'POST') { uploads.push({ path: decodeURIComponent(url.pathname.replace('/storage/v1/object/task-files/', '')), type: request.headers()['content-type'], size: request.postDataBuffer()?.length || 0 }); return ok({ Key: 'x' }); }
+    if (url.pathname.startsWith('/storage/v1/object/task-files/') && request.method() === 'POST') {
+      uploads.push({ path: decodeURIComponent(url.pathname.replace('/storage/v1/object/task-files/', '')), type: request.headers()['content-type'], size: request.postDataBuffer()?.length || 0 });
+      if(holdUpload)await holdUpload;
+      return ok({ Key: 'x' });
+    }
     if (url.pathname.startsWith('/storage/v1/object/sign/task-files/')) return ok({ signedURL: '/object/sign/task-files/x?token=t' });
     if (url.pathname.startsWith('/storage/v1/object/sign/')) return ok({ signedURL: '/object/sign/task-files/x?token=t' });
     if (url.pathname === '/functions/v1/admin-users') return ok({ error: 'F' }, 403);
@@ -86,6 +90,32 @@ try {
   await page.locator('#cancelStandaloneTask').click();
   await page.waitForTimeout(300);
   assert(uploads.length === upBefore + 1, 'Cancel does not upload');
+  await page.locator('#addInboxTask').click();
+  await page.locator('#standaloneTitle').fill('Задача с вложением');
+  await page.locator('#standaloneTaskModal input[type=file]').setInputFiles({ name:'Проект.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF') });
+  await page.locator('#standaloneProject').selectOption('Бета');
+  await page.locator('#standaloneTitle').press('Enter');
+  await page.waitForFunction(()=>data.find(p=>p.name==='Бета').tasks.some(t=>t.title==='Задача с вложением'&&t.attachments?.[0].name==='Проект.pdf'));
+  assert(uploads.length===upBefore+2 && await page.evaluate(()=>standaloneTasks.length===1&&standaloneTasks[0].attachments.length===1),'File only attached to the newly selected project task');
+  // Пока файл загружается, переносим задачу в другой проект через меню строки.
+  await page.locator('[data-my-filter=all]').click();
+  const task=page.locator('#taskStream .mytask-row',{hasText:'Задача с вложением'});
+  await task.locator('.mytask-title').click();
+  let release;
+  holdUpload=new Promise(resolve=>{release=resolve});
+  try{
+    const sent=page.waitForRequest(r=>r.method()==='POST'&&r.url().includes('/storage/v1/object/task-files/'));
+    await page.locator('#dAttachments [data-att-input]').setInputFiles({name:'Финал.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-2.0')});
+    await sent;
+    await page.locator('#closeDrawer').click();
+    await task.locator('.ws-more').click();
+    await page.locator('#workspaceMenu [data-choice=move]').click();
+    await page.locator('.move-modal [data-project-index]',{hasText:'Гамма'}).click();
+    assert(await task.getAttribute('data-my-project')==='Гамма','Task moved before upload finished');
+  }finally{release()}
+  await page.waitForFunction(()=>data.find(p=>p.name==='Гамма').tasks.some(t=>t.attachments?.length===2));
+  assert(await page.evaluate(()=>allTasks().filter(t=>t.title==='Задача с вложением').length===1&&
+    data.find(p=>p.name==='Гамма').tasks.at(-1).attachments.map(x=>x.name).join()==='Проект.pdf,Финал.pdf'),'Delayed upload followed the task to the new project');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Attachments OK: button, drop, safe key, types, remove, saved');
 } finally {

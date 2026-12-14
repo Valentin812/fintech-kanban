@@ -164,14 +164,25 @@ try {
   await page.evaluate(() => { switchView('links'); renderResources('links'); });
   const lw = await page.locator('#linksView .resource-main a').first().evaluate((e) => e.getBoundingClientRect().width);
   assert(lw > 200, 'Mobile link title is wide: ' + lw);
-  // Светлая тема: слои (сайдбар/шапка/список) визуально разделены — белый фон и тени.
-  await page.evaluate(() => { applyTheme('light'); switchView('inbox'); });
-  const polished = await page.evaluate(() => { const v = document.getElementById('myTasksView'); if (!v.querySelector('.mytask-list')) { const d = document.createElement('div'); d.className = 'mytask-list'; d.innerHTML = '<button class="mytask-row"><span class="mytask-title">Проверка</span></button>'; v.appendChild(d); } const cs = (s) => getComputedStyle(document.querySelector(s)); return { sidebar: cs('.sidebar').backgroundColor, top: cs('.top').backgroundColor, listShadow: cs('.mytask-list').boxShadow }; });
-  assert(polished.sidebar === 'rgb(255, 255, 255)' && polished.top === 'rgb(255, 255, 255)', 'Light theme sidebar/header are white: ' + JSON.stringify(polished));
-  assert(polished.listShadow !== 'none', 'Task list has a shadow in light theme');
+  // В новой оболочке слои разделены фоном навигации и линиями между задачами.
+  await page.setViewportSize({width:1400,height:800});
+  await page.evaluate(() => {
+    applyTheme('light');
+    standaloneTasks.push({id:99001,title:'Проверка 1',status:'Очередь'},{id:99002,title:'Проверка 2',status:'Очередь'});
+    switchView('inbox');
+  });
+  const surfaces = () => page.evaluate(() => {
+    const cs = (s, part) => getComputedStyle(document.querySelector(s), part);
+    return { sidebar:cs('.sidebar').backgroundColor, top:cs('.top').backgroundColor, body:getComputedStyle(document.body).backgroundColor,
+      list:cs('#taskStream .mytask-list').backgroundColor, separator:cs('#taskStream .mytask-row+.mytask-row','::before').backgroundColor,
+      height:cs('#taskStream .mytask-row+.mytask-row','::before').height };
+  });
+  const polished=await surfaces();
+  assert(polished.sidebar === 'rgb(245, 247, 251)' && polished.top === 'rgb(255, 255, 255)', 'Light navigation differs from the white header: ' + JSON.stringify(polished));
+  assert(polished.separator!==polished.list && polished.height==='1px', 'Light task rows have separators');
   await page.evaluate(() => { applyTheme('dark'); switchView('inbox'); });
-  const darkPolished = await page.evaluate(() => { const v = document.getElementById('myTasksView'); if (!v.querySelector('.mytask-list')) { const d = document.createElement('div'); d.className = 'mytask-list'; d.innerHTML = '<button class="mytask-row"><span class="mytask-title">Проверка</span></button>'; v.appendChild(d); } const cs = (s) => getComputedStyle(document.querySelector(s)); return { sidebar: cs('.sidebar').backgroundColor, body: getComputedStyle(document.body).backgroundColor, listShadow: cs('.mytask-list').boxShadow }; });
-  assert(darkPolished.listShadow !== 'none', 'Task list has a shadow in dark theme');
+  const darkPolished=await surfaces();
+  assert(darkPolished.separator!==darkPolished.list && darkPolished.height==='1px' && darkPolished.list!==polished.list, 'Dark task rows have separators');
   assert(darkPolished.sidebar !== darkPolished.body, 'Dark sidebar differs from background: ' + JSON.stringify(darkPolished));
   await page.evaluate(() => applyTheme('latte'));
   const latteSidebar = await page.evaluate(() => getComputedStyle(document.querySelector('.sidebar')).backgroundColor);

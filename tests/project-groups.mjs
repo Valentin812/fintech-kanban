@@ -83,9 +83,24 @@ try {
   await page.evaluate(() => { data.push({ name: 'Дельта', tasks: [] }); data.push({ name: 'Эпсилон', tasks: [] }); renderAll(); });
   const all = () => page.locator('#projects > *').evaluateAll((els) => els.map((e) => e.dataset.project || ('[' + e.dataset.group + ']')));
   assert((await all()).join() === '[НС],Альфа,[ЭР],Гамма,Бета,Дельта,Эпсилон', 'Plain projects follow groups in order: ' + (await all()));
-  await page.locator('.proj-group-head[data-group="ЭР"]').dragTo(page.locator('#projects .project[data-project="Эпсилон"]'), { targetPosition: { x: 20, y: 20 } });
+  // dragTo прокручивает список до цели ещё до первого движения мыши.
+  // Начинаем перетаскивание за заголовок, затем прокручиваем список с зажатой кнопкой.
+  const dragGroupTo = async (project, after) => {
+    const head=page.locator('.proj-group-head[data-group="ЭР"]');
+    const target=page.locator(`#projects .project[data-project="${project}"]`);
+    await head.hover();
+    const start=await head.boundingBox();
+    await page.mouse.down();
+    await page.mouse.move(start.x+start.width/2+12,start.y+start.height/2,{steps:3});
+    assert(await head.evaluate(e=>e.classList.contains('dragging')), 'Dragging the group, not a single project');
+    await target.scrollIntoViewIfNeeded();
+    const end=await target.boundingBox();
+    await page.mouse.move(end.x+20,end.y+(after?end.height-6:6),{steps:5});
+    await page.mouse.up();
+  };
+  await dragGroupTo('Эпсилон',true);
   assert((await all()).join() === '[НС],Альфа,Дельта,Эпсилон,[ЭР],Гамма,Бета', 'Group dropped below a plain project: ' + (await all()));
-  await page.locator('.proj-group-head[data-group="ЭР"]').dragTo(page.locator('#projects .project[data-project="Дельта"]'), { targetPosition: { x: 20, y: 2 } });
+  await dragGroupTo('Дельта',false);
   assert((await all()).join() === '[НС],Альфа,[ЭР],Гамма,Бета,Дельта,Эпсилон', 'Group dropped above a plain project: ' + (await all()));
   await page.evaluate(() => { data.splice(data.findIndex((p) => p.name === 'Дельта'), 1); data.splice(data.findIndex((p) => p.name === 'Эпсилон'), 1); projectOrder = data.map((p) => p.name); renderAll(); });
   await page.evaluate(() => { setProjectGroup('Альфа', ''); });
@@ -119,15 +134,20 @@ try {
   await page.keyboard.press('Escape');
   assert(await page.locator('#newChecklistItem').inputValue() === '' && await page.locator('#drawer.open').count() === 1, 'Esc clears the input and keeps the card open');
   assert(await page.locator('#checklistItems .checklist-row').count() === 1, 'Esc adds nothing');
-  // «Мои задачи»: список и «Быстрые заметки» меняют ширину вместе в обе стороны.
+  // Ширина списка ограничена доступным местом, заметки остаются в своей колонке.
   await page.evaluate(() => { standaloneTasks.push({ id: 9001, title: 'Без проекта', status: 'Очередь', owner: '', end: '', description: '', comment: '' }); window.myTasksFilter = 'focus'; switchView('mytasks'); renderMyTasks(); window.renderQuickNotes && window.renderQuickNotes(); });
   await page.keyboard.press('Escape');
-  const edges = () => page.evaluate(() => { const l = document.querySelector('#myTasksView .mytask-list'), q = document.querySelector('#myTasksView .qn-panel'); return { l: Math.round(l.getBoundingClientRect().width), q: q ? Math.round(q.getBoundingClientRect().width) : null }; });
+  const edges = () => page.evaluate(() => {
+    const stream=document.querySelector('#taskStream'), style=getComputedStyle(stream);
+    const l=stream.querySelector('.mytask-list').getBoundingClientRect(), q=document.querySelector('#workspaceAside .qn-panel').getBoundingClientRect();
+    return { l:l.width, q:q.width, gap:q.left-l.right, available:stream.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight) };
+  });
+  const initial=await edges();
   for (const w of [520, 860, 1000]) {
     await page.evaluate((v) => __listWidth.set(v), w);
     const e = await edges();
-    assert(e.q === null || Math.abs(e.l - e.q) <= 30, `List and notes must have the same width at ${w}: ${JSON.stringify(e)}`);
-    assert(e.l >= Math.min(w, 500) - 10, `List follows the width ${w}: ${JSON.stringify(e)}`);
+    assert(e.q > 200 && e.q===initial.q && e.gap>0, `Notes stay to the right at ${w}: ${JSON.stringify(e)}`);
+    assert(Math.abs(e.l-Math.min(w,e.available))<2, `List follows the width ${w}: ${JSON.stringify(e)}`);
   }
   await page.evaluate(() => __listWidth.set(0));
   // Пустая группа: создаётся без переноса проекта, держится после перезагрузки, удаляется крестиком, принимает проект.

@@ -84,9 +84,10 @@ try {
   assert(lum(colors.cappuccino.bg) > 0.15 && lum(colors.cappuccino.bg) < 0.3 && lum(colors.cappuccino.card) > lum(colors.cappuccino.bg) && lum(colors.cappuccino.ink) > 0.9, `Cappuccino should be a chocolate brown with light text: ${JSON.stringify(colors.cappuccino)}`);
   assert(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\)$/.test(colors.latte.bg) && colors.latte.bg.match(/\d+/g).map(Number).every((v, i, a) => i === 0 || v <= a[0]), 'Latte background should be warm, not blue');
   // Measure actual foreground/background pairs in the task list and employee picker.
-  const contrastFailures = await d.page.evaluate(() => {
+  const checkThemeContrast = () => {
     const luminance = css => {
-      const [r,g,b] = css.match(/[\d.]+/g).map(x => Number(x)/255).map(v => v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4);
+      const scale=css.startsWith('color(srgb ')?1:255;
+      const [r,g,b] = css.match(/[\d.]+/g).map(x => Number(x)/scale).map(v => v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4);
       return 0.2126*r + 0.7152*g + 0.0722*b;
     };
     const contrast = (a,b) => {
@@ -96,18 +97,59 @@ try {
     const failures=[];
     const showTheme = value => {
       applyTheme(value);
+      const activeNav=document.querySelector('.myday-tabs [aria-pressed=true]');
+      if(activeNav?.offsetWidth && getComputedStyle(activeNav.querySelector('.ws-icon')).color!==getComputedStyle(activeNav).color)
+        failures.push(`${value}: active icon and label change colour out of sync`);
       // Measure the selected theme at the end of the colour transition.
       for (const anim of document.getAnimations()) if (anim instanceof CSSTransition) anim.finish();
     };
-    const style = s => getComputedStyle(document.querySelector('#myTasksView '+s));
+    if(matchMedia('(max-width:700px)').matches){
+      switchView('mytasks');
+      const read=(selector,pseudo,minimum=4.5)=>{
+        const el=document.querySelector(selector);
+        const text=getComputedStyle(el,pseudo).color;
+        let surface=el;
+        while(surface.parentElement&&getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)')surface=surface.parentElement;
+        const ratio=contrast(text,getComputedStyle(surface).backgroundColor);
+        if(!el.offsetWidth||ratio<minimum)failures.push(`${document.body.dataset.theme}: ${selector}${pseudo||''} ${ratio.toFixed(2)}`);
+      };
+      const readHeader=()=>{
+        read('#globalSearch');
+        read('#globalSearch','::placeholder');
+        read('#mobileProjects',null,3);
+        read('#notifButton',null,3);
+        read('#workspaceToggle',null,3);
+      };
+      const more=document.querySelector('#mobileBar [data-mb=more]');
+      for(const option of themeToggle.options){
+        showTheme(option.value);
+        readHeader();
+        read('#mobileBar [data-mb=day]');
+        read('#mobileBar [data-mb=mytasks]');
+        more.click();
+        read('#mobileBar [data-mb=more][aria-expanded=true]');
+        readHeader();
+        more.click();
+      }
+      applyTheme('light');switchView('tasks');
+      return failures;
+    }
+    const style = (s,pseudo) => getComputedStyle(document.querySelector((s.startsWith('.myday-tabs')?'.sidebar ':'#myTasksView ')+s),pseudo);
     const check = (s,bg=s) => {
       const n=contrast(style(s).color,style(bg).backgroundColor);
       if(n<4.5)failures.push(`${document.body.dataset.theme}: ${s} ${n.toFixed(2)}`);
     };
     const selection = s => {
       const on=s+'[aria-pressed="true"]',off=s+'[aria-pressed="false"]';
-      check(on);check(off);
-      if(contrast(style(on).backgroundColor,style(off).backgroundColor)<3)failures.push(`${document.body.dataset.theme}: ${s} selection blends in`);
+      const nav=s.startsWith('.myday-tabs');
+      const bg=nav?getComputedStyle(document.querySelector('.sidebar')).backgroundColor:style(off).backgroundColor;
+      check(on);
+      if(contrast(style(off).color,bg)<4.5)failures.push(`${document.body.dataset.theme}: ${s} inactive text blends in`);
+      // The selected control is marked by a side bar or underline. Check its size and contrast on both surfaces.
+      const marker=style(on,'::after');
+      if(marker.content==='none'||style(off,'::after').content!=='none'||parseFloat(marker.width)<3||parseFloat(marker.height)<3||
+         contrast(marker.backgroundColor,bg)<3||contrast(marker.backgroundColor,style(on).backgroundColor)<3)
+        failures.push(`${document.body.dataset.theme}: ${s} selection blends in`);
     };
     active().tasks.push({id:11,title:'Срок',end:'01.01.2020',owner:cloudSession.user.email,status:'Очередь'},
       {id:12,title:'Поручение',owner:'Коллега',status:'В работе',delegatedBy:cloudSession.user.id});
@@ -119,12 +161,15 @@ try {
       showTheme(option.value);
       selection('.mytask-filters .quick-filter');
       selection('.myday-tabs .btn');
+      check('.quick-filter.active .ws-count');
+      check('.quick-filter[aria-pressed=false] .ws-count');
       check('.crm-badge');
       check('.crm-badge.off');
       check('.mytask-meta','.mytask-list');
       check('.mytask-late','.mytask-list');
       check('.mytask-status.st-queue');
       check('.mytask-group h4 span','.mytask-group h4');
+      check('.mytask-group h4 span');
     }
     document.querySelector('[data-my-day="yes"]').click();
     for (const option of themeToggle.options) {
@@ -144,7 +189,8 @@ try {
     }
     applyTheme('light');switchView('tasks');
     return failures;
-  });
+  };
+  const contrastFailures = await d.page.evaluate(checkThemeContrast);
   assert(!contrastFailures.length, `Theme contrast: ${contrastFailures.join('; ')}`);
 
   // 2. Compact task drawer: the whole empty card fits on a normal laptop screen.
@@ -156,6 +202,8 @@ try {
 
   // 3. Phone layout: compact header, filters behind a button, no sideways page scroll.
   const m = await openPage({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
+  const phoneFailures = await m.page.evaluate(checkThemeContrast);
+  assert(!phoneFailures.length, `Phone contrast: ${phoneFailures.join('; ')}`);
   const layout = await m.page.evaluate(() => ({
     boardTop: document.querySelector('#board').getBoundingClientRect().top,
     sw: document.documentElement.scrollWidth,

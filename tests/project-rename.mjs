@@ -61,7 +61,10 @@ try {
   await page.addInitScript((saved) => localStorage.setItem('fintech-kanban-session', JSON.stringify(saved)), session);
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
-  await page.evaluate(() => { activeProject = 'Alpha'; switchView('tasks'); renderAll(); });
+  await page.evaluate(() => {
+    localStorage.setItem('fintech-kanban-hidden-tasks:'+cloudSession.user.id,JSON.stringify([pinKey('Alpha',2),pinKey('Beta',3)]));
+    window.myTasksProject=activeProject='Alpha';switchView('tasks');renderAll();
+  });
 
   const archiveProjectTop = page.locator('#archiveProjectTop');
   assert(await archiveProjectTop.isVisible(), 'Archive action is visible in the project header');
@@ -94,6 +97,7 @@ try {
   assert(st.names.join() === 'Омега,Beta' && st.active === 'Омега', `Names: ${st.names} / ${st.active}`);
   assert(st.meta === 'описание' && st.oldMeta === undefined, 'Project meta moved to the new name');
   assert(st.pins.join() === 'Омега\u00011', `Pins: ${st.pins}`);
+  assert(await page.evaluate(()=>window.myTasksProject==='Омега'&&[...dayHiddenKeys()].join()===['Омега\u00012','Beta\u00013'].join()), 'Project filter and hidden tasks follow the rename');
   assert(st.order.join() === 'Омега,Beta', `Order: ${st.order}`);
   assert(st.my.join() === 'Омега\u00011,Beta\u00013', `My order: ${st.my}`);
   assert(st.mt.project === 'Омега' && st.mt.projects.join() === 'Омега,Beta', `Meeting: ${JSON.stringify(st.mt)}`);
