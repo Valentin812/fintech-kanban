@@ -2160,6 +2160,9 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 #mapEditor :is(textarea,input:not([type=checkbox])){width:100%;padding:10px;font:inherit}
 #mapEditor textarea{min-height:74px;resize:vertical}
 #mapEditor .map-examples{max-height:30dvh;overflow:auto;scrollbar-width:thin}
+#productMap .map-switch{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}
+#mapEditor .map-switch{margin:0 0 8px}
+#productMap .map-switch input{width:17px;height:17px;flex:none;margin:0}
 #mapEditor .map-examples label{display:flex;align-items:flex-start;gap:9px;padding:8px;border-top:1px solid var(--line);cursor:pointer}
 #mapEditor .map-examples input{width:17px;height:17px;flex:none;margin:2px 0}
 #mapEditor .map-examples small{margin-left:auto;white-space:nowrap}
@@ -2169,7 +2172,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
   body:has(#productMap.presenting[open]){height:auto;overflow:visible;background:white}
   body:has(#productMap.presenting[open])>:not(#productMap){display:none!important}
   body #productMap.presenting[open]{position:static;width:100%;max-height:none;overflow:visible;border:0;box-shadow:none;background:white;color:#111;--ws-surface:white;--ws-soft:white;--ink:#111;--ws-muted:#444;--line:#aaa}
-  #productMap.presenting :is(.ws-options,button),#productMap.presenting::backdrop{display:none}
+  #productMap.presenting :is(.ws-options,button),#productMap.presenting::backdrop{display:none!important}
   #productMap.presenting header{position:static}
   .map-branches{display:block}
   .map-branches article{break-inside:avoid}
@@ -3444,24 +3447,41 @@ function workRhythm(ctx){
   }
   const recent=completed.length;
   const facts=`Среди назначенных тебе задач за 7 дней завершено: ${recent}, за предыдущие 7: ${previous}. В работе: ${pending.length}. Срок сегодня: ${due.length}. Без срока: ${undated.length}.`;
-  const advice=late.length?`Просроченных поручений: ${late.length}. Спросим, что мешает и когда ждать результат?`
+  const suggestion=late.length?`Просроченных поручений: ${late.length}. Спросим, что мешает и когда ждать результат?`
     :stale.length?`Поручений CRM без обновлений больше недели: ${stale.length}. Уточним статус?`
     :pending.length>=3?`Задач в работе одновременно: ${pending.length}. Какую закончим, прежде чем брать следующую?`
     :due.length>=3?`На сегодня запланировано: ${due.length}. Что обязательно закончить, а о чём можно договориться на завтра?`
     :dups.length?`Дважды встречается «${dups[0].title}». Сверим, одна ли это задача?`
-    :undated.length?`Без срока: ${undated.length}. Для какой задачи важнее всего определить дату?`
-    :recent?`За неделю завершено: ${recent}. Какой результат стоит показать команде?`
-    :'Какой результат к концу недели ты считаешь главным?';
-  return {facts,advice,recent,previous,completed,signal:!!(late.length||stale.length||pending.length>=3||due.length>=3||dups.length||undated.length||recent)};
+    :undated.length?`Без срока: ${undated.length}. Для какой задачи важнее всего определить дату?`:'';
+  const mapTip=recent?`За неделю завершено твоих задач: ${recent}. Я собрал результаты по проектам на карте продуктов.`:'';
+  const advice=suggestion||mapTip||'Какой результат к концу недели ты считаешь главным?';
+  return {facts,advice,recent,previous,completed,suggestion,mapTip,signal:!!(suggestion||mapTip)};
 }
 const jarvisMode=()=>projectMeta.__jarvis__?.mode||'normal';
 const jarvisProfiles=()=>Array.isArray(projectMeta.__jarvis__?.profiles)?projectMeta.__jarvis__.profiles:[];
+// Автокарта — представление текущей доски. В личном состоянии храним только правки владельца.
 function portfolio(){
   const hidden=dayHiddenKeys(),profiles=new Map(jarvisProfiles().map(p=>[p.key,p])),projects=[...data],loose=new Map();
+  const account=crmDayForUser()?.id;
+  const visible=(t,project)=>!t.parent&&!hidden.has(pinKey(project,t.id))&&(!account||!t.crm?.accountId||String(t.crm.accountId)===account);
+  // Пока CRM не приняла локальное закрытие, не выдаём его за результат.
+  const finishedTask=t=>resultTask(t)&&(!t.crm?.st||t.crm.st==='done');
+  const normalize=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/ё/g,'е');
+  const directions=list=>new Map(list.filter(t=>t.crm?.pn).map(t=>[String(t.crm.productId||normalize(t.crm.pn)),t.crm.pn]));
+  // «Ипотека: заявки» и «Ипотека — расчёты» можно связать, одиночный префикс ничего не доказывает.
+  const prefix=name=>String(name||'').match(/^(.{2,64}?)(?::\s+|\s+[·/—–-]\s+)\S/u)?.[1].trim();
+  const families=new Map();
+  for(const p of data){
+    const name=prefix(p.name),id=normalize(name);
+    if(!id)continue;
+    if(!families.has(id))families.set(id,{name,count:0});
+    families.get(id).count++;
+  }
   for(const t of standaloneTasks){
-    if(!resultTask(t)||hidden.has(pinKey('',t.id)))continue;
+    if(!visible(t,'')||!finishedTask(t))continue;
     const key='inbox:'+(t.crm?.productId||'local');
-    if(!loose.has(key))loose.set(key,{name:t.crm?.pn?`Без проекта · ${t.crm.pn}`:'Без проекта',loose:key,tasks:[]});
+    const direction=t.crm?.pn||(t.crm?.productId?`CRM №${t.crm.productId}`:'');
+    if(!loose.has(key))loose.set(key,{name:direction?`Без проекта · ${direction}`:'Без проекта',loose:key,tasks:[]});
     loose.get(key).tasks.push(t);
   }
   projects.push(...loose.values());
@@ -3469,87 +3489,107 @@ function portfolio(){
     const meta=p.loose?{}:projectMeta[p.name]||{};
     const key=p.loose||(p.shared?'shared:'+p.shared.id:meta.mapId);
     const profile=key&&profiles.get(key),confirmed=!!profile?.confirmedAt;
-    const tasks=p.tasks.filter(t=>!t.parent&&!hidden.has(pinKey(p.loose?'':p.name,t.id)));
-    const done=tasks.filter(resultTask).sort((a,b)=>(Date.parse(b.completedAt)||0)-(Date.parse(a.completedAt)||0));
-    const directions=[...new Set(tasks.filter(t=>isDayTaskOpen(t)||resultTask(t)).map(t=>t.crm?.pn).filter(Boolean))];
-    const group=String(meta.group||'').trim(),direction=directions.length===1?directions[0]:'';
-    const product=profile?.product||group||direction||p.name;
-    const reason=group?'Группа проектов':direction?'Направление CRM':'Название проекта';
-    const selected=new Map((profile?.examples||[]).map(x=>[x.id,x.title]));
-    const examples=done.filter(t=>selected.get(String(t.id))===t.title);
-    return {p,key,profile,confirmed,product,reason,done,examples,open:tasks.filter(isDayTaskOpen).length,
+    const tasks=p.loose?p.tasks:p.tasks.filter(t=>visible(t,p.name));
+    const done=tasks.filter(finishedTask).sort((a,b)=>(Date.parse(b.completedAt)||0)-(Date.parse(a.completedAt)||0));
+    const open=tasks.filter(isDayTaskOpen);
+    const finished=directions(done),sources=finished.size?finished:directions(open);
+    const group=String(meta.group||'').trim(),direction=sources.size===1?[...sources.values()][0]:'';
+    const family=!p.loose&&families.get(normalize(prefix(p.name)));
+    const related=family?.count>1?family.name:'';
+    const product=profile?.product||group||direction||related||p.name;
+    const reason=group?'Группа проектов':direction?'Направление CRM':related?'Общее название':'Название проекта';
+    const suggested=[],seen=new Set();
+    for(const t of done){
+      const title=normalize(t.title);
+      if(!title||seen.has(title))continue;
+      seen.add(title);suggested.push(t);
+      if(suggested.length===3)break;
+    }
+    // У старых профилей даже пустая подборка — осознанный выбор, а не повод подставить новые задачи.
+    const autoExamples=!profile||profile.autoExamples===true;
+    const selected=new Map((profile?.examples||[]).map(x=>[String(x.id),x.title]));
+    const examples=autoExamples?suggested:done.filter(t=>selected.get(String(t.id))===t.title);
+    const excluded=!!profile&&!confirmed;
+    return {p,key,ref:key||'name:'+p.name,profile,confirmed,excluded,product,reason,done,examples,autoExamples,suggested,open:open.length,
+      show:!excluded&&(confirmed||examples.length>0),
       purpose:profile?.purpose??(meta.projectEssence||meta.projectDescription||p.description||''),outcome:profile?.outcome||''};
   });
 }
 function openPortfolio(){
   const dialog=$('productMap'),owner=cloudSession?.user?.id;
   if(!owner||!cloudStateReady)return;
-  let presenting=false,product='',project='';
+  let presenting=false,onlyPicked=false,product='',project='';
   document.body.classList.remove('mb-top-open');
   window.__ai.open(false);
   if($('myTasksView').classList.contains('aside-sheet'))setWorkspaceAside(false);
   const draw=()=>{
-    const all=portfolio(),rows=all.filter(r=>!presenting||r.confirmed);
+    const all=portfolio(),rows=all.filter(r=>!presenting||r.show&&(!onlyPicked||!r.autoExamples));
     const products=[...new Set(rows.map(r=>r.product))];
     if(!products.includes(product))product='';
     const matching=rows.filter(r=>!product||product===r.product);
-    if(!matching.some(r=>r.p.name===project))project='';
-    const shown=matching.filter(r=>!project||r.p.name===project);
+    if(!matching.some(r=>r.ref===project))project='';
+    const shown=matching.filter(r=>!project||r.ref===project);
+    const mixed=shown.some(r=>r.show&&r.autoExamples)&&shown.some(r=>r.show&&!r.autoExamples);
     const groups=new Map();
     for(const r of shown){if(!groups.has(r.product))groups.set(r.product,[]);groups.get(r.product).push(r)}
     const options=(values,current)=>values.map(n=>`<option ${n===current?'selected':''}>${esc(n)}</option>`).join('');
-    const count=all.filter(r=>r.confirmed).length;
     const card=r=>{
-      const evidence=r.confirmed?r.examples:r.done.slice(0,3);
       return `<article>
-        ${presenting?'':`<span class="map-badge">${r.confirmed?'Подтверждено':'Черновик · '+r.reason}</span>`}
+        ${presenting?'':`<span class="map-badge">${r.excluded?'Скрыто из показа':r.confirmed?'Твои правки':'Джарвис · '+r.reason}</span>`}
         <h4>${esc(r.p.name)}</h4>
         ${r.purpose?`<p>${esc(r.purpose)}</p>`:''}
         ${r.outcome?`<p><b>Результат:</b> ${esc(r.outcome)}</p>`:''}
-        ${evidence.length?`<small>${r.confirmed?'Выбранные задачи':'Из завершённых задач'}</small><ul>${evidence.map(t=>`<li>${esc(t.title)}</li>`).join('')}</ul>`:''}
-        ${presenting?'':`<footer><small>Завершено: ${r.done.length} · Открыто: ${r.open}</small><button type="button" class="btn" data-map-edit="${all.indexOf(r)}">${r.confirmed?'Уточнить':'Проверить'}</button></footer>`}
+        ${r.examples.length?`<small>${r.autoExamples?'Завершённые задачи':'Выбранные задачи'}</small><ul>${r.examples.map(t=>`<li>${esc(t.title)}</li>`).join('')}</ul>`:''}
+        ${presenting?'':`<footer><small>Завершено: ${r.done.length} · Открыто: ${r.open}</small><button type="button" class="btn" data-map-edit="${all.indexOf(r)}">Изменить</button></footer>`}
       </article>`;
     };
     dialog.classList.toggle('presenting',presenting);
     dialog.innerHTML=workspaceDialogHead('productMap','board',presenting?'Продукты и результаты':'Карта продуктов')+`
-      ${presenting?'':`<div class="map-intro">${wsIcon('magic')}<div>${count===all.length&&count?'Все связи подтверждены. Можно добавить новые результаты.':'Я сгруппировал проекты. Верно ли выбраны продукты? Проверь связь и отметь, что стоит показать.'}<br><small>Подтверждено: ${count} из ${all.length}. В презентации — только твой выбор.</small></div></div>`}
+      ${presenting?'':`<div class="map-intro">${wsIcon('magic')}<div>Продуктов: ${groups.size} · Проектов: ${shown.filter(r=>!r.p.loose).length} · Завершено задач: ${shown.reduce((n,r)=>n+r.done.length,0)}<br><small>Я сам обновляю связи и подбираю до трёх последних задач. Твои правки сохраняю.</small></div></div>`}
       <div class="ws-options">
         <select id="mapProductFilter" aria-label="Продукт"><option value="">Все продукты</option>${options(products,product)}</select>
-        <select id="mapProjectFilter" aria-label="Проект"><option value="">Все проекты</option>${options(matching.map(r=>r.p.name),project)}</select>
-        <button type="button" class="btn ${presenting?'':'primary'}" id="mapPresent" ${!presenting&&!shown.some(r=>r.confirmed)?'disabled':''}>${presenting?'К карте':'Показать результат'}</button>
+        <select id="mapProjectFilter" aria-label="Проект"><option value="">Все проекты</option>${matching.map(r=>`<option value="${esc(r.ref)}" ${r.ref===project?'selected':''}>${esc(r.p.name)}</option>`).join('')}</select>
+        <button type="button" class="btn ${presenting?'':'primary'}" id="mapPresent" ${!presenting&&!shown.some(r=>r.show)?'disabled':''}>${presenting?'К карте':'Показать результат'}</button>
         ${presenting?'<button type="button" class="btn primary" id="mapPrint">Печать / PDF</button>':''}
+        ${presenting&&(mixed||onlyPicked)?`<label class="map-switch"><input id="mapOnlyPicked" type="checkbox" ${onlyPicked?'checked':''}>Только мой выбор</label>`:''}
       </div>
+      ${shown.length?'':'<p class="mini">Когда появятся проекты или завершённые задачи, я добавлю их на карту.</p>'}
       ${[...groups].map(([name,items])=>`<section class="map-product" style="--product-color:${workspaceColor(name)}"><h3>${esc(name)}</h3><div class="map-branches">${items.map(card).join('')}</div></section>`).join('')}`;
     $('mapProductFilter').onchange=e=>{product=e.target.value;project='';draw()};
     $('mapProjectFilter').onchange=e=>{project=e.target.value;draw()};
-    $('mapPresent').onclick=()=>{presenting=!presenting;draw();dialog.scrollTop=0};
+    $('mapPresent').onclick=()=>{presenting=!presenting;onlyPicked=presenting&&mixed;draw();dialog.scrollTop=0};
+    if($('mapOnlyPicked'))$('mapOnlyPicked').onchange=e=>{onlyPicked=e.target.checked;draw()};
     if($('mapPrint'))$('mapPrint').onclick=()=>window.print();
     dialog.querySelectorAll('[data-map-edit]').forEach(b=>b.onclick=()=>edit(all[b.dataset.mapEdit],products));
   };
   function edit(r,products){
     // Загрузка общей доски заново создаёт объекты даже при неизменных данных.
-    // Подтверждаем только названия, которые были показаны в этом редакторе.
+    // Сохраняем только названия, которые были показаны в этом редакторе.
     const projectName=r.p.name,version=JSON.stringify(r.profile);
     const offered=r.done.map(t=>({id:String(t.id),title:t.title}));
     dialog.innerHTML=workspaceDialogHead('productMap','magic',r.p.name)+`
       <form id="mapEditor">
-        <div class="map-intro">${wsIcon('magic')}<span>Проект относится к продукту «${esc(r.product)}»? Расскажи, для кого он и что изменилось благодаря работе.</span></div>
+        <div class="map-intro">${wsIcon('magic')}<span>Здесь можно изменить связь с продуктом и подборку задач. Сам проект останется на своём месте.</span></div>
         <div class="field"><label for="mapProduct">Продукт</label><input id="mapProduct" required maxlength="100" list="mapChoices" value="${esc(r.product)}"><datalist id="mapChoices">${products.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist></div>
         <div class="field"><label for="mapPurpose">Зачем нужен проект, кто им пользуется</label><textarea id="mapPurpose" maxlength="1200" placeholder="Для кого и какую проблему решаем?">${esc(r.purpose)}</textarea></div>
         <div class="field"><label for="mapOutcome">Достигнутый результат</label><textarea id="mapOutcome" maxlength="1200" placeholder="Что запустили, что изменилось, как это измерили?">${esc(r.outcome)}</textarea></div>
         <h4>Какие задачи показать?</h4>
+        <label class="map-switch"><input id="mapAuto" type="checkbox" ${r.autoExamples?'checked':''}>Автоматически подбирать до трёх последних</label>
         <div class="map-examples">${r.done.map((t,i)=>`<label><input type="checkbox" value="${i}" ${r.examples.includes(t)?'checked':''}><span>${esc(t.title)}</span><small>${Number.isFinite(Date.parse(t.completedAt))?new Date(t.completedAt).toLocaleDateString('ru-RU'):''}</small></label>`).join('')||'<small>Пока нет завершённых задач.</small>'}</div>
-        <p class="mini">Подтверждённое описание и выбранные названия доступны в твоей личной карте и Джарвису в Канбане и Telegram. ${r.p.shared?'Коллеги не увидят эти уточнения.':''}</p>
+        <p class="mini">Сохранённое описание и выбранные вручную задачи доступны Джарвису в Канбане и Telegram. Автоподбор виден только в Канбане. ${r.p.shared?'Коллеги не увидят эти уточнения.':''}</p>
         <div role="alert"></div>
-        <div class="ws-options"><button type="submit" class="btn primary">Подтвердить</button><button type="button" class="btn" id="mapCancel">Назад</button>${r.confirmed?'<button type="button" class="btn" id="mapDraft">Вернуть в черновики</button>':''}</div>
+        <div class="ws-options"><button type="submit" class="btn primary">${r.excluded?'Сохранить и показать':'Сохранить'}</button><button type="button" class="btn" id="mapCancel">Отмена</button>${r.excluded?'':'<button type="button" class="btn" id="mapDraft">Скрыть из показа</button>'}</div>
       </form>`;
     dialog.scrollTop=0;
     $('mapCancel').onclick=draw;
+    const auto=$('mapAuto'),choices=dialog.querySelectorAll('.map-examples input');
+    auto.onchange=()=>{if(auto.checked)choices.forEach((b,i)=>b.checked=r.suggested.includes(r.done[i]))};
+    choices.forEach(b=>b.onchange=()=>{auto.checked=false});
     const persist=confirm=>{
       const field=$('mapProduct'),name=field.value.trim();
       if(confirm&&!name){field.focus();return}
       const latest=portfolio().find(row=>r.key?row.key===r.key:row.p===r.p&&!row.key);
-      const examples=[...dialog.querySelectorAll('input:checked')].map(b=>offered[Number(b.value)]);
+      const examples=[...choices].filter(b=>b.checked).map(b=>offered[Number(b.value)]);
       const available=new Map(latest?.done.map(t=>[String(t.id),t.title]));
       if(!owner||owner!==cloudSession?.user?.id||latest?.p.name!==projectName||JSON.stringify(latest.profile)!==version||
         confirm&&examples.some(t=>available.get(t.id)!==t.title)){
@@ -3557,16 +3597,19 @@ function openPortfolio(){
       }
       const key=r.key||('project:'+(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)));
       const profile=confirm?{key,product:name,project:r.p.name,purpose:$('mapPurpose').value.trim(),outcome:$('mapOutcome').value.trim(),
-        examples,confirmedAt:new Date().toISOString()}:{...r.profile,confirmedAt:null};
+        autoExamples:auto.checked,examples:auto.checked?[]:examples,confirmedAt:new Date().toISOString()}
+        :{key,autoExamples:r.autoExamples,...r.profile,confirmedAt:null};
       if(!r.key)(projectMeta[r.p.name]??=defaultMeta()).mapId=key;
       const profiles=jarvisProfiles().filter(p=>p.key!==key);
       projectMeta.__jarvis__={...projectMeta.__jarvis__,profiles:[...profiles,profile]};
-      save();if(product)product=profile.product;draw();
+      save();if(project)project=key;if(product&&profile.product)product=profile.product;draw();
       if(activeView==='mytasks')renderWorkspaceAside(workspaceContext());
     };
     $('mapEditor').onsubmit=e=>{e.preventDefault();persist(true)};
     if($('mapDraft'))$('mapDraft').onclick=()=>persist(false);
   }
+  dialog.refreshMap=()=>{if(dialog.open&&!presenting&&!$('mapEditor')&&owner===cloudSession?.user?.id)draw()};
+  dialog.onclose=()=>{if(!dialog.open)delete dialog.refreshMap};
   draw();dialog.showModal();
 }
 function workspaceCounts({mine,delegated}){
@@ -3595,9 +3638,8 @@ function renderWorkspaceAside(ctx){
   suggest(out[0],'Проверьте просроченное поручение');
   if(!own.length)suggest(mine.find(t=>taskDueDays(t)===0),'Сегодня истекает срок задачи');
   const rhythm=workRhythm(ctx);
-  if(rhythm.signal&&jarvisMode()!=='quiet')ideas.push([rhythm.advice,'Мой ритм',()=>window.__ai.ask('Мой ритм')]);
-  const draft=data.find(p=>p.tasks.some(t=>resultTask(t)&&!ctx.hidden.has(pinKey(p.name,t.id)))&&!jarvisProfiles().some(r=>r.confirmedAt&&r.key===(p.shared?'shared:'+p.shared.id:projectMeta[p.name]?.mapId)));
-  if(draft&&jarvisMode()!=='quiet')ideas.push([`В проекте «${draft.name}» уже есть завершённые задачи. Сверим, что показать на карте продуктов?`,'Проверить карту',openPortfolio]);
+  if(rhythm.suggestion&&jarvisMode()!=='quiet')ideas.push([rhythm.suggestion,'Мой ритм',()=>window.__ai.ask('Мой ритм')]);
+  if(rhythm.mapTip&&jarvisMode()!=='quiet')ideas.push([rhythm.mapTip,'Открыть карту',openPortfolio]);
   if(!ideas.length)ideas.push(['Срочных запросов нет. Что разберём дальше?','Открыть чат',()=>$('aiTopButton').click()]);
   const show=(i,step=0)=>{
     const [text,label,go]=ideas[i];
@@ -4315,6 +4357,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.15-03',date:'15.12.2026',title:'Джарвис сам собирает карту продуктов',items:['Карта группирует проекты по группам, направлениям CRM и общему началу названий. Джарвис подбирает до трёх последних завершённых задач в каждом проекте.','Результаты можно сразу посмотреть в чате, открыть для показа и распечатать. Кнопка «Изменить» позволяет поправить продукт, добавить итог или выбрать задачи вручную.']},
  {v:'2026.12.15-02',date:'15.12.2026',title:'Прочтение напоминаний CRM',items:['В «Моём дне» кнопка «Понятно» дожидается синхронизации и подтверждает только выбранную просьбу. Новое напоминание по той же задаче остаётся видимым.','При сбое напоминание сохраняется, а кнопку можно нажать повторно.']},
  {v:'2026.12.15-01',date:'15.12.2026',title:'Рабочее пространство Джарвиса',items:['Карточка задачи, чат и настройки продолжают выбранную тему. На виду — «Классика», «Тёмная» и «Ламповая» с мягким фоном без желтизны. Остальные четыре палитры — в разделе «Ещё темы».','Календарь на неделю объединяет встречи Канбана, CRM и подключённого в CRM Google Календаря.','Джарвис подсказывает, как распределить нагрузку, и собирает карту продуктов из проектов и завершённых задач. Связи и результаты можно уточнить и показать отдельно.','«Итоги недели» в Канбане и Telegram сравнивают два периода по семь дней. В Telegram примеры берутся только из выбранных на карте задач.','При обновлении задач меню «Ещё» на телефоне остаётся открытым. После создания задачи в CRM выбор дополнительных ответственных доступен по окончании синхронизации.']},
  {v:'2026.12.14-03',date:'14.12.2026',title:'Рабочее пространство',items:['Мой день, личные задачи и поручения доступны в боковом меню, на телефоне — внизу экрана. Поиск по задачам, подзадачам, проектам и номерам CRM открывается по Ctrl+K.','В «Моём дне» можно добавить заметку, изменить статус задачи и посмотреть пояснение к каждой группе. Синий счётчик показывает число напоминаний.','Переключайтесь между списком и доской. При обновлении доска сохраняет положение прокрутки. Просроченные и сегодняшние задачи разделены, поручения собраны по сотрудникам.','При создании задачи можно сразу выбрать проект и прикрепить файлы. Статус меняется прямо в списке, на узком экране — через меню «…». Действие можно отменить.','В боковой панели — подсказки Джарвиса, сегодняшние встречи и быстрые заметки. Статус CRM и проверка по номеру — в шапке.','У заметок появился компактный вид. Нажмите на текст для правки или на «…», чтобы создать задачу. Выполненные заметки собраны отдельно.','При переносе между личными проектами сохраняются подзадачи, документы, связь с этапами, видимость, закрепление и порядок. Открывать подзадачи и закреплять карточки можно и без проекта.','Для задач CRM доступны только личные проекты. При фоновом обновлении CRM выбор исполнителей остаётся в форме до подтверждения.']},
@@ -5329,7 +5372,7 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateStr
       else if(t.completedAt||t.archived){delete t.completedAt;delete t.archived;changed=true}};
     (data||[]).forEach(p=>(p.tasks||[]).forEach(t=>visit(p.name,t)));(standaloneTasks||[]).forEach(t=>visit('',t));
     known=now;if(changed)try{save()}catch(e){}};
-  const origRenderAll=window.renderAll;window.renderAll=function(){const r=origRenderAll.apply(this,arguments);try{sweep()}catch(e){}return r};
+  const origRenderAll=window.renderAll;window.renderAll=function(){const r=origRenderAll.apply(this,arguments);try{sweep()}catch(e){}$('productMap').refreshMap?.();return r};
   const origRenderMy=window.renderMyTasks;window.renderMyTasks=function(){try{sweep()}catch(e){}return origRenderMy.apply(this,arguments)};
 
   window.askConfirm=function(message,okLabel){return new Promise(resolve=>{
@@ -6170,14 +6213,15 @@ function jarvisDayProposals(request,apply) {
     if(/^(?:покажи )?(?:итоги недели|что я сделал[а]?(?: за неделю)?)[.!?]*$/.test(low.trim())){
       const r=workRhythm(workspaceContext());
       const list=r.completed.sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt)).slice(0,5).map(t=>`• ${t.title}${t.project?' · '+t.project:''}`);
-      return {reply:[r.facts,...list,list.length?'Какой результат стоит отметить на карте?':'Учитываю только задачи с известной датой завершения.'].join('\n'),actions:[],map:true,summary:r.facts};
+      return {reply:[r.facts,...list,list.length?'Результаты по проектам собраны на карте продуктов.':'Учитываю только задачи с известной датой завершения.'].join('\n'),actions:[],map:true,summary:r.facts};
     }
-    if(/^(?:покажи )?(?:мои результаты|карт[ау] (?:продуктов|проектов))[.!?]*$/.test(low.trim())){
-      const rows=portfolio(),results=rows.filter(r=>r.confirmed).map(r=>`${r.product} → ${r.p.name}${r.outcome?' · '+r.outcome:''}`);
-      const draft=rows.find(r=>!r.confirmed&&r.done.length);
-      const question=draft?`В «${draft.p.name}» завершили «${draft.done[0].title}». ${draft.product===draft.p.name?'К какому продукту это относится?':`Верно, что это часть продукта «${draft.product}»?`}`:'Сверим связи и результаты?';
-      return {reply:(results.length?results.slice(0,8).join('\n'):'Я собрал черновик карты из проектов и завершённых задач.')+'\n\n'+question,actions:[],map:true,
-        summary:'Показал карту продуктов в Канбане и предложил уточнить связь проекта с продуктом.'};
+    if(/^(?:(?:покажи |собери |построй |обнови )?карт[ау] (?:продуктов|проектов)|(?:покажи )?мои результаты)[.!?]*$/.test(low.trim())){
+      const results=portfolio().filter(r=>r.show);
+      const lines=results.slice(0,8).map(r=>[r.product===r.p.name?r.product:`${r.product} → ${r.p.name}`,
+        r.outcome,...r.examples.slice(0,3).map(t=>`• ${t.title}`)].filter(Boolean).join('\n'));
+      const reply=lines.length?'Результаты проектов, включая работу команды:\n\n'+lines.join('\n\n')+
+        (results.length>lines.length?'\n\nОстальные проекты — на карте.':''):'Пока нет результатов для показа. Завершённые задачи добавлю на карту автоматически.';
+      return {reply,actions:[],map:true,summary:'Показал результаты проектов на личной карте в Канбане.'};
     }
     // «Что горит?» — структура вместо списка: счётчики и одна задача.
     if(/какие задачи|что горит|требуют внимания|что сегодня|с чего начать|следующ|дальше/i.test(low)&&!/покажи все|весь список|полный список/.test(low)&&!/перенес|перенос|закрой|закрыть|сделано|выполнен/.test(low)){
