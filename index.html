@@ -1880,6 +1880,8 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
 @container (max-width:350px){
   .ws-tabs .mytask-filter-buttons{column-gap:11px}
   #taskStream .ws-tabs .quick-filter{font-size:12px}
+  .ws-tabs .mytask-filter-buttons:has([data-crm-only].active,[data-crm-gone].active){column-gap:8px}
+  #taskStream .ws-tabs:has([data-crm-only].active,[data-crm-gone].active) .ws-expand-filters svg{display:none}
   #taskStream .ws-tabs:has([data-crm-only].active):has([data-crm-gone].active) .ws-count{display:none}
 }
 @media(min-width:991px) and (max-width:1280px){
