@@ -55,12 +55,39 @@ try {
   const $=s=>page.locator(s);
   const row=title=>$('#taskStream .mytask-row').filter({hasText:title});
   const mode=k=>$(`[data-ws-mode="${k}"]`);
+  const moreFilters=$('.ws-expand-filters');
+  const filterMenu=$('#workspaceMenu:popover-open');
+  const checkFilterMenu=async()=>{
+    const bar=$('.ws-tabs [role=group]');
+    await bar.locator('.ws-overflow').first().waitFor({state:'attached'});
+    const before=await bar.boundingBox();
+    const taskTop=(await $('.mytask-row').first().boundingBox()).y;
+    await moreFilters.click();
+    assert.equal(await moreFilters.getAttribute('aria-expanded'),'true');
+    assert.deepEqual(await bar.boundingBox(),before,'Opening filters keeps the row in place');
+    assert.equal((await $('.mytask-row').first().boundingBox()).y,taskTop,'The menu never pushes tasks down');
+    assert.equal(await filterMenu.locator('button').count(),await bar.locator('button').count(),'The menu offers every filter');
+    const box=await filterMenu.boundingBox();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=page.viewportSize().width&&box.y+box.height<=page.viewportSize().height);
+  };
   assert.equal(await $('#myTasksNav').getAttribute('aria-pressed'),'true');
   assert.equal(await $('#workspaceAside .ws-event').count(),2);
   assert.match(await $('.ws-event').first().textContent(),/Планёрка/);
   assert.ok((await $('.mytask-row').first().boundingBox()).y<275,'First task above the fold on a laptop');
   assert.equal(await $('.mytask-group-overdue .mytask-title').textContent(),'Сверить показатели');
   assert.equal(await $('.mytask-group-today .mytask-title').textContent(),'Итоги за месяц');
+  await checkFilterMenu();
+  assert.match(await filterMenu.locator('[aria-pressed=true]').textContent(),/Главное/);
+  await page.keyboard.press('Escape');
+  assert.ok(await filterMenu.isHidden()&&await moreFilters.getAttribute('aria-expanded')==='false');
+  assert.ok(await moreFilters.evaluate(b=>document.activeElement===b),'Escape returns focus to More');
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await $('.mytask-filter-buttons').evaluate(bar=>bar.contains(document.activeElement)&&bar.scrollLeft===0),'Tab skips buttons outside the visible row');
+  await checkFilterMenu();
+  await filterMenu.getByRole('button',{name:/Завершённые/}).click();
+  assert.ok(await filterMenu.isHidden());
+  assert.equal(await $('[data-my-filter=done]').getAttribute('aria-pressed'),'true');
+  await $('[data-my-filter=focus]').click();
   const firstIdea=await $('#workspaceFocus p').textContent();
   await $('#workspaceFocus [aria-label="Следующая подсказка"]').click();
   assert.notEqual(await $('#workspaceFocus p').textContent(),firstIdea);
@@ -299,9 +326,10 @@ try {
     await page.waitForFunction(()=>{
       const bar=document.querySelector('.mytask-filter-buttons');
       const box=bar.getBoundingClientRect();
+      if(bar.scrollHeight>bar.clientHeight+1||new Set([...bar.children].map(b=>b.offsetTop)).size!==1)return false;
       const shown=[...bar.children].filter(b=>{
         const r=b.getBoundingClientRect();
-        return r.bottom>box.top+1 && r.top<box.bottom-1;
+        return r.right>box.left+1 && r.left<box.right-1;
       });
       return shown.includes(bar.querySelector('[aria-pressed=true]')) && shown.every(b=>{
         const r=b.getBoundingClientRect();
@@ -315,6 +343,7 @@ try {
       assert.match(await $('#delegatedNav').innerText(),/Поручения/);
       assert.equal((await $('#homeNav').boundingBox()).y,top,'Switching to assignments keeps project navigation in place');
       assert.equal(await $('#taskStream h2').textContent(),'Порученные мной');
+      await moreFilters.waitFor({state:'hidden'});
       await $('#myTasksNav').click();
     }
     if(w<=700){
@@ -341,6 +370,14 @@ try {
   await $('#workspaceToggle').click();
   await $('[data-mb="day"]').click();
   assert.ok(await $('#myDayReminders').isVisible() && await $('#workspaceAside').isHidden(),'Bottom navigation is reachable from the assistant');
+  await $('[data-mb="delegated"]').click();
+  await checkFilterMenu();
+  await filterMenu.getByRole('button',{name:/Борис/}).click();
+  assert.equal(await $('[data-delegated-owner="борис"]').getAttribute('aria-pressed'),'true');
+  assert.ok(await $('.delegated-assignee-filter.active').evaluate(b=>{
+    const name=b.querySelector('span').getBoundingClientRect(),stats=b.querySelector('small').getBoundingClientRect();
+    return name.right<=stats.left&&stats.top<name.bottom&&name.top<stats.bottom;
+  }),'Employee and counters share a line');
   await $('[data-mb="mytasks"]').click();
   await $('[data-mb="add"]').click();
   assert.equal(await $('#standaloneProject').inputValue(),'');
@@ -348,9 +385,16 @@ try {
   await $('#standaloneProject').selectOption('Бета');
   await $('#confirmStandaloneTask').click();
   assert.equal(await page.evaluate(()=>data[1].tasks.at(-1).title),'Задача с телефона');
-  await $('.ws-expand-filters').click();
-  assert.ok(await $('.mytask-filter-buttons').evaluate(e=>e.scrollHeight<=e.clientHeight+1),'Phone: expanding shows the last filter in full');
-  await $('[data-my-filter=all]').click();
+  await checkFilterMenu();
+  assert.ok(await $('.mytask-filter-buttons').evaluate(e=>e.scrollHeight<=e.clientHeight+1),'Phone: filters remain in a single row');
+  const allOption=filterMenu.getByRole('button',{name:/^Все\s+\d+$/});
+  await allOption.scrollIntoViewIfNeeded();
+  assert.ok(await allOption.evaluate(b=>{
+    const r=b.getBoundingClientRect(),box=b.closest('[popover]').getBoundingClientRect();
+    return r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom;
+  }),'Phone: the last filter is shown in full');
+  await allOption.click();
+  assert.ok(await filterMenu.isHidden());
   await page.evaluate(()=>renderAll());
   await page.waitForFunction(()=>{
     const active=document.querySelector('[data-my-filter=all][aria-pressed=true]');

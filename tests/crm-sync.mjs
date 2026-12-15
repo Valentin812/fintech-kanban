@@ -292,7 +292,10 @@ try {
   await page.locator('[data-my-filter="all"]').click();
   await page.evaluate(() => { standaloneTasks.push({id:990012,title:'Closed CRM fixture',status:'Готово',crm:{id:'fixture'}}); renderMyTasks(); });
   const crmFilter=page.locator('[data-crm-only]');
-  await crmFilter.click();
+  await page.locator('.ws-expand-filters').click();
+  await page.locator('#workspaceMenu').getByRole('button',{name:/^CRM · 2/}).click();
+  assert.equal(await crmFilter.getAttribute('aria-pressed'),'true');
+  assert.ok(await page.locator('#workspaceMenu').isHidden());
   const crmRows=page.locator('#myTasksView .mytask-row:visible');
   if (await crmRows.count() !== 2 || !(await crmFilter.textContent()).includes('CRM · 2') ||
        await page.locator('[data-my-filter="all"] .ws-count').textContent()!=='2') throw new Error('All + CRM counts open CRM tasks without a project and excludes completed tasks');
@@ -309,15 +312,16 @@ try {
   if (await page.locator('#myTasksView .mytask-row:visible').count() !== 2) throw new Error('Filter must hide non-CRM rows');
   await page.setViewportSize({width:320,height:680});
   await page.evaluate(()=>renderAll());
-  await page.waitForFunction(()=>{
+  const visibleFilters=count=>page.waitForFunction(expected=>{
     const bar=document.querySelector('.mytask-filter-buttons');
     const box=bar.getBoundingClientRect();
     const active=[...bar.querySelectorAll('[aria-pressed=true]')];
-    return active.length===2&&active.every(b=>{
+    return active.length===expected&&active.every(b=>{
       const r=b.getBoundingClientRect();
       return r.width>30&&r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1;
     });
-  },null,{timeout:3000});
+  },count,{timeout:3000});
+  await visibleFilters(2);
   await page.setViewportSize({width:1280,height:850});
   await page.locator('[data-crm-only]').click();
   if (await page.locator('#myTasksView .mytask-row:visible').count() !== 3) throw new Error('Filter must show all again');
@@ -446,7 +450,15 @@ try {
   const shown = await page.evaluate(() => [...document.querySelectorAll('#myTasksView .mytask-row')].filter((r) => r.style.display !== 'none').length);
   if (shown !== 1) throw new Error('Filter must leave only the deleted task, got ' + shown);
   if (!(await page.locator('#myTasksView .crm-badge.off', { hasText: 'нет в CRM' }).count())) throw new Error('Badge must say «нет в CRM»');
+  await page.setViewportSize({width:320,height:680});
+  await page.locator('.ws-expand-filters').click();
+  await page.locator('#workspaceMenu').getByRole('button',{name:/^CRM ·/}).click();
+  await page.locator('.ws-expand-filters').click();
+  await page.locator('#workspaceMenu').getByRole('button',{name:/Закреплённые/}).click();
+  await visibleFilters(3);
+  await page.locator('[data-crm-only]').click();
   await page.locator('[data-crm-gone]').click();
+  await page.setViewportSize({width:1280,height:850});
   await page.evaluate(() => switchView('inbox'));
   if (await page.evaluate(() => !standaloneTasks.some((t) => t.title === 'Организовать встречу' || t.title === 'Изменено в CRM') && !standaloneTasks.some((t) => t.title === 'Провести встречу'))) throw new Error('Cards must not be deleted');
   // Завершили сами в канбане, CRM заархивировала — окно вопроса не появляется.

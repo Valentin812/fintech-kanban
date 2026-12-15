@@ -1601,35 +1601,36 @@ body[data-theme=win95] #crmSyncInfo.has-issue summary{color:#ffe27a}
 #taskStream .empty-state::before{content:none}
 #taskStream .mytask-filters{margin:0 0 17px;gap:0;min-width:0;grid-template-columns:minmax(0,1fr)}
 .ws-heading,.ws-tabs,.ws-modes,.ws-heading .mytask-filter-selects,.ws-heading .mytask-project-filter{display:flex;align-items:center;min-width:0}
-.ws-heading,.ws-tabs{justify-content:space-between;gap:9px}
-.ws-heading{padding:27px 0 20px;flex-wrap:wrap}
+.ws-heading{justify-content:space-between;gap:9px;padding:27px 0 20px;flex-wrap:wrap}
+.mytask-filters .ws-heading{flex-wrap:nowrap}
+.mytask-filters h2{flex:none}
 .ws-heading h2{color:var(--ink);font-size:clamp(24px,2.1vw,32px);font-weight:690;letter-spacing:-.04em;margin:0;line-height:1.22;overflow-wrap:anywhere}
-.ws-heading .mytask-filter-selects{gap:4px;flex-wrap:nowrap;max-width:100%}
+.ws-heading .mytask-filter-selects{gap:4px;flex-wrap:nowrap;max-width:100%;margin-left:auto}
 .ws-heading .mytask-project-filter{position:relative;max-width:145px}
 .ws-heading .mytask-project-filter .ws-icon{position:absolute;right:5px;width:15px;color:var(--ws-muted)}
 #taskStream .mytask-project-filter select{appearance:none;field-sizing:content;background:var(--ws-surface);color:var(--ws-muted);border:1px solid transparent;width:auto;min-width:0;max-width:100%;font-size:12.5px;font-weight:540;cursor:pointer;min-height:33px;padding:0 24px 0 7px;text-overflow:ellipsis}
 #taskStream .mytask-project-filter option{color:var(--ink);background:var(--ws-surface)}
 #taskStream .mytask-project-filter select:is(.filtered,:hover),#taskStream #densityToggle:is([aria-pressed=true],:hover){color:var(--ws-accent);background:var(--ws-tint)}
 #taskStream #densityToggle,#taskStream .ws-expand-filters{flex:none;width:32px;height:34px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:var(--ws-muted);box-shadow:none}
+#taskStream .ws-tabs .ws-expand-filters{display:flex;gap:3px;margin-left:auto;padding:0 6px;width:auto;font-size:13px;font-weight:550}
 #taskStream .ws-expand-filters:is(:hover,[aria-expanded=true]){color:var(--ws-accent);background:var(--ws-tint)}
-.ws-tabs{border-bottom:1px solid var(--line);align-items:flex-start;gap:8px}
-.ws-tabs :is(.mytask-filter-buttons,.delegated-assignee-filters){display:flex;flex:1;flex-wrap:wrap;align-content:flex-start;min-width:0;overflow:hidden;column-gap:17px;padding:0;max-height:var(--tab-height,44px)}
-.ws-tabs .delegated-assignee-filters{--tab-height:52px}
-.ws-tabs.expanded .mytask-filter-buttons{max-height:none}
-.ws-tabs.expanded .delegated-assignee-filters{max-height:max(52px,34dvh);overflow:auto;scrollbar-width:thin;row-gap:7px}
-.ws-tabs.expanded .ws-expand-filters svg{transform:rotate(180deg)}
-#taskStream .ws-tabs .btn{position:relative;display:flex;align-items:center;gap:7px;flex:none;height:var(--tab-height,44px);padding:0 0 10px;white-space:nowrap;min-width:0;max-width:100%;border:0;border-radius:0;font-size:13px;font-weight:550;color:var(--ws-muted);background:var(--ws-surface);box-shadow:none;outline-offset:-2px}
+.ws-expand-filters[aria-expanded=true] svg{transform:rotate(180deg)}
+.ws-tabs{border-bottom:1px solid var(--line);align-items:flex-start;gap:10px}
+.ws-tabs :is(.mytask-filter-buttons,.delegated-assignee-filters){display:flex;flex:1;flex-wrap:nowrap;min-width:0;max-width:none;overflow:auto hidden;scrollbar-width:none;column-gap:17px;padding:0}
+.ws-tabs .ws-overflow{order:1}
+#taskStream .ws-tabs .btn{position:relative;display:flex;align-items:center;gap:7px;flex:none;height:var(--tab-height,44px);padding:0 0 10px;white-space:nowrap;min-width:0;border:0;border-radius:0;font-size:13px;font-weight:550;color:var(--ws-muted);background:var(--ws-surface);box-shadow:none;outline-offset:-2px}
 #taskStream .ws-tabs .btn[aria-pressed=true]{color:var(--ws-accent);font-weight:650}
 #taskStream .ws-tabs .btn[aria-pressed=true]::after{content:'';position:absolute;inset:auto 0 0;height:3px;border-radius:3px 3px 0 0;background:currentColor}
 #taskStream .ws-tabs .btn:hover{color:var(--ws-accent)}
-#taskStream .ws-tabs .delegated-assignee-filter{min-height:52px;align-items:flex-start;gap:3px;max-width:min(100%,270px);overflow:hidden}
-#taskStream .delegated-assignee-filter span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#taskStream .delegated-assignee-filter small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#taskStream .ws-tabs .ws-count,#taskStream h4 span{border-radius:calc(var(--ws-radius)*.67);background:var(--ws-soft);color:var(--ws-muted);padding:0 6px;font-size:11.5px;line-height:19px;min-width:19px;text-align:center;font-weight:600;margin:0;font-variant-numeric:tabular-nums}
+#taskStream .ws-tabs .delegated-assignee-filter{min-height:0;flex-direction:row;max-width:min(100%,270px)}
+#taskStream .delegated-assignee-filter>span{overflow:hidden;text-overflow:ellipsis}
+#taskStream .delegated-assignee-filter small,#taskStream .delegated-assignee-filter small span{display:flex;align-items:center;gap:4px;flex:none}
+#taskStream .delegated-assignee-filter small span:not(.ws-count){color:var(--ws-bad);font-weight:600}
+#taskStream .delegated-assignee-filter small i{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#taskStream .delegated-assignee-filter small svg{width:13px;height:13px}
+#taskStream .ws-tabs .ws-count,#workspaceMenu .ws-count,#taskStream h4 span{border-radius:calc(var(--ws-radius)*.67);background:var(--ws-soft);color:var(--ws-muted);padding:0 6px;font-size:11.5px;line-height:19px;min-width:19px;text-align:center;font-weight:600;margin:0;font-variant-numeric:tabular-nums}
 #taskStream .ws-tabs .active .ws-count{color:var(--ws-accent);background:var(--ws-selected)}
-#taskStream .ws-tabs:has([data-crm-only].active,[data-crm-gone].active) .ws-expand-filters{background:var(--ws-tint);color:var(--ws-accent)}
-.ws-tabs:not(.expanded) .mytask-filter-buttons:has([data-crm-only].active,[data-crm-gone].active) .active{order:-1}
-.ws-modes{flex:none;gap:2px;background:var(--ws-soft);border-radius:var(--ws-radius);padding:3px;margin-bottom:10px}
+.ws-modes{flex:none;gap:2px;background:var(--ws-soft);border-radius:var(--ws-radius);padding:3px}
 #taskStream .ws-modes button{min-height:28px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:550;gap:6px;padding:0 10px;border-radius:calc(var(--ws-radius)*.8);color:var(--ws-muted)}
 .ws-modes svg{width:15px;height:15px}
 #taskStream .ws-modes button[aria-pressed=true]{color:var(--ink);background:var(--ws-surface);box-shadow:0 1px 3px #14244124;font-weight:650}
@@ -1693,6 +1694,11 @@ body[data-theme=win95] #crmSyncInfo.has-issue summary{color:#ffe27a}
 #workspaceMenu :is(button,a){display:block;font:inherit;font-size:14px;color:inherit;padding:9px 12px;cursor:pointer;text-align:left;text-decoration:none;width:100%;box-sizing:border-box;border-radius:calc(var(--ws-radius)*.75);overflow-wrap:anywhere}
 #workspaceMenu :is(button,a):hover{background:var(--ws-tint)}
 #workspaceMenu button:disabled{opacity:.65}
+#workspaceMenu .ws-filter-option{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:3px 9px;min-height:40px}
+#workspaceMenu .ws-filter-option::before{content:''}
+#workspaceMenu .ws-filter-option[aria-pressed=true]{color:var(--ws-accent);background:var(--ws-tint);font-weight:650}
+#workspaceMenu .ws-filter-option[aria-pressed=true]::before{content:'✓'}
+#workspaceMenu .ws-filter-option small{grid-column:2/-1;color:var(--ws-muted);font-weight:400}
 #taskStream .delegated-hint{margin:8px 0 0}
 body[data-density=compact] #taskStream .mytask-title{font-size:13px}
 body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
@@ -1812,14 +1818,16 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   #taskStream .mytask-title{font-size:14px}
   #taskStream .mytask-meta{font-size:11.5px;gap:7px}
   .ws-heading .mytask-project-filter{max-width:124px}
+  .ws-modes button span{display:none}
+  #taskStream .ws-modes button{min-width:34px;padding:0 8px}
 }
 @container (max-width:610px){
   .ws-heading{padding:20px 0 15px;gap:6px}
+  #taskStream .mytask-project-filter select{font-size:12px;padding:0 19px 0 4px}
+  .ws-heading .mytask-project-filter .ws-icon{right:1px}
   .ws-tabs :is(.mytask-filter-buttons,.delegated-assignee-filters){column-gap:12px}
   #taskStream .ws-tabs .btn{font-size:12.5px;gap:5px}
   #taskStream .ws-tabs .ws-count{font-size:11px;padding:0 4px}
-  .ws-modes button span{display:none}
-  #taskStream .ws-modes button{min-width:34px;padding:0 8px}
   #taskStream .mytask-row{gap:8px}
   #taskStream .mytask-title{white-space:normal}
   #taskStream .ws-state{flex-basis:88px}
@@ -1834,22 +1842,19 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   #taskStream .myday-reminder-actions{margin-left:auto}
 }
 @container (max-width:510px){
-  #taskStream .mytask-filters{grid-template-columns:minmax(0,1fr) 36px 32px;gap:6px 5px;padding-top:16px;margin-bottom:13px;border-bottom:1px solid var(--line)}
-  .mytask-filters .ws-heading,.mytask-filters .ws-tabs{display:contents}
+  #taskStream .mytask-filters{grid-template-columns:minmax(0,1fr) auto;gap:6px 5px;padding-top:16px;margin-bottom:13px}
+  .mytask-filters .ws-heading{display:contents}
   #taskStream .ws-heading h2{grid-area:1/1;align-self:center;font-size:23px}
   .ws-heading .mytask-filter-selects{grid-area:2/1/3/-1;gap:3px;margin-left:-7px}
   #taskStream #densityToggle{margin-left:auto}
-  #taskStream .mytask-project-filter select{font-size:12px}
   .ws-heading .mytask-project-filter{max-width:42%}
   .ws-modes{grid-area:1/2/2/-1;justify-self:end;margin:0}
-  .ws-tabs :is(.mytask-filter-buttons,.delegated-assignee-filters){grid-area:3/1/4/3;column-gap:15px}
-  #taskStream .ws-tabs .ws-expand-filters{grid-area:3/3;justify-self:end}
-  .ws-tabs .mytask-filter-buttons{--tab-height:36px}
-  #taskStream .ws-tabs .quick-filter{padding:0 0 7px}
-  #taskStream .ws-tabs:not(.expanded) .quick-filter:not(.active) .ws-count{display:none}
-  #taskStream .ws-tabs:not(.expanded) :is([data-crm-only],[data-crm-gone]).active{order:-2;font-size:0;gap:0}
-  #taskStream .ws-tabs:not(.expanded) :is([data-crm-only],[data-crm-gone]).active::before{content:'CRM';font-size:12px;min-width:32px}
-  #taskStream .ws-tabs:not(.expanded) [data-crm-gone].active::before{content:'Нет в CRM'}
+  .ws-tabs{grid-area:3/1/4/-1;gap:6px;--tab-height:40px}
+  #taskStream .ws-tabs .btn{padding:0 0 6px}
+  #taskStream .ws-tabs .quick-filter:not(.active) .ws-count{display:none}
+  #taskStream .ws-tabs :is([data-crm-only],[data-crm-gone]).active{font-size:0;gap:0}
+  #taskStream .ws-tabs :is([data-crm-only],[data-crm-gone]).active::before{content:'CRM';font-size:12px;min-width:32px}
+  #taskStream .ws-tabs [data-crm-gone].active::before{content:'Нет в CRM'}
   #taskStream :is(.mytask-group,.myday-card) h4{font-size:13px;margin:0}
   #taskStream:not(.as-board) .mytask-row{display:grid;grid-template-columns:20px minmax(0,max-content) minmax(min-content,1fr) 28px;gap:4px 9px;padding:12px 0}
   #taskStream:not(.as-board) .mytask-main{display:contents}
@@ -1875,6 +1880,7 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
 @container (max-width:350px){
   .ws-tabs .mytask-filter-buttons{column-gap:11px}
   #taskStream .ws-tabs .quick-filter{font-size:12px}
+  #taskStream .ws-tabs:has([data-crm-only].active):has([data-crm-gone].active) .ws-count{display:none}
 }
 @media(min-width:991px) and (max-width:1280px){
   #taskStream{padding-inline:22px}
@@ -3393,10 +3399,9 @@ function workspaceHeader(title,projects,project,visibility,buttons,delegated=fal
       <label class="mytask-project-filter"><select id="myTasksProject" aria-label="Проект" class="${project?'filtered':''}"><option value="">Все проекты</option>${projects.map(name=>`<option value="${esc(name)}" ${project===name?'selected':''}>${esc(name)}</option>`).join('')}</select>${wsIcon('down')}</label>
       <label class="mytask-project-filter"><select id="myTasksVisibility" aria-label="Видимость" class="${visibility==='visible'?'':'filtered'}"><option value="visible">Без скрытых</option><option value="withHidden" ${visibility==='withHidden'?'selected':''}>Включая скрытые</option><option value="hidden" ${visibility==='hidden'?'selected':''}>Только скрытые</option></select>${wsIcon('down')}</label>
       <button class="btn" id="densityToggle" type="button" title="Плотность списка задач" aria-label="Компактный список" aria-pressed="${document.body.dataset.density==='compact'}">${wsIcon('density')}</button>
-    </div></div>
+    </div><div class="ws-modes">${mode('list','Список')}${mode('board','Доска')}</div></div>
     <div class="ws-tabs"><div class="${delegated?'delegated-assignee-filters':'mytask-filter-buttons'}" role="group" aria-label="${delegated?'Фильтр по ответственному':'Быстрые фильтры'}">${buttons}</div>
-    <button class="ws-expand-filters" type="button" aria-expanded="false" aria-label="Все фильтры" title="Все фильтры">${wsIcon('down')}</button>
-    <div class="ws-modes">${mode('list','Список')}${mode('board','Доска')}</div></div>
+    <button class="ws-expand-filters" type="button" popovertarget="workspaceMenu" aria-expanded="false" aria-label="Ещё: все фильтры" title="Все фильтры">Ещё ${wsIcon('down')}</button></div>
   </div>`;
 }
 function workspaceContext(){
@@ -4015,19 +4020,55 @@ function renderAssignedByMe(el,ctx){
    const late=tasks.filter(t=>taskPastDue(t)).length;
    return `<section class="mytask-group ws-employee">${workspaceGroupTitle('staff-'+key,item.name,tasks.length,late?`<small>Просрочено: ${late}</small>`:'')}<div class="mytask-list">${tasks.sort(workspaceByDate).map(row).join('')}</div></section>`;
  }).join('');
- const employeeStats=item=>`<small>Открыто ${item.count}${item.late?` · просрочено ${item.late}`:''}${item.critical?` · критичных ${item.critical}`:''}</small>`;
- const ownerButtons=[['',{name:'Все участники',count:listed.length,late:listed.filter(t=>taskPastDue(t)).length,critical:listed.filter(taskCritical).length}],...employees].map(([key,item])=>'<button type="button" class="btn delegated-assignee-filter'+(selected===key?' active':'')+'" data-delegated-owner="'+esc(key)+'" aria-pressed="'+(selected===key)+'"><span>'+esc(item.name)+'</span>'+employeeStats(item)+'</button>').join('');
+ const employeeStats=item=>`<small><span class="ws-count" title="Открыто"><i>Открыто </i>${item.count}</span>${item.late?`<span title="Просрочено"><i> · просрочено </i>${wsIcon('calendar')}${item.late}</span>`:''}${item.critical?`<span title="Критичных"><i> · критичных </i>${wsIcon('flag')}${item.critical}</span>`:''}</small>`;
+ const ownerButtons=[['',{name:'Все участники',count:listed.length,late:listed.filter(t=>taskPastDue(t)).length,critical:listed.filter(taskCritical).length}],...employees].map(([key,item])=>'<button type="button" class="btn delegated-assignee-filter'+(selected===key?' active':'')+'" data-delegated-owner="'+esc(key)+'" aria-pressed="'+(selected===key)+'"><span title="'+esc(item.name)+'">'+esc(item.name)+'</span>'+employeeStats(item)+'</button>').join('');
  el.innerHTML=workspaceHeader('Порученные мной',projects,project,visibility,ownerButtons,true)+
   (sections||'<div class="empty-state">Порученных открытых задач не найдено.</div>')+
   '<p class="mini delegated-hint">В старых задачах без отметки о назначении автор может быть неизвестен.</p>';
 }
 function revealWorkspaceFilter(){
-  const active=$('taskStream').querySelector('.ws-tabs .btn[aria-pressed=true]');
-  if(!active||active.closest('.expanded'))return;
-  const bar=active.parentElement;
-  bar.parentElement.querySelector('.ws-expand-filters').hidden=bar.scrollHeight<=bar.clientHeight+1;
-  const box=bar.getBoundingClientRect(),r=active.getBoundingClientRect();
-  bar.scrollTop+=r.top-box.top;
+  const tabs=$('taskStream').querySelector('.ws-tabs');
+  if(!tabs?.clientWidth)return;
+  const bar=tabs.firstElementChild,more=tabs.querySelector('.ws-expand-filters');
+  if(more.getAttribute('aria-expanded')==='true')$('workspaceMenu').hidePopover();
+  bar.style.maxWidth='';
+  const gap=parseFloat(getComputedStyle(bar).columnGap);
+  const filters=[...bar.children].map(b=>({b,width:b.getBoundingClientRect().width+gap,active:b.getAttribute('aria-pressed')==='true'}));
+  more.hidden=filters.reduce((sum,f)=>sum+f.width,-gap)<=tabs.clientWidth;
+  const available=tabs.clientWidth-(more.hidden?0:more.offsetWidth+parseFloat(getComputedStyle(tabs).columnGap));
+  // Резервируем место под выбор и включённые фильтры CRM. Остальные показываем целиком, по порядку.
+  let used=filters.reduce((sum,f)=>f.active?sum+f.width:sum,-gap),overflow=false;
+  for(const {b,width,active} of filters){
+    if(!active){
+      if(used+width>available)overflow=true;
+      if(!overflow)used+=width;
+    }
+    const extra=!active&&overflow;
+    b.classList.toggle('ws-overflow',extra);
+    b.tabIndex=extra?-1:0;
+  }
+  if(!more.hidden)bar.style.maxWidth=Math.ceil(used)+'px';
+  bar.scrollLeft=0;
+}
+function showWorkspaceFilters(trigger){
+  const menu=$('workspaceMenu');
+  if(menu.matches(':popover-open')&&menu.querySelector('.ws-filter-option')){menu.hidePopover();return}
+  menu.onclick=null;
+  const filters=trigger.previousElementSibling.children;
+  menu.replaceChildren(...Array.from(filters,source=>{
+    const option=document.createElement('button'),stats=source.querySelector('small'),count=source.querySelector('.ws-count');
+    option.type='button';option.className='ws-filter-option';
+    option.setAttribute('aria-pressed',source.getAttribute('aria-pressed'));
+    option.title=source.title;
+    option.textContent=source.firstChild.textContent;
+    if(stats)option.appendChild(document.createElement('small')).textContent=stats.textContent;
+    else if(count)option.append(count.cloneNode(true));
+    option.onclick=()=>{menu.hidePopover();source.click()};
+    return option;
+  }));
+  showWorkspaceMenu(menu,trigger);
+  trigger.setAttribute('aria-expanded','true');
+  menu.addEventListener('beforetoggle',()=>trigger.setAttribute('aria-expanded','false'),{once:true});
 }
 function renderMyTasks(){
  const view=$('myTasksView'),el=$('taskStream'),ctx=workspaceContext();
@@ -4370,6 +4411,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.15-05',date:'15.12.2026',title:'Фильтры в одну строку',items:['В «Моих задачах» и «Поручениях» выбранные фильтры остаются на виду. Кнопка «Ещё» открывает все варианты со счётчиками поверх списка, не сдвигая задачи.']},
  {v:'2026.12.15-04',date:'15.12.2026',title:'Новые задачи в «Моём дне»',items:['В «Новое мне» первыми видны непросмотренные задачи и изменения из CRM, даже если задача уже в работе или без срока. Синяя точка означает новую задачу, оранжевая — изменение.','В очередь также попадают задачи, созданные вами через «+» без ответственного.']},
  {v:'2026.12.15-03',date:'15.12.2026',title:'Джарвис сам собирает карту продуктов',items:['Карта группирует проекты по группам, направлениям CRM и общему началу названий. Джарвис подбирает до трёх последних завершённых задач в каждом проекте.','Результаты можно сразу посмотреть в чате, открыть для показа и распечатать. Кнопка «Изменить» позволяет поправить продукт, добавить итог или выбрать задачи вручную.']},
  {v:'2026.12.15-02',date:'15.12.2026',title:'Прочтение напоминаний CRM',items:['В «Моём дне» кнопка «Понятно» дожидается синхронизации и подтверждает только выбранную просьбу. Новое напоминание по той же задаче остаётся видимым.','При сбое напоминание сохраняется, а кнопку можно нажать повторно.']},
@@ -7833,7 +7875,7 @@ document.addEventListener('keydown',e=>{
       b.setAttribute('aria-expanded',String(folded));return;
     }
     if(b.classList.contains('ws-expand-filters')){
-      b.setAttribute('aria-expanded',String(b.parentElement.classList.toggle('expanded')));revealWorkspaceFilter();return;
+      e.preventDefault();showWorkspaceFilters(b);return;
     }
     if(b.id==='densityToggle'){
       const next=document.body.dataset.density==='compact'?'comfort':'compact';
