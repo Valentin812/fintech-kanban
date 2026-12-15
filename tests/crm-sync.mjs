@@ -111,7 +111,8 @@ try {
       }
       if (b.action === 'reminder-seen') {
         if (b.productId !== 7 || b.id !== (crm.scenario?'616':'220')) throw new Error('Wrong CRM reminder');
-        if (crm.rejectAck) { await ok({error:'offline'},502); return; }
+        if (crm.rejectAck==='offline') return route.abort('internetdisconnected');
+        if (crm.rejectAck) { await ok({error:'unavailable'},crm.rejectAck); return; }
         if (crm.invalidAck) { await ok({seen:-1}); return; }
         crm.notice = false;
         await ok({seen:crm.seen??2}); return;
@@ -266,10 +267,13 @@ try {
   await page.waitForFunction(()=>document.activeElement?.id==='newComment');
   await page.locator('#closeDrawer').click();
   assert.ok(await notice.locator('[data-crm-ack]').isVisible());
-  crm.rejectAck = true;
-  await notice.locator('[data-crm-ack]').click();
-  await until(() => page.evaluate(() => !window.__crm.state.busy));
-  if (!await notice.locator('[data-crm-ack]').isVisible()) throw new Error('Failed acknowledgement lost reminder');
+  for(const [status,message] of [[401,/Войдите в Канбан заново/],[429,/Слишком много запросов/],[502,/не подтвердила/],['offline',/не подтвердила/]]){
+    crm.rejectAck=status;
+    await notice.locator('[data-crm-ack]').click();
+    await until(() => page.evaluate(() => !window.__crm.state.busy));
+    assert.match(await page.locator('#toast').textContent(),message);
+    assert.ok(await notice.locator('[data-crm-ack]:enabled').isVisible(),`Retry available after ${status}`);
+  }
   crm.rejectAck = false;
   await notice.locator('[data-crm-ack]').click();
   await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
@@ -812,10 +816,44 @@ try {
   await until(()=>page.evaluate(()=>!window.__crm.state.busy));
   assert.ok(await notice.locator('[data-crm-ack]').isEnabled());
   crm.invalidAck=false;crm.seen=0;
+  const ackCalls=()=>crm.calls.filter(b=>b.action==='reminder-seen').length;
+  const ackDuringPull=async change=>{
+    const before=ackCalls();
+    let resume;
+    crm.holdPull=new Promise(resolve=>{resume=resolve});
+    const started=page.waitForRequest(r=>r.url().endsWith('/crm-sync')&&r.postDataJSON()?.action==='pull');
+    await page.evaluate(()=>{window.delayedSync=window.__crm.sync(false)});
+    await started;
+    const button=notice.locator('[data-crm-ack]');
+    await button.click();
+    await page.evaluate(()=>refreshDayReminders());
+    assert.ok(await button.isDisabled(),'Acknowledgement survives a refresh of the reminder section');
+    assert.match(await button.innerText(),/Ждём CRM/);
+    assert.equal(ackCalls(),before,'Do not acknowledge before the active pull finishes');
+    change();
+    resume();crm.holdPull=null;
+    await page.evaluate(()=>window.delayedSync);
+    await page.waitForFunction(()=>!window.__crm.state.busy&&!document.querySelector('[data-crm-ack]:disabled'));
+    return ackCalls()-before;
+  };
+  assert.equal(await ackDuringPull(()=>{notice616.at='2026-12-14T05:10:00Z';notice616.count++}),0,
+    'A newer request for the same task must not be acknowledged by an earlier click');
+  assert.match(await notice.textContent(),/×4/);
+  assert.equal(await ackDuringPull(()=>{crm.damaged=true}),0,'Do not acknowledge an unverified copy retained after an incomplete pull');
+  assert.equal(await dayBadge.textContent(),'2');
+  crm.damaged=false;
+  const retryStart=crm.calls.length;
   await notice.locator('[data-crm-ack]').click();
+  await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
+  assert.deepEqual(crm.calls.slice(retryStart).filter(b=>['pull','reminder-seen'].includes(b.action)).map(b=>b.action),
+    ['pull','reminder-seen'],'Retry verifies the incomplete response before writing');
+  crm.notice=true;
+  await syncNow();
+  assert.equal(await ackDuringPull(()=>{}),1,'A matching reminder is acknowledged exactly once after sync, including seen=0');
   await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
   assert.equal(await notice.locator('[data-day-ack]').count(),1,'CRM acknowledgement does not read Supabase requests');
   assert.equal(await dayBadge.textContent(),'1');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('fintech-crm-day:'+cloudSession.user.id)).products[0][1].reminders.length),0);
   crm.notice=true;
   await syncNow();
   const beforeMove=crm.calls.length;
@@ -882,6 +920,17 @@ try {
   await page.reload();
   await page.locator('#crmLoadWarning').waitFor();
   assert.equal(await page.evaluate(()=>crmDayReminders().length),1,'Reload with failed sync retains reminders');
+  const beforeRetry=ackCalls();
+  await page.locator('#dayNav').click();
+  await notice.locator('[data-crm-ack]').click();
+  await page.waitForFunction(()=>!window.__crm.state.busy&&document.querySelector('[data-crm-ack]:enabled'));
+  assert.equal(ackCalls(),beforeRetry,'Cached reminders are not written while offline');
+  crm.offline=false;
+  await notice.locator('[data-crm-ack]').click();
+  await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
+  assert.equal(ackCalls(),beforeRetry+1,'One click verifies the saved reminder and acknowledges it after reconnecting');
+  crm.offline=true;crm.notice=true;
+  await syncNow();
   await page.locator('[data-my-delegated]').click();
   assert.equal((await titles()).length,3,'Reload retains assignments');
   crm.offline=false;
@@ -975,17 +1024,26 @@ try {
   assert.equal((await ST('812')).checklist[0].text,'Проверить');
   assert.ok(await page.locator('#crmLoadWarning').isHidden());
   assert.ok(crm.calls.slice(budgetStart).every(b=>['pull','task','comments'].includes(b.action)));
+  crm.notice=true;
+  notice616.at='2026-12-14T05:23:00Z';
+  await syncNow();
+  assert.equal(await notice.locator('[data-crm-ack]').count(),1);
   await page.locator('#workspaceNotes .qn-input').fill('Черновик первого пользователя');
   await page.locator('#globalSearch').fill('Карточка');
   await page.evaluate(()=>openStandaloneTask(standaloneTasks.find(t=>t.crm?.id==='622').id));
   await page.locator('#crmInfo [data-crm-detach]').click();
   await page.locator('.crm-dialog').waitFor();
-  crm.notice=true;
   let releasePull;
   crm.holdPull=new Promise(resolve=>{releasePull=resolve});
   const pendingRequest=page.waitForRequest(r=>r.url().endsWith('/crm-sync')&&r.postDataJSON()?.action==='pull');
   await page.evaluate(()=>{window.delayedSync=window.__crm.sync(true)});
   await pendingRequest;
+  const beforeSwitch=ackCalls();
+  await page.evaluate(()=>{
+    const n=crmDayReminders()[0];
+    if(!n)throw new Error('Expected a pending reminder before sign-out');
+    window.delayedAck=window.__crm.ackReminder(n);
+  });
   const switched=await page.evaluate(async()=>{
     await clearLocalCloudSession('Тест');
     cloudSession={user:{id:'other-user'},access_token:'mock-other'};
@@ -1000,7 +1058,8 @@ try {
   assert.equal(await page.locator('#globalSearchResults button').count(),0);
   assert.equal(await page.locator('#workspaceNotes .qn-input').inputValue(),'');
   releasePull();
-  await page.evaluate(()=>window.delayedSync);
+  await page.evaluate(()=>Promise.all([window.delayedSync,window.delayedAck]));
+  assert.equal(ackCalls(),beforeSwitch,'A queued acknowledgement cannot cross a session change');
   assert.deepEqual(await page.evaluate(()=>[crmDayReminders().length,standaloneTasks.length,window.__crm.state.ready]),[0,0,false]);
   if (pageErrors.length) throw new Error('Page errors: ' + pageErrors.join('; '));
   console.log('CRM sync OK');
