@@ -536,9 +536,21 @@ try {
   await page.locator('#myTasksView .mytask-group-crmnew .mytask-row', { hasText: 'Свежая из CRM' }).waitFor({ timeout: 5000 });
   if (await page.evaluate(() => document.querySelector('#myTasksView .mytask-group h4').textContent.indexOf('Новое из CRM') < 0)) throw new Error('Fresh block must be first');
   await page.locator('#myTasksView .mytask-row', { hasText: 'Свежая из CRM' }).locator('.crm-fresh:not(.upd)').waitFor();
-  await page.evaluate((id) => openStandaloneTask(id), (await ST('280')).id);
+  await page.locator('#dayNav').click();
+  const dayNews=page.locator('.myday-new [data-day-task]');
+  const news280=dayNews.filter({hasText:'Свежая из CRM'});
+  assert.equal(await news280.count(),1,'Unseen CRM task already in progress, without a deadline');
+  assert.ok(await news280.locator('.crm-fresh:not(.upd)').isVisible());
+  assert.equal((await ST('280')).crm.seen,false,'Visiting My Day does not mark new tasks as read');
+  const dayTotal=await page.locator('#dayUnique').textContent();
+  await news280.locator('.mytask-title').click();
+  assert.equal(await page.evaluate(()=>currentDrawerTask().crm.id),'280');
   await until(async () => (await ST('280')).crm.seen === true, 5000);
   await page.evaluate(() => closeDrawer());
+  assert.equal(await news280.count(),0);
+  assert.equal(await page.locator('.myday-inbox [data-day-task]',{hasText:'Свежая из CRM'}).count(),1);
+  assert.equal(await page.locator('#dayUnique').textContent(),dayTotal,'An inbox task listed in two sections counts once');
+  await page.locator('#myTasksNav').click();
   // Наша правка заголовка, вернувшаяся из CRM, не помечает «изменена».
   await page.evaluate((id) => { const t = standaloneTasks.find((x) => x.id === id); t.title = 'Моя правка 280'; save(); }, (await ST('280')).id);
   await until(() => crm.calls.some((c) => c.action === 'update' && c.id === '280' && c.fields.title === 'Моя правка 280'), 10000);
@@ -550,8 +562,14 @@ try {
   await until(async () => (await ST('280')).crm.upd === true, 10000);
   await page.evaluate(() => { window.myTasksFilter = 'focus'; switchView('mytasks'); });
   await page.locator('#myTasksView .mytask-row', { hasText: 'Правка из CRM' }).locator('.crm-fresh.upd').waitFor({ timeout: 5000 });
+  await page.locator('#dayNav').click();
+  assert.ok(await dayNews.filter({hasText:'Правка из CRM'}).locator('.crm-fresh.upd').isVisible());
+  await page.locator('#myTasksNav').click();
   await page.locator('[data-crm-seen-all]').click();
   await until(async () => (await ST('280')).crm.upd === false, 5000);
+  await page.locator('#dayNav').click();
+  assert.equal(await dayNews.filter({hasText:'Правка из CRM'}).count(),0,'Viewing updates in My Tasks clears them in My Day');
+  await page.locator('#myTasksNav').click();
   // Метка на своей карточке: проект CRM → исполнитель → задача создаётся в CRM со статусом, сроками и чек-листом.
   await page.evaluate(() => { standaloneTasks.push({ id: 9100, title: 'Сверить смету', start: '20.10.2026', end: '10.11.2026', status: 'В работе', owner: '', description: 'Материалы и работы', comment: '', checklist: [{ text: 'Материалы', done: false }, { text: 'Работы', done: true }] }); openStandaloneTask(9100); });
   await page.locator('[data-crm-attach]').click();
