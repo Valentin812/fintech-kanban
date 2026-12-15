@@ -1,0 +1,140 @@
+// node --experimental-strip-types tests/login-alias.mjs
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire, registerHooks } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const origin = 'https://valentin812.github.io', site = origin + '/fintech-kanban/';
+const api = 'https://vdlfdnhfiiltdyrucdtn.supabase.co';
+const user = { id: '00000000-0000-4000-8000-000000000001', email: 'owner@example.test', user_metadata: {} };
+const password = ` ${crypto.randomUUID()} `;
+const session = { user, access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID(), expires_in: 3600, token_type: 'bearer' };
+const env = { SUPABASE_URL: api, SUPABASE_ANON_KEY: 'public', SUPABASE_SERVICE_ROLE_KEY: 'server' };
+let handler, failure, signIns = 0;
+const errors = [], resets = [], logins = [];
+
+// Настоящий обработчик Edge Function с подменой только Supabase и Deno.
+globalThis.Deno = { env: { get: key => env[key] }, serve: fn => { handler = fn; } };
+globalThis.mockClient = (url, key, options) => {
+  if (url !== api || options.auth.persistSession !== false || options.auth.autoRefreshToken !== false) errors.push('Unsafe client');
+  if (key === 'server') return {
+    from: table => ({ select: column => ({ eq: (field, value) => ({ single: async () => {
+      if (table !== 'kanban_admins' || column !== 'user_id' || field !== 'is_owner' || value !== true) errors.push('Invalid owner lookup');
+      return failure === 'ambiguous' ? { error: { message: user.email } } : { data: { user_id: user.id } };
+    } }) }) }),
+    auth: { admin: { getUserById: async id => ({ data: { user: { ...user, id } } }) } },
+  };
+  if (key !== 'public') errors.push('Unexpected authentication client');
+  return { auth: { signInWithPassword: async credentials => {
+    signIns++;
+    if (credentials.email !== user.email) errors.push('Incorrect account');
+    if (failure === 'unavailable') throw new Error(user.email);
+    if (failure === 'mismatch') return { data: { session: { ...session, user: { ...user, id: 'other' } } } };
+    if (failure === 'limit' || credentials.password !== password) return { error: { status: failure === 'limit' ? 429 : 400, message: user.email } };
+    return { data: { session } };
+  } } };
+};
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === 'https://esm.sh/@supabase/supabase-js@2') {
+      return { shortCircuit: true, url: 'data:text/javascript,export const createClient=globalThis.mockClient' };
+    }
+    return next(specifier, context);
+  },
+});
+await import('../supabase/functions/login-alias/index.ts');
+hooks.deregister();
+const invoke = (body, method = 'POST', from = origin) => handler(new Request(api + '/functions/v1/login-alias', {
+  method, headers: { origin: from, 'content-type': 'application/json' }, body: body && JSON.stringify(body),
+}));
+const login = 'valentin';
+const options = await invoke(null, 'OPTIONS');
+assert.equal(options.status, 204);
+assert.equal(options.headers.get('access-control-allow-origin'), origin);
+assert.equal((await invoke({ login, password }, 'POST', 'https://other.example.test')).status, 403);
+assert.equal((await invoke({ login: 'other', password })).status, 401);
+assert.equal(signIns, 0);
+for (const [mode, status] of [['ambiguous',503], ['mismatch',401], ['unavailable',503], ['limit',429]]) {
+  failure = mode;
+  const response = await invoke({ login, password });
+  assert.equal(response.status, status);
+  const text = await response.text();
+  assert.ok(![user.email, user.id, session.access_token, session.refresh_token, password].some(s => text.includes(s)));
+}
+failure = null;
+const ok = await invoke({ login, password, email: 'other@example.test', user_id: 'other' });
+assert.equal(ok.status, 200);
+assert.equal(ok.headers.get('cache-control'), 'no-store');
+assert.equal((await ok.json()).user.id, user.id);
+
+const html = await readFile('index.html');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined });
+try {
+  for (const width of [1280, 360]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 }, offline: true });
+    page.setDefaultTimeout(7500);
+    page.on('pageerror', e => errors.push(e.name));
+    await page.route('**/*', async route => {
+      const req = route.request(), url = new URL(req.url());
+      if (url.href === site) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+      if (url.origin !== api) return route.abort();
+      if (url.pathname === '/functions/v1/login-alias' && req.method() === 'POST') {
+        const body = req.postDataJSON();
+        logins.push(body.login);
+        const response = await invoke(body);
+        return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+      }
+      if (url.pathname === '/rest/v1/kanban_state' && req.method() === 'GET') {
+        if (url.searchParams.get('user_id') !== 'eq.' + user.id || req.headers().authorization !== 'Bearer ' + session.access_token) errors.push('Wrong board');
+        return route.fulfill({ json: [{ state: { data: [{ name: 'Existing', tasks: [{ id: 901, title: 'Сохранённая задача', owner: user.email, status: 'Очередь' }] }] } }] });
+      }
+      if (url.pathname === '/auth/v1/recover' && req.method() === 'POST') {
+        resets.push([req.postDataJSON(), url.searchParams.get('redirect_to')]);
+        return route.fulfill({ json: {} });
+      }
+      if (url.pathname === '/functions/v1/admin-users') return route.fulfill({ json: { users: [], me: { is_owner: true } } });
+      if (url.pathname.startsWith('/rest/v1/') && req.method() === 'GET') return route.fulfill({ json: [] });
+      errors.push(req.method() + ' ' + url.pathname);
+      return route.abort();
+    });
+    await page.goto(site);
+    const id = page.locator('#authEmail'), pass = page.locator('#authPassword');
+    assert.equal(await id.getAttribute('type'), 'text');
+    await id.fill(' Valentin ');
+    if (width === 1280) {
+      await page.locator('#authReset').click();
+      assert.match(await page.locator('#authStatus').textContent(), /email аккаунта/);
+      await page.locator('#authSignupTab').click();
+      assert.equal(await id.getAttribute('type'), 'email');
+      await pass.fill(password);
+      await page.locator('#authSubmit').click();
+      assert.match(await page.locator('#authStatus').textContent(), /регистрации укажи email/);
+      assert.equal(logins.length + resets.length, 0);
+      await page.locator('#authLoginTab').click();
+      await pass.fill('incorrect');
+      await page.locator('#authSubmit').click();
+      await page.locator('#authStatus').filter({ hasText: 'Неверный логин или пароль' }).waitFor();
+      assert.ok(await page.locator('.app').isHidden());
+      assert.equal(await page.evaluate(() => localStorage.getItem('fintech-kanban-session')), null);
+    }
+    await pass.fill(password);
+    await pass.press('Enter');
+    await page.locator('#taskStream .mytask-title', { hasText: 'Сохранённая задача' }).waitFor();
+    assert.equal(await pass.inputValue(), '');
+    assert.ok(await page.evaluate(secret => !JSON.stringify([localStorage, sessionStorage]).includes(secret), password));
+    if (width === 1280) {
+      await page.locator('#cloudButton').click();
+      await page.locator('#cloudChangePassword').click();
+      assert.equal(resets.length, 0);
+      await page.getByRole('button', { name: 'Отправить ссылку' }).click();
+      await page.locator('#toast').filter({ hasText: 'Проверь почту' }).waitFor();
+      assert.deepEqual(resets, [[{ email: user.email }, site]]);
+    }
+    await page.close();
+  }
+  assert.equal(logins.length, 3);
+  assert.deepEqual(errors, []);
+  console.log('Login alias OK: owner, error handling, two devices, password reset and existing board');
+} finally {
+  await browser.close();
+}

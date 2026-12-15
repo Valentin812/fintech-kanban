@@ -2710,7 +2710,7 @@ function cloudHeaders(extra={}){return Object.assign({'apikey':CLOUD_KEY,'Conten
 function cloudMessage(msg){const el=$('cloudStatus');if(el)el.textContent=msg}
 function renderAccountChip(){syncNotificationsWithSession();syncSharedWithSession();const email=cloudSession?.user?.email||'';const meta=cloudSession?.user?.user_metadata||{};const name=String(meta.full_name||meta.name||meta.display_name||email.split('@')[0]||'Аккаунт');$('accountName').textContent=name;$('accountSub').textContent=cloudSession?.access_token?'В сети':'Войти';$('accountAvatar').textContent=(name.trim()[0]||'A').toLocaleUpperCase();paintAccountAvatar();$('cloudTitle').textContent=cloudSession?.access_token?'Аккаунт':'Вход в аккаунт';$('cloudAccountSummary').hidden=!cloudSession?.access_token;$('cloudAccountSummary').innerHTML=cloudSession?.access_token?'<strong>'+esc(name)+'</strong>'+esc(email)+'<div style="margin-top:4px">Синхронизация включена</div>':'';$('cloudIntro').hidden=!!cloudSession?.access_token;$('cloudEmailField').hidden=!!cloudSession?.access_token;$('cloudPasswordField').hidden=!!cloudSession?.access_token;$('cloudLogin').hidden=!!cloudSession?.access_token;$('cloudSignup').hidden=!!cloudSession?.access_token;$('cloudStatus').hidden=!!cloudSession?.access_token;$('cloudButton').title=cloudSession?.access_token?('Аккаунт: '+email):'Войти в аккаунт'}
 async function refreshTelegramStatus(){const button=$('telegramLinkButton'),status=$('telegramLinkStatus');if(!cloudSession?.access_token||!cloudSession?.user?.id)return;button.disabled=true;button.textContent='Проверяем подключение…';try{const getTelegramRows=()=>cloudRequest('/rest/v1/messenger_accounts?select=provider_user_id&user_id=eq.'+encodeURIComponent(cloudSession.user.id)+'&provider=eq.telegram',{method:'GET'});let rows;try{rows=await getTelegramRows()}catch(err){if(!/jwt expired|token has expired|invalid jwt/i.test(String(err.message||err))||!cloudSession.refresh_token)throw err;const response=await fetch(CLOUD_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CLOUD_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:cloudSession.refresh_token})});const body=await response.text();let renewed=null;try{renewed=body?JSON.parse(body):null}catch(e){}if(!response.ok||!renewed?.access_token)throw new Error('Не удалось обновить сессию: '+(renewed?.msg||renewed?.message||renewed?.error_description||body||response.status));cloudSession=renewed;localStorage.setItem('fintech-kanban-session',JSON.stringify(renewed));renderAccountChip();rows=await getTelegramRows()}if(rows&&rows.length){button.textContent='✓ Telegram подключён';button.dataset.connected='true';status.textContent='Аккаунт Telegram привязан. Отправляйте Джарвису текст — он станет задачей в «Моих задачах». Проект можно указать так: #Автооплата. Подробнее — /help в боте.'}else{button.textContent='Подключить Telegram';button.dataset.connected='false';status.textContent=''}}catch(err){button.textContent='Подключить Telegram';button.dataset.connected='unknown';status.textContent='Ошибка проверки Telegram: '+String(err.message||err).slice(0,220);console.warn('Telegram status check failed',err)}finally{button.disabled=false}}
-function cloudOpen(){renderAccountChip();$('cloudModal').classList.add('show');$('cloudLogout').hidden=!cloudSession;$('cloudLogoutAll').hidden=!cloudSession;$('telegramLinkButton').hidden=!cloudSession;$('telegramLinkStatus').textContent='';if(cloudSession){$('cloudStatus').hidden=true;refreshTelegramStatus();refreshAdminAccess()}else{$('cloudStatus').hidden=false;cloudMessage('Войди или создай аккаунт. Локальные данные пока сохранены.')}}
+function cloudOpen(){renderAccountChip();$('cloudModal').classList.add('show');$('cloudLogout').hidden=!cloudSession;$('cloudLogoutAll').hidden=!cloudSession;$('cloudChangePassword').hidden=!cloudSession?.user?.email;$('telegramLinkButton').hidden=!cloudSession;$('telegramLinkStatus').textContent='';if(cloudSession){$('cloudStatus').hidden=true;refreshTelegramStatus();refreshAdminAccess()}else{$('cloudStatus').hidden=false;cloudMessage('Войди или создай аккаунт. Локальные данные пока сохранены.')}}
 function cloudClose(){ $('cloudModal').classList.remove('show') }
 function passwordMeetsPolicy(password){password=String(password||'');return password.length>=8&&/\p{L}/u.test(password)&&/\d/.test(password)}
 let adminUsersCache=[],adminMe={};
@@ -2737,14 +2737,34 @@ const isSend=e=>e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing;
 // В однострочных полях на телефоне (нет Ctrl) обычный Enter тоже сохраняет.
 const isSendLine=e=>isSend(e)||(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:coarse)').matches);
 async function cloudRequest(path,options={},retried=false){const response=await fetch(CLOUD_URL+path,{...options,headers:cloudHeaders(options.headers||{})});const body=await response.text();let parsed=null;try{parsed=body?JSON.parse(body):null}catch(e){}if(!response.ok){const msg=parsed?.msg||parsed?.message||parsed?.error_description||(typeof parsed?.error==='string'?parsed.error:'')||body||('HTTP '+response.status);if(!retried&&!path.startsWith('/auth/v1/token')&&/jwt expired|token has expired|invalid jwt/i.test(String(msg))&&await renewCloudSession())return cloudRequest(path,options,true);throw new Error(msg)}return parsed}
-async function cloudAuth(mode){const email=($('authEmail')?.value||$('cloudEmail').value).trim(),password=$('authPassword')?.value||$('cloudPassword').value;if(!email||!password){authMessage('Укажи email и пароль.');return}if(mode==='signup'&&!passwordMeetsPolicy(password)){authMessage('Пароль должен быть не короче 8 символов и содержать буквы и цифры.');return}
- authMessage(mode==='signup'?'Создаём аккаунт…':'Входим…');
+async function loginByAlias(login,password){
+ const response=await fetch(CLOUD_URL+'/functions/v1/login-alias',{method:'POST',headers:{apikey:CLOUD_KEY,'Content-Type':'application/json'},body:JSON.stringify({login,password}),redirect:'error',signal:AbortSignal.timeout(20000)}).catch(()=>null);
+ if(response?.status===401)throw new Error('Неверный логин или пароль.');
+ if(response?.status===429)throw new Error('Слишком много попыток. Попробуй позже.');
+ const result=response?.ok?await response.json().catch(()=>null):null;
+ if(!result?.access_token||!result.refresh_token||!result.user?.id||!result.user.email)throw new Error('Вход по логину недоступен. Используй email.');
+ return result;
+}
+const accountEmail=value=>/^[^\s@]+@[^\s@]+$/.test(value);
+async function cloudAuth(mode){
+ const main=$('authScreen').classList.contains('show'),message=main?authMessage:cloudMessage;
+ const email=$(main?'authEmail':'cloudEmail').value.trim(),passwordField=$(main?'authPassword':'cloudPassword'),password=passwordField.value;
+ const signup=mode==='signup',submit=$(main?'authSubmit':signup?'cloudSignup':'cloudLogin');
+ if(submit.disabled)return;
+ if(signup&&!accountEmail(email)){message('Для регистрации укажи email.');return}
+ if(!email||!password){message(signup?'Укажи email и пароль.':'Укажи email или логин и пароль.');return}
+ if(signup&&!passwordMeetsPolicy(password)){message('Пароль должен быть не короче 8 символов и содержать буквы и цифры.');return}
+ submit.disabled=true;
+ message(signup?'Создаём аккаунт…':'Входим…');
  try{
-  const authPath=mode==='signup'?('/auth/v1/signup?redirect_to='+encodeURIComponent('https://valentin812.github.io/fintech-kanban/')):'/auth/v1/token?grant_type=password';const result=await cloudRequest(authPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
-  if(!result?.access_token){authMessage('Аккаунт создан. Проверь почту и подтверди email, затем вернись сюда и войди.');return}
+  const authPath=signup?('/auth/v1/signup?redirect_to='+encodeURIComponent('https://valentin812.github.io/fintech-kanban/')):'/auth/v1/token?grant_type=password';
+  const result=!signup&&!email.includes('@')?await loginByAlias(email,password):await cloudRequest(authPath,{method:'POST',body:JSON.stringify({email,password})});
+  passwordField.value='';
+  if(!result?.access_token){message(signup?'Аккаунт создан. Проверь почту и подтверди email, затем вернись сюда и войди.':'Не удалось подтвердить вход. Попробуй ещё раз.');return}
   cloudSession=result;localStorage.setItem('fintech-kanban-session',JSON.stringify(result));$('cloudLogout').hidden=false;$('telegramLinkButton').hidden=false;renderAccountChip();authMessage('Вход выполнен. Загружаем твою доску…');
   document.querySelector('.app').hidden=false;$('authScreen').classList.remove('show');try{await cloudSyncOnLogin();$('cloudLogout').hidden=false;toast('Ты вошёл в свой Kanban')}catch(syncErr){console.error('Cloud sync failed',syncErr);document.querySelector('.app').hidden=true;$('authScreen').classList.add('show');authMessage('Вход выполнен, но не удалось синхронизировать данные: '+syncErr.message)}
- }catch(err){authMessage('Не удалось войти: '+err.message)}
+ }catch(err){message('Не удалось войти: '+err.message)}
+ finally{submit.disabled=false}
 }
 async function handleHashAuth(){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -4389,10 +4409,48 @@ if(!Array.isArray(data)||data.length===0)data=JSON.parse(JSON.stringify(original
 renderAll();
 function authMessage(msg){$('authStatus').textContent=msg}
 let authMode='login';
-function setAuthMode(mode){authMode=mode;$('authLoginTab').classList.toggle('active',mode==='login');$('authSignupTab').classList.toggle('active',mode==='signup');$('authHeading').textContent=mode==='signup'?'Создай аккаунт':'С возвращением';$('authDescription').textContent=mode==='signup'?'Зарегистрируйся — для тебя автоматически создастся пустой Kanban.':'Войди, чтобы открыть свои проекты и задачи.';$('authSubmit').textContent=mode==='signup'?'Создать аккаунт':'Войти';$('authReset').hidden=mode==='signup';$('authPassword').autocomplete=mode==='signup'?'new-password':'current-password';authMessage('')}
+function accountLoginField(input,signup){
+ const label=signup?'Email':'Email или логин';
+ input.type=signup?'email':'text';input.autocapitalize='none';input.spellcheck=false;
+ input.labels[0].textContent=label;input.placeholder=signup?'name@example.com':label;
+}
+function setAuthMode(mode){
+ authMode=mode;
+ const signup=mode==='signup';
+ $('authLoginTab').classList.toggle('active',!signup);$('authSignupTab').classList.toggle('active',signup);
+ $('authHeading').textContent=signup?'Создай аккаунт':'С возвращением';
+ $('authDescription').textContent=signup?'Зарегистрируйся — для тебя автоматически создастся пустой Kanban.':'Войди, чтобы открыть свои проекты и задачи.';
+ $('authSubmit').textContent=signup?'Создать аккаунт':'Войти';$('authReset').hidden=signup;
+ accountLoginField($('authEmail'),signup);
+ $('authPassword').autocomplete=signup?'new-password':'current-password';
+ $('authPassword').placeholder=signup?'Не менее 8 символов, буквы и цифры':'Пароль';
+ authMessage('');
+}
+setAuthMode('login');accountLoginField($('cloudEmail'),false);
 $('authLoginTab').addEventListener('click',()=>setAuthMode('login'));$('authSignupTab').addEventListener('click',()=>setAuthMode('signup'));$('authSubmit').addEventListener('click',()=>cloudAuth(authMode==='signup'?'signup':'login'));
 $('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')cloudAuth(authMode==='signup'?'signup':'login')});
-$('authReset').addEventListener('click',async()=>{const email=$('authEmail').value.trim();if(!email){authMessage('Сначала укажи email.');return}try{await cloudRequest('/auth/v1/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,redirect_to:'https://valentin812.github.io/fintech-kanban/'})});authMessage('Если аккаунт с таким email существует, инструкция для восстановления придёт на почту.')}catch(e){authMessage('Не удалось отправить письмо: '+e.message)}});
+async function sendPasswordLink(email,button,notify){
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  await cloudRequest('/auth/v1/recover?redirect_to='+encodeURIComponent('https://valentin812.github.io/fintech-kanban/'),{method:'POST',body:JSON.stringify({email})});
+  notify('Проверь почту: если аккаунт зарегистрирован, придёт ссылка для смены пароля.');
+ }catch{notify('Не удалось отправить письмо. Попробуй позже.')}
+ finally{button.disabled=false}
+}
+$('authReset').addEventListener('click',()=>{
+ const email=$('authEmail').value.trim();
+ if(!accountEmail(email)){authMessage('Для восстановления пароля укажи email аккаунта.');$('authEmail').focus();return}
+ sendPasswordLink(email,$('authReset'),authMessage);
+});
+$('cloudLogout').insertAdjacentHTML('beforebegin','<button class="btn" type="button" id="cloudChangePassword" hidden>Сменить пароль</button>');
+$('cloudChangePassword').onclick=()=>{
+ const email=cloudSession?.user?.email;if(!email)return;
+ cloudClose();
+ friendlyConfirm('Сменить пароль',`Отправить ссылку на ${email}? По ней можно задать новый пароль: от 8 символов, буквы и цифры.`,()=>{
+  if(cloudSession?.user?.email===email)sendPasswordLink(email,$('cloudChangePassword'),toast);
+ },'Отправить ссылку');
+};
 const themeToggle=$('themeToggle');function applyTheme(theme){const themes=['light','dark','win95','lamp','pixel','latte','cappuccino'];if(!themes.includes(theme))theme='light';document.body.dataset.theme=theme;document.body.classList.toggle('dark-theme',theme==='dark');themeToggle.value=theme;localStorage.setItem('fintech-kanban-theme',theme)}applyTheme(localStorage.getItem('fintech-kanban-theme')||'light');try{document.body.dataset.density=localStorage.getItem('fintech-kanban-density')||'comfort'}catch(e){}try{const gs=$('globalSearch');if(gs){gs.title='Быстрый поиск (клавиша /)';if(!gs.placeholder.includes('(/)'))gs.placeholder='Поиск по всем проектам… ( / )'}}catch(e){}document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;const gs=$('globalSearch');if(gs&&document.querySelector('.app')&&!document.querySelector('.app').hidden){e.preventDefault();gs.focus();gs.select()}});themeToggle.addEventListener('change',()=>applyTheme(themeToggle.value));$('teamTopButton').addEventListener('click',()=>switchView('people'));$('cloudButton').addEventListener('click',()=>{if($('cloudModal').classList.contains('show'))cloudClose();else cloudOpen()});$('cloudModal').addEventListener('click',e=>{if(e.target===$('cloudModal'))cloudClose()});document.addEventListener('click',e=>{if($('cloudModal').classList.contains('show')&&!e.target.closest('#cloudModal')&&!e.target.closest('#cloudButton'))cloudClose()});if($('cloudClose'))$('cloudClose').addEventListener('click',cloudClose);$('cloudSignup').addEventListener('click',()=>cloudAuth('signup'));$('cloudLogin').addEventListener('click',()=>cloudAuth('login'));$('cloudLogout').addEventListener('click',cloudLogout);$('cloudLogoutAll').addEventListener('click',()=>{if(confirm('Завершить сеансы на других устройствах? Текущий вход останется активным.'))cloudLogoutAll()});$('telegramLinkButton').addEventListener('click',async()=>{if(!cloudSession?.access_token){$('telegramLinkStatus').textContent='Сначала войди в облачный аккаунт.';return}$('telegramLinkButton').disabled=true;$('telegramLinkStatus').textContent='Создаём код привязки…';try{const result=await cloudRequest('/functions/v1/telegram-link-code',{method:'POST',headers:{Authorization:'Bearer '+cloudSession.access_token},body:'{}'});$('telegramLinkStatus').innerHTML='Код действует 10 минут. <a href="'+esc(result.start_url)+'" target="_blank" rel="noopener noreferrer">Открыть Telegram и привязать аккаунт</a><br>Если ссылка не открылась, отправь Джарвису код: <b>'+esc(result.code)+'</b>';}catch(err){$('telegramLinkStatus').textContent='Не удалось создать код: '+err.message}finally{$('telegramLinkButton').disabled=false}});
 function lockApp(message){document.querySelector('.app').hidden=true;$('authScreen').classList.add('show');if(message)authMessage(message)}
 renderAccountChip();
@@ -4413,6 +4471,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.15-08',date:'15.12.2026',title:'Вход по короткому логину',items:['Владелец может войти по короткому логину или email с тем же паролем на любом устройстве.','В меню «Аккаунт» → «Сменить пароль» можно запросить ссылку на почту.']},
  {v:'2026.12.15-07',date:'15.12.2026',title:'Кнопка «Понятно» в «Моём дне»',items:['Исправлен формат подтверждения, из-за которого CRM отклоняла нажатие «Понятно». Напоминание исчезает после подтверждения от CRM.']},
  {v:'2026.12.15-05',date:'15.12.2026',title:'Фильтры в одну строку',items:['В «Моих задачах» и «Поручениях» выбранные фильтры остаются на виду. Кнопка «Ещё» открывает все варианты со счётчиками поверх списка, не сдвигая задачи.']},
  {v:'2026.12.15-04',date:'15.12.2026',title:'Новые задачи в «Моём дне»',items:['В «Новое мне» первыми видны непросмотренные задачи и изменения из CRM, даже если задача уже в работе или без срока. Синяя точка означает новую задачу, оранжевая — изменение.','В очередь также попадают задачи, созданные вами через «+» без ответственного.']},
