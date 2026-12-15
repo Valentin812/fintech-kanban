@@ -74,6 +74,9 @@ jobs:
       - name: Run CRM logic test
         run: node --experimental-strip-types tests/crm-logic.mjs
 
+      - name: Run CRM reminder request test
+        run: node --experimental-transform-types tests/crm-reminder.mjs
+
       - name: Run CRM sync browser test
         run: node tests/crm-sync.mjs
 
