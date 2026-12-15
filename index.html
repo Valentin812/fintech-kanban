@@ -3708,24 +3708,21 @@ function renderDayReminders(host) {
     return wsIcon('bell')+(hit?`<button class="linkbtn ws-request" type="button" data-day-open>${text}${details}</button>`:`<div class="ws-request"><strong>${text}</strong>${details}</div>`);
   };
   if(external.length){
+    const displayed=crmDayForUser();
     for(const n of external){
       const hit=crmReminderTask(n);
       const when=Number.isFinite(Date.parse(n.at))?new Date(n.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'';
       const row=document.createElement('div');
       row.className='myday-entry';
       row.innerHTML=requestInfo(hit,n.sender,[when,'CRM №'+n.id,hit?.task.title||n.title||'Карточка недоступна',n.name,n.count>1&&'×'+n.count])+
-        `<div class="myday-reminder-actions"><button class="btn" type="button" data-crm-ack>Понятно</button>${hit?'<button class="btn" type="button" data-crm-reply>Ответить</button>':''}</div>`;
+        `<div class="myday-reminder-actions"><button class="btn" type="button" data-crm-ack="${esc(n.productId)}:${esc(n.id)}">Понятно</button>${hit?'<button class="btn" type="button" data-crm-reply>Ответить</button>':''}</div>`;
       const open=()=>openMyDayTask(hit.project,hit.task.id);
       row.querySelector('[data-day-open]')?.addEventListener('click',open);
       row.querySelector('[data-crm-reply]')?.addEventListener('click',()=>{open();$('newComment').focus()});
-      const ack=row.querySelector('[data-crm-ack]');
-      ack.onclick=async()=>{
-        ack.disabled=true;
-        try{await window.__crm.ackReminder(n)}
-        catch{ack.disabled=false;toast('CRM не подтвердила прочтение. Попробуйте ещё раз.')}
-      };
+      row.querySelector('[data-crm-ack]').onclick=()=>window.__crm.ackReminder(n,displayed);
       list.append(row);
     }
+    window.__crm.syncAckButtons();
   }
   if (!reminders.size && !external.length) {
     list.innerHTML = '<p class="mini">Новых просьб обновить статус нет.</p>';
@@ -4361,6 +4358,7 @@ new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).
 
 const CHANGELOG=[
  {v:'2026.12.15-03',date:'15.12.2026',title:'Джарвис сам собирает карту продуктов',items:['Карта группирует проекты по группам, направлениям CRM и общему началу названий. Джарвис подбирает до трёх последних завершённых задач в каждом проекте.','Результаты можно сразу посмотреть в чате, открыть для показа и распечатать. Кнопка «Изменить» позволяет поправить продукт, добавить итог или выбрать задачи вручную.']},
+ {v:'2026.12.15-02',date:'15.12.2026',title:'Прочтение напоминаний CRM',items:['В «Моём дне» кнопка «Понятно» дожидается синхронизации и подтверждает только выбранную просьбу. Новое напоминание по той же задаче остаётся видимым.','При сбое напоминание сохраняется, а кнопку можно нажать повторно.']},
  {v:'2026.12.15-01',date:'15.12.2026',title:'Рабочее пространство Джарвиса',items:['Карточка задачи, чат и настройки продолжают выбранную тему. На виду — «Классика», «Тёмная» и «Ламповая» с мягким фоном без желтизны. Остальные четыре палитры — в разделе «Ещё темы».','Календарь на неделю объединяет встречи Канбана, CRM и подключённого в CRM Google Календаря.','Джарвис подсказывает, как распределить нагрузку, и собирает карту продуктов из проектов и завершённых задач. Связи и результаты можно уточнить и показать отдельно.','«Итоги недели» в Канбане и Telegram сравнивают два периода по семь дней. В Telegram примеры берутся только из выбранных на карте задач.','При обновлении задач меню «Ещё» на телефоне остаётся открытым. После создания задачи в CRM выбор дополнительных ответственных доступен по окончании синхронизации.']},
  {v:'2026.12.14-03',date:'14.12.2026',title:'Рабочее пространство',items:['Мой день, личные задачи и поручения доступны в боковом меню, на телефоне — внизу экрана. Поиск по задачам, подзадачам, проектам и номерам CRM открывается по Ctrl+K.','В «Моём дне» можно добавить заметку, изменить статус задачи и посмотреть пояснение к каждой группе. Синий счётчик показывает число напоминаний.','Переключайтесь между списком и доской. При обновлении доска сохраняет положение прокрутки. Просроченные и сегодняшние задачи разделены, поручения собраны по сотрудникам.','При создании задачи можно сразу выбрать проект и прикрепить файлы. Статус меняется прямо в списке, на узком экране — через меню «…». Действие можно отменить.','В боковой панели — подсказки Джарвиса, сегодняшние встречи и быстрые заметки. Статус CRM и проверка по номеру — в шапке.','У заметок появился компактный вид. Нажмите на текст для правки или на «…», чтобы создать задачу. Выполненные заметки собраны отдельно.','При переносе между личными проектами сохраняются подзадачи, документы, связь с этапами, видимость, закрепление и порядок. Открывать подзадачи и закреплять карточки можно и без проекта.','Для задач CRM доступны только личные проекты. При фоновом обновлении CRM выбор исполнителей остаётся в форме до подтверждения.']},
  {v:'2026.12.14-02',date:'14.12.2026',title:'Оформление списков задач',items:['Во всех семи темах заметнее выбранные фильтры, сроки и счётчики поручений.','На компьютере подсказка Джарвиса появляется под доской и не сдвигает заголовки колонок.','Из меню аккаунта убран скрытый раздел с заготовками игр.']},
@@ -6801,13 +6799,17 @@ document.addEventListener('keydown',e=>{
     }
     $('crmInfo')?.setAttribute('aria-busy',String(S.busy));
   }
-  function setCrmBusy(busy){S.busy=busy;syncCrmControls()}
+  const idleWaiters=new Set(),pendingAcks=new Set();
+  function setCrmBusy(busy){
+    S.busy=busy;syncCrmControls();
+    if(!busy){for(const resume of idleWaiters)resume();idleWaiters.clear()}
+  }
   function resetCrm(){
     clearTimeout(S.pt);S.epoch++;
     window.workspaceAgenda.reset();
     document.querySelectorAll('.crm-dialog .friendly-cancel').forEach(b=>b.click());
     Object.assign(S,{last:0,ready:false,ops:{},url:'',warned:false,credsBad:false,only:false,gone:false,issues:[],notes:[],failure:false,legacyAsked:false});
-    S.probes.clear();S.later.clear();
+    S.probes.clear();S.later.clear();pendingAcks.clear();
     $('crmSyncInfo')?.remove();$('workspaceWarning').replaceChildren();document.querySelector('.jarvis-popup')?.remove();
     crmIdentity=null;
   }
@@ -7020,7 +7022,7 @@ document.addEventListener('keydown',e=>{
   function preparePull(r,user,issues,notes){
     if(!validId(r.me?.id)||!Array.isArray(r.products))throw new Error('CRM не вернула пользователя или направления');
     const id=String(r.me.id),prev=crmDayForUser(),same=prev?.id===id;
-    const products=new Map(same?prev.products:[]),batches=new Map();
+    const products=new Map(same?prev.products:[]),batches=new Map(),liveReminders=new Set();
     let truncated=!!r.truncated;
     for(const p of r.products){
       const key=String(p?.id);
@@ -7054,6 +7056,7 @@ document.addEventListener('keydown',e=>{
         if(!reminders.has(k)||Date.parse(n.at)>=Date.parse(reminders.get(k).at))
           reminders.set(k,{id:k,productId:p.id,name,title:rt.title,sender:n.sender,at:n.at,count:n.count});
       }
+      for(const n of reminders.values())liveReminders.add(n);
       if(!full)for(const n of old?.reminders||[]){
         const rt=tasks.get(n.id);
         if(!reminders.has(n.id)&&!rt?.archived&&!['done','cancelled'].includes(rt?.status))reminders.set(n.id,n);
@@ -7070,7 +7073,7 @@ document.addEventListener('keydown',e=>{
     if(truncated)issues.push('Список направлений неполный.');
     else if(![...batches.values()].some(p=>p.legacy))for(const key of products.keys())if(!batches.has(key))products.delete(key);
     if(!same)S.probes.clear();
-    crmIdentity={user,id,name:String(r.me.name||''),products,lastSuccess:same?prev.lastSuccess:0};
+    crmIdentity={user,id,name:String(r.me.name||''),products,liveReminders,lastSuccess:same?prev.lastSuccess:0};
     return {batches,truncated};
   }
   function removeReminder(productId,id){
@@ -7566,18 +7569,50 @@ document.addEventListener('keydown',e=>{
     projectMeta.__crm__={enabled:true};save();label();S.last=0;sync(true)});
   setInterval(()=>{if(enabled()&&document.visibilityState!=='hidden'&&Date.now()-S.last>EVERY)sync(false)},15000);
   const boot=setInterval(()=>{if(cloudStateReady&&signed()){clearInterval(boot);label();if(enabled())sync(false)}},1000);
-  async function ackReminder(n){
-    const session=crmDayForUser();
-    if(!session||session.cached||!crmDayReminders().includes(n)||S.busy)throw new Error('CRM busy');
-    setCrmBusy(true);
-    try{
-      const r=await call({action:'reminder-seen',productId:n.productId,id:n.id});
-      if(!Number.isSafeInteger(r?.seen)||r.seen<0)throw new Error('CRM response');
-      if(session!==crmDayForUser())return;
-      removeReminder(n.productId,n.id);
-    }finally{setCrmBusy(false)}
+  function syncAckButtons(){
+    for(const b of document.querySelectorAll('[data-crm-ack]')){
+      b.disabled=pendingAcks.has(b.dataset.crmAck);
+      b.textContent=b.disabled?'Ждём CRM…':'Понятно';
+    }
   }
-  window.__crm={sync,merge,mergeCl,diff,state:S,ackReminder,reset:resetCrm,taskLink,calendar:range=>call({...range,action:'calendar'})};
+  async function ackReminder(n,session=crmDayForUser()){
+    const epoch=S.epoch,key=`${n.productId}:${n.id}`;
+    const find=s=>s?.products.get(String(n.productId))?.reminders.find(x=>x.id===n.id);
+    if(!find(session)||pendingAcks.has(key))return;
+    const current=()=>activeSession(session.user,epoch)&&crmDayForUser()?.id===session.id;
+    if(!current())return;
+    pendingAcks.add(key);syncAckButtons();
+    try{
+      // Перепроверяем сохранённую копию после перезагрузки, сбоя или неполной выдачи.
+      const snapshot=crmDayForUser(),visible=find(snapshot);
+      if(!visible)return;
+      if(!S.busy&&(S.failure||!snapshot.liveReminders?.has(visible)))await sync(false);
+      while(S.busy&&current())await new Promise(resume=>idleWaiters.add(resume));
+      if(!current())return;
+      const fresh=crmDayForUser(),request=find(fresh);
+      if(!request)return; // Уже прочитано в другом клиенте или снято комментарием.
+      if(S.failure||!fresh.liveReminders?.has(request)){
+        toast('Не удалось сверить напоминание с CRM. Попробуйте ещё раз.');return;
+      }
+      // Сервер отмечает все просьбы по задаче. Не переносим нажатие на новую.
+      if(request.at!==n.at||request.count!==n.count||request.sender!==n.sender){
+        toast('По задаче пришло новое напоминание.');return;
+      }
+      setCrmBusy(true);
+      try{
+        const r=await call({action:'reminder-seen',productId:request.productId,id:request.id});
+        if(!Number.isSafeInteger(r?.seen)||r.seen<0)throw new Error('CRM response');
+        if(current()&&fresh===crmDayForUser())removeReminder(request.productId,request.id);
+      }finally{setCrmBusy(false)}
+    }catch(e){
+      if(current())toast(e.status===401?'Войдите в Канбан заново, чтобы подтвердить прочтение.':
+        e.status===429?'Слишком много запросов к CRM. Повторите позже.':
+        'CRM не подтвердила прочтение. Попробуйте ещё раз.');
+    }finally{
+      if(epoch===S.epoch){pendingAcks.delete(key);syncAckButtons()}
+    }
+  }
+  window.__crm={sync,merge,mergeCl,diff,state:S,ackReminder,syncAckButtons,reset:resetCrm,taskLink,calendar:range=>call({...range,action:'calendar'})};
 })();
 /* ===== Телефон: меню «⋯» со всеми вкладками проекта ===== */
 (function tabsMoreMenu(){
