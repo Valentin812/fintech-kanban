@@ -267,7 +267,7 @@ try {
   await page.waitForFunction(()=>document.activeElement?.id==='newComment');
   await page.locator('#closeDrawer').click();
   assert.ok(await notice.locator('[data-crm-ack]').isVisible());
-  for(const [status,message] of [[401,/Войдите в Канбан заново/],[429,/Слишком много запросов/],[502,/не подтвердила/],['offline',/не подтвердила/]]){
+  for(const [status,message] of [[401,/Войдите в Канбан заново/],[415,/не подтвердила/],[429,/Слишком много запросов/],[502,/не подтвердила/],['offline',/не подтвердила/]]){
     crm.rejectAck=status;
     await notice.locator('[data-crm-ack]').click();
     await until(() => page.evaluate(() => !window.__crm.state.busy));

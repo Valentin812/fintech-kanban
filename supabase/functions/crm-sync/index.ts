@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
     if (body?.action === "reminder-seen") {
       const id = String(body.id ?? "");
       if (!/^[1-9]\d{0,19}$/.test(id) || !Number.isSafeInteger(product) || product < 1) return json({ error: "Нет задачи." }, 400);
-      const result = await crm(`/api/tasks/${id}/reminder-seen`, { method: "POST", product });
+      const result = await crm(`/api/tasks/${id}/reminder-seen`, { method: "POST", product, body: {} });
       if (!Number.isSafeInteger(result?.seen) || result.seen < 0) return json({ error: "CRM не подтвердила прочтение." }, 502);
       return json({ seen: result.seen });
     }
