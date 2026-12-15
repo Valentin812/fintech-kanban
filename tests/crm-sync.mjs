@@ -72,9 +72,10 @@ try {
       return;
     }
     if (url.pathname === '/rest/v1/shared_projects' && request.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      await route.fulfill({ json: crm.shared?[{id:'team',name:'Общий',meta:{}}]:[] });
       return;
     }
+    if(['/rest/v1/shared_tasks','/rest/v1/shared_project_members'].includes(url.pathname)&&request.method()==='GET')return route.fulfill({json:[]});
     if (url.pathname === '/rest/v1/notifications' && request.method() === 'GET') {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
       return;
@@ -225,11 +226,38 @@ try {
   await syncNow();
   await page.locator('[data-my-delegated]').click();
   if (await page.locator('#myTasksView .mytask-row').count() !== 1 || !(await page.locator('#myTasksView .mytask-row').textContent()).includes(t221.title)) throw new Error('Delegated membership must use CRM selection');
+  await page.locator('.mytask-row .ws-more').click();
+  assert.equal(await page.locator('#workspaceMenu a').getAttribute('href'),'https://crm.example.test/?task=221&product=7');
+  await page.keyboard.press('Escape');
+  await page.locator('.mytask-row .ws-quick').click();
+  assert.deepEqual(await page.evaluate(()=>[currentDrawerTask().crm.id,document.activeElement.id]),['221','newComment']);
+  await page.locator('#closeDrawer').click();
+  assert.match(await page.locator('#workspaceFocus p').textContent(),/Сергей.*220/);
+  await page.locator('#workspaceFocus button').first().click();
+  assert.deepEqual(await page.evaluate(()=>[currentDrawerTask().crm.id,document.activeElement.id]),['220','newComment']);
+  await page.locator('#closeDrawer').click();
+  await page.setViewportSize({width:1000,height:700});
+  assert.ok(await page.locator('#workspaceAside').isVisible() && await page.locator('#workspaceShade').isHidden(),'Inline assistant fits beside tasks on a small laptop');
+  for(const width of [990,320]){
+    await page.setViewportSize({width,height:720});
+    await page.locator('#workspaceAside').waitFor({state:'hidden'});
+    await page.locator('#workspaceToggle').click();
+    await page.locator('#workspaceFocus').getByRole('button',{name:/Ответить/}).click();
+    assert.deepEqual(await page.evaluate(()=>[currentDrawerTask().crm.id,document.activeElement.id]),['220','newComment']);
+    assert.ok(await page.locator('#workspaceAside').isHidden()&&await page.locator('#workspaceShade').isHidden());
+    await page.locator('#newComment').click({trial:true});
+    await page.locator('#closeDrawer').click();
+  }
+  await page.setViewportSize({width:1280,height:850});
   await page.locator('[data-my-day="yes"]').click();
   const notice = page.locator('#myDayReminders');
   if (!(await notice.textContent()).includes('Сергей') || !(await notice.textContent()).includes('×2')) throw new Error('CRM reminder missing');
   assert.match(await notice.textContent(),/09:43/);
   assert.equal(crm.calls.filter(b=>b.action==='reminder-seen').length,0);
+  await notice.locator('[data-day-open] .mini',{hasText:'CRM №220'}).click();
+  assert.equal(await page.evaluate(()=>currentDrawerTask().crm.id),'220');
+  await page.locator('#closeDrawer').click();
+  assert.equal(crm.calls.filter(b=>b.action==='reminder-seen').length,0,'Opening the reminder by its task title does not acknowledge it');
   await notice.locator('[data-crm-reply]').click();
   assert.equal(await page.evaluate(()=>currentDrawerTask().crm.id),'220');
   await page.waitForFunction(()=>document.activeElement?.id==='newComment');
@@ -246,8 +274,13 @@ try {
   crm.partial = true;
   await syncNow();
   if (!await page.locator('#crmLoadWarning').isVisible()) throw new Error('Missing partial sync warning');
+  await page.locator('#crmLoadWarning').getByRole('button',{name:'Подробнее'}).click();
+  assert.ok(await page.locator('#crmSyncInfo .ws-crm-panel').isVisible());
+  assert.match(await page.locator('[data-crm-details]').textContent(),/Продажи/);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#crmSyncInfo .ws-crm-panel').isHidden());
   crm.partial = false;
-  await page.locator('#crmLoadWarning button').click();
+  await page.locator('#crmLoadWarning').getByRole('button',{name:'Повторить'}).click();
   await page.locator('#crmLoadWarning').waitFor({state:'hidden'});
   await page.locator('[data-my-filter="all"]').click();
   await page.evaluate(() => { standaloneTasks.push({id:990012,title:'Closed CRM fixture',status:'Готово',crm:{id:'fixture'}}); renderMyTasks(); });
@@ -255,7 +288,7 @@ try {
   await crmFilter.click();
   const crmRows=page.locator('#myTasksView .mytask-row:visible');
   if (await crmRows.count() !== 2 || !(await crmFilter.textContent()).includes('CRM · 2') ||
-      !(await page.locator('[data-my-filter="all"]').textContent()).endsWith('· 2')) throw new Error('All + CRM counts open CRM tasks without a project and excludes completed tasks');
+       await page.locator('[data-my-filter="all"] .ws-count').textContent()!=='2') throw new Error('All + CRM counts open CRM tasks without a project and excludes completed tasks');
   await crmFilter.click();
   await page.evaluate(() => { standaloneTasks=standaloneTasks.filter(t=>t.id!==990012); });
   // Метка «внешняя CRM» в списке задач без проекта, фильтр и карточка.
@@ -267,6 +300,18 @@ try {
   if (!(await page.locator('.mytask-filter-buttons [data-crm-only]').count())) throw new Error('CRM must be in the quick filters row');
   await page.locator('[data-crm-only]').click();
   if (await page.locator('#myTasksView .mytask-row:visible').count() !== 2) throw new Error('Filter must hide non-CRM rows');
+  await page.setViewportSize({width:320,height:680});
+  await page.evaluate(()=>renderAll());
+  await page.waitForFunction(()=>{
+    const bar=document.querySelector('.mytask-filter-buttons');
+    const box=bar.getBoundingClientRect();
+    const active=[...bar.querySelectorAll('[aria-pressed=true]')];
+    return active.length===2&&active.every(b=>{
+      const r=b.getBoundingClientRect();
+      return r.width>30&&r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1;
+    });
+  },null,{timeout:3000});
+  await page.setViewportSize({width:1280,height:850});
   await page.locator('[data-crm-only]').click();
   if (await page.locator('#myTasksView .mytask-row:visible').count() !== 3) throw new Error('Filter must show all again');
   await page.evaluate(() => { standaloneTasks = standaloneTasks.filter((t) => t.id !== 9001); });
@@ -427,14 +472,38 @@ try {
   await until(() => page.locator('.friendly-dialog').count());
   await page.keyboard.press('Escape');
   await page.evaluate(() => { document.querySelectorAll('.friendly-dialog').forEach((d) => d.closest('.modal,.friendly-back,body>div')?.remove()); });
+  await page.locator('#closeDrawer').click();
+  const projectName=await page.evaluate(()=>data.find(p=>!p.shared).name);
+  const beforeCreate=crm.calls.length;
+  await page.locator('#addInboxTask').click();
+  await page.locator('#standaloneProject').selectOption(projectName);
+  await page.locator('#standaloneTitle').fill('Передача проектной задачи');
+  await page.locator('#standaloneCrm').check();
+  await page.locator('#confirmStandaloneTask').click();
+  await page.locator('.friendly-dialog').waitFor();
+  assert.deepEqual(await page.evaluate(()=>[activeProject,currentDrawerTask().title,selectedStandaloneId]),[projectName,'Передача проектной задачи',null]);
+  await page.keyboard.press('Escape');
+  await page.locator('#closeDrawer').click();
+  assert.ok(!crm.calls.slice(beforeCreate).some(b=>b.action==='create'),'No CRM task until confirmed');
   // Удаление карточки: задача в CRM отменяется, карточка не возвращается.
   crm.tasks.push(T({ id: '260', title: 'Удалить с CRM', status: 'active', version: 1 }));
   await page.evaluate(() => { standaloneTasks.push({ id: 9600, title: 'Удалить с CRM', status: 'В работе', start: '', end: '', crm: { id: '260', productId: 7, version: 1, st: 'active', sent: [], cids: [], cseen: 0, cl: { ids: [], tot: 0, done: 0 }, cancelled: false, snap: { title: 'Удалить с CRM', description: '', status: 'В работе', end: '', start: '' } } }); });
   await page.evaluate(() => openStandaloneTask(9600));
   await page.locator('#deleteTask').click();
-  await page.locator('.friendly-dialog .btn.primary').click();
-  await until(() => crm.calls.some((c) => c.action === 'update' && c.id === '260' && c.fields.status === 'cancelled'));
+  let releaseDelete;
+  crm.holdUpdate=new Promise(resolve=>{releaseDelete=resolve});
+  try{
+    await page.locator('.friendly-dialog .btn.primary').click();
+    await until(() => crm.calls.some((c) => c.action === 'update' && c.id === '260' && c.fields.status === 'cancelled'));
+    await page.locator('#closeDrawer').click();
+    await page.evaluate(name=>{
+      const task=data.find(p=>p.name===name).tasks.find(t=>t.title==='Передача проектной задачи');
+      openMyDayTask(name,task.id);
+    },projectName);
+  }finally{releaseDelete();crm.holdUpdate=null}
   await until(() => page.evaluate(() => !standaloneTasks.some((x) => x.id === 9600)));
+  assert.equal(await page.evaluate(()=>currentDrawerTask()?.title),'Передача проектной задачи','Delayed deletion must not affect a different card opened in the meantime');
+  await page.locator('#closeDrawer').click();
   // Кнопки в карточке: «Выполнено» и «Отмена» закрывают задачу в CRM, карточка остаётся.
   crm.tasks.push(T({ id: '250', title: 'Закрыть кнопкой', status: 'active', version: 1 }), T({ id: '251', title: 'Отменить кнопкой', status: 'active', version: 1 }));
   await page.evaluate(() => { const mk = (id, cid, title) => ({ id, title, status: 'В работе', start: '', end: '', crm: { id: cid, productId: 7, version: 1, st: 'active', sent: [], cids: [], cseen: 0, cl: { ids: [], tot: 0, done: 0 }, cancelled: false, snap: { title, description: '', status: 'В работе', end: '', start: '' } } }); standaloneTasks.push(mk(9500, '250', 'Закрыть кнопкой'), mk(9501, '251', 'Отменить кнопкой')); });
@@ -498,6 +567,19 @@ try {
   // Изменить состав доп. ответственных из карточки: снять Андрея.
   await page.locator('[data-crm-add]').click();
   await page.locator('.friendly-dialog input[name=f0][value="103"]').uncheck();
+  // Фоновое обновление между выбором людей и нажатием «Сохранить» не теряет форму.
+  await until(()=>page.evaluate(()=>!window.__crm.state.busy));
+  let releaseDialogPull;
+  crm.holdPull=new Promise(resolve=>{releaseDialogPull=resolve});
+  try{
+    const request=page.waitForRequest(r=>r.url().endsWith('/crm-sync')&&r.postDataJSON()?.action==='pull');
+    await page.evaluate(()=>{window.syncWithDialog=window.__crm.sync(true)});
+    await request;
+    assert.ok(await dlg.locator('button[type=submit]').isDisabled());
+    await dlg.locator('form').evaluate(f=>f.requestSubmit());
+    assert.ok(await dlg.isVisible()&&!await dlg.locator('input[value="103"]').isChecked());
+  }finally{releaseDialogPull();crm.holdPull=null}
+  await page.evaluate(()=>window.syncWithDialog);
   await page.locator('.friendly-dialog button[type=submit]').click();
   await until(() => crm.calls.some((c) => c.action === 'update' && c.id === '300' && JSON.stringify(c.fields.additionalAssigneeIds) === '[]'));
   await until(async () => (await ST('300')).owner === 'Лена');
@@ -608,6 +690,13 @@ try {
   const imported=await page.evaluate(()=>standaloneTasks.map(t=>`${t.crm.productId}:${t.crm.id}`));
   assert.equal(imported.length,new Set(imported).size);
   assert.ok(imported.includes('7:379')&&imported.includes('8:379'));
+  await page.locator('#globalSearch').fill('CRM №379');
+  const globalMatches=page.locator('#globalSearchResults [data-global-task]');
+  assert.equal(await globalMatches.count(),2);
+  assert.equal(await globalMatches.filter({hasText:'Продажи'}).count(),1,'Identical CRM numbers show their directions');
+  await globalMatches.filter({hasText:'Второе направление'}).click();
+  assert.equal(await page.evaluate(()=>currentDrawerTask().crm.productId),8);
+  await page.locator('#closeDrawer').click();
   for(const id of ['618','619','620','625'])assert.ok(!imported.includes('7:'+id),'No archived/cancelled or new closed delegation '+id);
   assert.deepEqual(crm.calls.slice(start).filter(b=>!['pull','task','comments'].includes(b.action)).map(b=>b.action),[],'No reverse writes, even for multiline comments');
   const precision=await page.evaluate(()=>{
@@ -681,7 +770,9 @@ try {
   secondOwner.assignee='Андрей';
   await syncNow();
   await page.locator('[data-my-day="yes"]').click();
-  assert.equal(await page.locator('.myday-urgent [data-day-task]').count(),5,'Own burning includes today, excludes tomorrow');
+  assert.equal(await page.locator('.myday-urgent [data-day-task]').count(),4,'Only overdue tasks');
+  assert.equal(await page.locator('.myday-today [data-day-task]').count(),1,'One task due today, excludes tomorrow');
+  assert.match(await page.locator('.myday-today [data-day-task]').textContent(),/622/);
   assert.equal(await page.locator('.myday-control [data-day-task]').count(),3);
   assert.equal(await notice.locator('[data-crm-ack]').count(),1);
   await page.evaluate(()=>{
@@ -689,9 +780,15 @@ try {
     refreshDayReminders();renderNotifBadge();
   });
   assert.equal(await notice.locator('h4 span').textContent(),'2');
-  assert.match(await page.locator('[data-my-day="yes"]').textContent(),/🔔 2/);
+  const dayBadge=page.locator('[data-my-day="yes"] #dayCount');
+  assert.equal(await dayBadge.textContent(),'2');
+  assert.ok(await dayBadge.isVisible() && !(await dayBadge.locator('svg').count()),'The reminder badge contains only the count');
+  assert.equal(await dayBadge.getAttribute('aria-label'),'Напоминания: 2');
+  await notice.locator('[data-ws-group]').click();
+  assert.ok(await notice.locator('[data-crm-ack]').isHidden());
   await page.locator('#notifButton').click();
   await page.locator('[data-crm-report]').click();
+  assert.ok(await notice.locator('[data-crm-ack]').isVisible(),'Notification reveals a collapsed group');
   assert.equal(crm.calls.slice(start).filter(x=>x.action==='reminder-seen').length,0);
   crm.invalidAck=true;
   await notice.locator('[data-crm-ack]').click();
@@ -701,15 +798,47 @@ try {
   await notice.locator('[data-crm-ack]').click();
   await notice.locator('[data-crm-ack]').waitFor({state:'detached'});
   assert.equal(await notice.locator('[data-day-ack]').count(),1,'CRM acknowledgement does not read Supabase requests');
+  assert.equal(await dayBadge.textContent(),'1');
   crm.notice=true;
   await syncNow();
-  await page.evaluate(()=>{
-    const t=standaloneTasks.find(t=>t.crm.productId===7&&t.crm.id==='379');
-    standaloneTasks.splice(standaloneTasks.indexOf(t),1);data[0].tasks.push(t);
-    localStorage.setItem('fintech-kanban-hidden-tasks:'+cloudSession.user.id,JSON.stringify([pinKey(data[0].name,t.id)]));
-    window.myTasksDelegatedOwner='';window.myTasksDay=false;window.myTasksFilter='overdue';renderMyTasks();
-  });
+  const beforeMove=crm.calls.length;
+  crm.shared=true;
+  await page.evaluate(()=>loadSharedProjects());
+  await page.locator('#myTasksNav').click();
+  await page.locator('[data-my-filter=overdue]').click();
+  await page.locator('#addInboxTask').click();
+  await page.locator('#standaloneCrm').check();
+  await page.locator('#standaloneProject').selectOption('Общий');
+  assert.ok(await page.locator('#standaloneCrm').isHidden()&&!(await page.locator('#standaloneCrm').isChecked()),'A shared task cannot be sent to a personal CRM account');
+  await page.locator('#cancelStandaloneTask').click();
+  const moveRow=page.locator('#taskStream .mytask-row',{hasText:'Карточка 379'});
+  await moveRow.locator('.ws-more').click();
+  await page.locator('#workspaceMenu [data-choice=hide]').click();
+  await page.locator('#myTasksVisibility').selectOption('hidden');
+  await moveRow.locator('.ws-more').click();
+  await page.locator('#workspaceMenu [data-choice=project]').click();
+  assert.deepEqual(await page.locator('.move-modal [data-project-index]').evaluateAll(list=>list.map(b=>b.firstChild.textContent)),['Личный'],'Only personal projects support CRM synchronization');
+  await page.locator('.move-modal [data-project-index]').click();
+  assert.equal(await moveRow.getAttribute('data-my-project'),'Личный');
+  await page.evaluate(()=>{data[0].tasks[0].crm.upd=true;renderMyTasks()});
+  assert.ok(await moveRow.locator('.crm-fresh.upd').isVisible());
+  await moveRow.locator('.mytask-title').click();
+  assert.equal(await page.evaluate(()=>currentDrawerTask().crm.upd),false,'Opening a project card clears its local update marker');
+  await page.locator('#removeFromProject').click();
+  await page.locator('.friendly-dialog .btn.primary').click();
+  assert.equal(await moveRow.getAttribute('data-my-project'),'','The task stays hidden when returned to the inbox');
+  await moveRow.locator('.mytask-title').click();
+  await page.locator('#standaloneToProject').click();
+  await page.locator('.move-modal [data-project-index]').click();
+  await page.locator('#myTasksVisibility').selectOption('visible');
   await syncNow();
+  assert.deepEqual(await page.evaluate(()=>[...allTasks(),...standaloneTasks].filter(t=>t.crm?.id==='379').map(t=>[t.crm.productId,t.project||''])),[[7,'Личный'],[8,'']],'Sync preserves the project and does not duplicate or move the other direction');
+  assert.ok(crm.calls.slice(beforeMove).every(b=>['pull','task','comments'].includes(b.action)),'Local moves and visibility do not write to CRM');
+  await page.evaluate(()=>shareActiveProject());
+  assert.equal(await page.locator('.friendly-dialog').count(),0);
+  assert.match(await page.locator('#toast').textContent(),/задачи CRM/);
+  crm.shared=false;
+  await page.evaluate(()=>loadSharedProjects());
   assert.equal((await titles()).length,3);
   assert.equal(await page.evaluate(()=>deadlineItems().filter(d=>d.kind==='overdue').length),3);
   const syncInfo=page.locator('#crmSyncInfo');
@@ -739,7 +868,7 @@ try {
   await page.locator('[data-my-delegated]').click();
   assert.equal((await titles()).length,3,'Reload retains assignments');
   crm.offline=false;
-  await page.locator('#crmLoadWarning button').click();
+  await page.locator('#crmLoadWarning').getByRole('button',{name:'Повторить'}).click();
   await page.locator('#crmLoadWarning').waitFor({state:'hidden'});
   assert.equal(await page.evaluate(()=>data[0].tasks[0].crm.id),'379');
   crm.tasks.find(t=>t.id==='575').assigneeId='105';
@@ -804,6 +933,19 @@ try {
   assert.equal(pendingEdit.description,'Версия 2','An edit made during PATCH must stay pending');
   await syncNow();
   assert.equal(crm.tasks.find(t=>t.id==='616').description,'Версия 2');
+  const beforeQuick=crm.calls.length;
+  await page.locator('#myTasksNav').click();
+  await page.locator('[data-my-filter=active]').click();
+  const target=page.locator('#taskStream .mytask-row',{hasText:'Карточка 622'});
+  await target.locator('.ws-quick').click();
+  await syncNow();
+  assert.equal((await ST('622')).crm.st,'done');
+  await page.locator('#undoToast button').click();
+  await syncNow();
+  assert.equal((await ST('622')).crm.st,'new');
+  assert.deepEqual(crm.calls.slice(beforeQuick).filter(b=>b.action==='update').map(b=>[b.productId,b.id,b.fields]),
+    [[7,'622',{status:'done'}],[7,'622',{status:'new'}]],'Quick completion and undo only update the selected task');
+  await page.locator('#dayNav').click();
   const budgetStart=crm.calls.length;
   for(let i=0;i<13;i++)crm.tasks.push(task(800+i,{clTotal:1,checklist:[{id:String(i+1),title:'Проверить',completed:false}]}));
   crm.comments.push({id:'1001',task_id:'616',body:'Новый ответ',created_at:'2026-12-14T05:10:00Z',author_name:'Коллега'});
@@ -816,6 +958,11 @@ try {
   assert.equal((await ST('812')).checklist[0].text,'Проверить');
   assert.ok(await page.locator('#crmLoadWarning').isHidden());
   assert.ok(crm.calls.slice(budgetStart).every(b=>['pull','task','comments'].includes(b.action)));
+  await page.locator('#workspaceNotes .qn-input').fill('Черновик первого пользователя');
+  await page.locator('#globalSearch').fill('Карточка');
+  await page.evaluate(()=>openStandaloneTask(standaloneTasks.find(t=>t.crm?.id==='622').id));
+  await page.locator('#crmInfo [data-crm-detach]').click();
+  await page.locator('.crm-dialog').waitFor();
   crm.notice=true;
   let releasePull;
   crm.holdPull=new Promise(resolve=>{releasePull=resolve});
@@ -830,6 +977,11 @@ try {
     return [crmDayReminders().length,dayReminderCount(),document.querySelector('#myTasksView').textContent.includes('Сергей'),window.__crm.state.ready];
   });
   assert.deepEqual(switched,[0,0,false,false]);
+  assert.equal(await page.evaluate(()=>window.__undo.size()),0,'Undo history is private to the previous account');
+  assert.equal(await page.locator('.crm-dialog,#drawer.open,#overlay.show,#crmInfo').count(),0,'No previous account task or CRM form after sign-out');
+  assert.equal(await page.locator('#globalSearch').inputValue(),'');
+  assert.equal(await page.locator('#globalSearchResults button').count(),0);
+  assert.equal(await page.locator('#workspaceNotes .qn-input').inputValue(),'');
   releasePull();
   await page.evaluate(()=>window.delayedSync);
   assert.deepEqual(await page.evaluate(()=>[crmDayReminders().length,standaloneTasks.length,window.__crm.state.ready]),[0,0,false]);

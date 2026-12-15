@@ -19,7 +19,7 @@ const session = { access_token: 'm', refresh_token: 'r', user: { id: ME, email: 
 const proj = (name) => ({ name, tasks: [{ id: name.length * 100 + 1, title: 'T ' + name, status: 'Очередь', owner: '', end: '', description: '', comment: '' }] });
 let remoteStamp = '2026-10-27T05:00:00Z';
 const remoteState = { data: [proj('Альфа'), proj('Бета'), proj('Гамма')], projectMeta: {}, standaloneTasks: [], members: [] };
-let lastState = null;
+let lastState = null, holdSave;
 try {
   const context = await browser.newContext({ viewport: { width: 1300, height: 800 } });
   const page = await context.newPage();
@@ -31,7 +31,11 @@ try {
     if (url.origin !== 'https://vdlfdnhfiiltdyrucdtn.supabase.co') return route.abort();
     if (url.pathname === '/auth/v1/user') return ok(session.user);
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') return ok([{ user_id: ME, updated_at: remoteStamp, state: remoteState }]);
-    if (url.pathname === '/rest/v1/kanban_state') { try { lastState = JSON.parse(request.postData()); } catch (e) {} return route.fulfill({ status: 201, body: '' }); }
+    if (url.pathname === '/rest/v1/kanban_state') {
+      lastState = request.postDataJSON().state;
+      if (holdSave) await holdSave;
+      return route.fulfill({ status: 201, body: '' });
+    }
     if (url.pathname === '/functions/v1/admin-users') return ok({ error: 'F' }, 403);
     if (url.pathname.startsWith('/rest/v1/')) return ok([]);
     return ok({}, 501);
@@ -58,6 +62,19 @@ try {
   remoteStamp = '2026-10-27T05:10:00Z';
   await page.evaluate(() => window.__pullPersonal());
   assert((await notes()).includes('Локальная'), 'Local unsaved edit is not overwritten');
+  // Отмена завершения во время отправки должна сохраниться и на другом устройстве.
+  await page.locator('[data-my-filter="all"]').click();
+  const isSave = r => r.method()==='POST' && r.url().includes('/rest/v1/kanban_state');
+  const first = page.waitForRequest(r=>isSave(r)&&r.postDataJSON().state.data[0].tasks[0].archived);
+  let release;
+  holdSave = new Promise(resolve=>{release=resolve});
+  try {
+    await page.locator('[data-my-project="Альфа"] .ws-quick').click();
+    await first;
+    await page.locator('#undoToast button').click();
+  } finally { release(); holdSave=null; }
+  await page.waitForResponse(r=>isSave(r.request())&&r.request().postDataJSON().state.data[0].tasks[0].status==='Очередь',{timeout:5000});
+  assert(!lastState.data[0].tasks[0].archived&&lastState.quickNotes[0].text==='Локальная','Follow-up save includes the undo and local notes');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Cloud pull OK: remote notes arrive, local edits kept');
 } finally {

@@ -42,7 +42,7 @@ let remoteState = {
 };
 const saves = [];
 const sharedId = '00000000-0000-4000-8000-000000000010';
-const sharedTask = task(80, 'Обновить статус в общем проекте', { owner: 'colleague@example.test', end: ddmmyy(20) });
+const sharedTask = task(80, 'Обновить статус в общем проекте', { owner: 'colleague@example.test', end: ddmmyy(20), delegatedBy:ME });
 let reminders = [], includeShared = false, scans = 0, acknowledged, sentReminder;
 
 try {
@@ -107,13 +107,17 @@ try {
   });
   assert(filterRows.selectsOnSameRow && filterRows.buttonsBelow, 'Project and visibility share the first row above quick filters');
   const visibleTasks = () => page.locator('#myTasksView .mytask-title').allTextContents();
+  const visibilityAction = async (label, title) => {
+    await page.getByRole('button', { name: `Действия: ${title}`, exact: true }).click();
+    await page.getByRole('button', { name: `${label}: ${title}`, exact: true }).click();
+  };
   await page.locator('[data-my-filter="all"]').click();
   let visible = await visibleTasks();
   assert(visible.includes('Открытая CRM') && visible.includes('Обычная') && !visible.some(title => title.startsWith('Готовая')), 'All includes open tasks from both projects, regardless of assignee');
   await projectFilter.selectOption('CRM');
   assert((await visibleTasks()).join() === 'Открытая CRM', 'CRM limits open tasks to the selected project');
   const visibility = page.locator('#myTasksVisibility');
-  await page.getByRole('button', { name: 'Скрыть: Открытая CRM', exact: true }).click();
+  await visibilityAction('Скрыть','Открытая CRM');
   assert((await visibleTasks()).length === 0, 'Hidden task leaves the default open list');
   await visibility.selectOption('withHidden');
   assert((await visibleTasks()).join() === 'Открытая CRM', 'Including hidden tasks preserves the project scope');
@@ -126,7 +130,7 @@ try {
   await page.locator('[data-my-filter="all"]').click();
   await visibility.selectOption('hidden');
   assert((await visibleTasks()).join() === 'Открытая CRM', 'Hidden task survives reload');
-  await page.getByRole('button', { name: 'Вернуть: Открытая CRM', exact: true }).click();
+  await visibilityAction('Вернуть','Открытая CRM');
   assert((await visibleTasks()).length === 0, 'Restoring removes the task from the hidden list');
   await visibility.selectOption('visible');
   await projectFilter.selectOption('CRM');
@@ -153,7 +157,7 @@ try {
   assert(await page.locator('#importantTask').getAttribute('aria-pressed') === 'true', 'Important should be toggled on');
   await page.keyboard.press('Escape');
 
-  // «Мои задачи»: no-project first, then pinned, then hot, then the rest.
+  // «Мои задачи»: сроки, задачи без проекта, закреплённые, важные и остальные.
   await page.evaluate((userId) => {
     data.find((p) => p.name === 'Alpha').tasks.push(
       { id: 91, title: 'Поручение Сергею', status: 'В работе', owner: 'Сухов Е.', delegatedBy: userId },
@@ -175,27 +179,27 @@ try {
   await page.locator('#myTasksProject').selectOption('');
   await page.locator('[data-delegated-owner="сухов е."]').click();
   assert((await delegatedTitles()).join() === 'Поручение Сергею', 'Employee filter limits tasks to one responsible person');
-  await page.getByRole('button', { name: 'Скрыть: Поручение Сергею', exact: true }).click();
+  await visibilityAction('Скрыть','Поручение Сергею');
   assert(!(await delegatedTitles()).includes('Поручение Сергею'), 'Hidden delegated task is excluded by default');
   await page.locator('#myTasksVisibility').selectOption('hidden');
   assert((await delegatedTitles()).join() === 'Поручение Сергею', 'Visibility filter can show hidden delegated tasks');
-  await page.getByRole('button', { name: 'Вернуть: Поручение Сергею', exact: true }).click();
+  await visibilityAction('Вернуть','Поручение Сергею');
   await page.locator('#myTasksVisibility').selectOption('visible');
   await page.locator('[data-my-day="no"]').click();
 
   const chips = await page.locator('.mytask-filters [data-my-filter]').evaluateAll((els) => els.map((e) => e.dataset.myFilter));
-  assert(chips.slice(0, 4).join() === 'focus,noproject,pinned,hot', `Chip order: ${chips}`);
+  assert(chips.join() === 'focus,overdue,today,active,noproject,pinned,hot,done,all', `Chip order: ${chips}`);
   assert(await page.locator('[data-my-filter="focus"]').getAttribute('aria-pressed') === 'true', '«Главное» is the default');
   const titles = await page.locator('#myTasksView .mytask-group h4').allTextContents();
-  assert(titles.map((t) => t.replace(/\s*\d+$/, '')).join('|') === 'Без проекта|Закреплённые|Горят и просрочены|Остальные активные', `Section order: ${titles}`);
+  assert(titles.map((t) => t.replace(/\s*\d+$/, '')).join('|') === 'Просрочено|Без проекта|Закреплённые|Важные и на завтра|Остальные активные', `Section order: ${titles}`);
   const rows = async (cls) => page.locator(`#myTasksView .mytask-group-${cls} .mytask-title`).allTextContents();
-  assert((await rows('noproject')).join('|').includes('Быстрая без проекта'), 'No-project tasks come first');
+  assert((await rows('noproject')).join('|').includes('Быстрая без проекта'), 'No-project tasks have their own group');
   assert((await rows('pinned')).join('|').includes('Закреплю потом'), 'A pinned task of someone else shows up under pinned');
   const hot = (await rows('hot')).join('|');
-  assert(hot.includes('Просроченная') && hot.includes('Помечу важной') && hot.includes('На завтра'), `Hot section: ${hot}`);
+  assert((await rows('overdue')).join()==='Просроченная' && !hot.includes('Просроченная') && hot.includes('Помечу важной') && hot.includes('На завтра'), `Separate overdue and hot sections: ${hot}`);
   assert(!hot.includes('Закреплю потом') && (await rows('rest')).join('|').includes('Обычная'), 'Tasks are listed once, plain ones go to the rest');
   assert(!(await page.locator('#myTasksView').textContent()).includes('Готовая'), 'Finished tasks stay out of the main view');
-  await page.getByRole('button', { name: 'Скрыть: Быстрая без проекта', exact: true }).click();
+  await visibilityAction('Скрыть','Быстрая без проекта');
   assert(!(await visibleTasks()).includes('Быстрая без проекта'), 'A standalone task can be hidden from the default Focus list');
   await page.locator('[data-my-filter="noproject"]').click();
   assert(!(await visibleTasks()).includes('Быстрая без проекта'), 'Hidden standalone tasks stay out of the regular standalone list');
@@ -204,18 +208,22 @@ try {
   assert((await visibleTasks()).join() === 'Быстрая без проекта', 'The standalone filter can show only hidden tasks');
   await page.locator('[data-my-filter="all"]').click();
   assert((await visibleTasks()).join() === 'Быстрая без проекта', 'Hidden standalone tasks can also be found in All');
-  await page.getByRole('button', { name: 'Вернуть: Быстрая без проекта', exact: true }).click();
+  await visibilityAction('Вернуть','Быстрая без проекта');
   await visibility.selectOption('visible');
   await page.locator('[data-my-filter="focus"]').click();
   assert((await visibleTasks()).includes('Быстрая без проекта'), 'Restored standalone task returns to Focus');
-  const mark = (key) => page.locator('[data-my-filter="'+key+'"]').evaluate(e => getComputedStyle(e,'::before').content);
-  assert((await mark('focus')).includes('✓') && !(await mark('noproject')).includes('✓'), 'Only selected filters have a check mark');
+  const marked = () => page.locator('[data-my-filter]').evaluateAll(buttons => buttons.filter(b=>{
+    const line=getComputedStyle(b,'::after');
+    return line.content!=='none' && parseFloat(line.height)>=2 && parseFloat(line.width)>=b.offsetWidth-1;
+  }).map(b=>b.dataset.myFilter));
+  assert((await marked()).join()==='focus','Only the selected filter is underlined');
 
   // Unpin from the list, filters work, and everything is saved with the state.
   await page.locator('#myTasksView [data-pin-toggle="2"]').click();
   assert(!(await page.evaluate(() => isPinned('Alpha', 2))), 'Unpinning from the list works');
   await page.locator('#myTasksView [data-pin-toggle="5"]').click();
   await page.locator('[data-my-filter="pinned"]').click();
+  assert((await marked()).join()==='pinned','The underline follows the selected filter');
   assert((await page.locator('#myTasksView .mytask-title').allTextContents()).join('|').includes('Обычная'), 'Pinned filter lists pinned tasks only');
   await page.locator('[data-my-filter="hot"]').click();
   assert((await page.locator('#myTasksView .mytask-title').count()) === 3, 'Hot filter lists three tasks');
@@ -248,13 +256,16 @@ try {
   await page.locator('.move-modal-search').fill('Проект из переноса');
   await page.locator('.move-new-project').click();
   await page.waitForFunction(() => data.some((p) => p.name === 'Проект из переноса' && p.tasks.some((t) => t.title === 'Создана из списка')) && !standaloneTasks.some((x) => x.title === 'Создана из списка'), null, { timeout: 3000 });
-  // Быстрые заметки той же ширины, что и список задач — по умолчанию и после изменения ширины.
+  // В правой панели заметки не сдвигаются при изменении ширины списка.
   for (const f of ['focus', 'noproject']) {
     await page.evaluate((f) => { window.myTasksFilter = f; switchView('mytasks'); }, f);
+    const notes = await page.locator('#workspaceAside .qn-panel').boundingBox();
     for (const w of [0, 600]) {
       await page.evaluate((w) => window.__listWidth.set(w), w);
-      const g = await page.evaluate(() => ({ list: document.querySelector('#myTasksView .mytask-list').getBoundingClientRect().width, notes: document.querySelector('#myTasksView .qn-panel').getBoundingClientRect().width }));
-      assert(Math.abs(g.list - g.notes) < 2, `Notes width must match the list (${f}, ${w}): ${JSON.stringify(g)}`);
+      const box = await page.locator('#taskStream .mytask-list').first().boundingBox();
+      const q = await page.locator('#workspaceAside .qn-panel').boundingBox();
+      assert(q.width >= 200 && q.x === notes.x && q.width === notes.width && box.x+box.width < q.x, `Independent notes column (${f}, ${w})`);
+      assert(w ? Math.abs(box.width-w)<2 : box.width>600, `List width (${f}, ${w}): ${box.width}`);
     }
   }
   await page.evaluate(() => window.__listWidth.set(0));
@@ -268,12 +279,20 @@ try {
     alpha.tasks.push({id:83,title:'Критическая CRM',owner:'Яковлев В.',crm:{priority:5,st:'new'},status:'Очередь'});
   });
   await page.locator('[data-my-day="yes"]').click();
-  assert((await page.locator('.myday-card h4').allTextContents()).filter(t=>!t.includes('Джарвис')).map(t=>t.split(' · ')[0]).join('|')==='🔔 Напоминания|Горит|Новое мне|Критичные|Ближайшие 7 дней|На моём контроле','My Day has the requested groups');
+  assert((await page.locator('#taskStream .myday-card h4').allTextContents()).map(t=>t.replace(/\s+\d+$/,'')).join('|')==='Напоминания|Просрочено|Сегодня|Новое мне|Критичные|Ближайшие 7 дней|На моём контроле|Без проекта','My Day has the requested groups');
   assert((await page.locator('.myday-urgent').textContent()).includes('Просроченная'), 'Overdue task is urgent');
   assert((await page.locator('.myday-upcoming').textContent()).includes('На завтра'), 'Tomorrow appears in upcoming');
   assert((await page.locator('.myday-new').textContent()).includes('Критическая CRM') && (await page.locator('.myday-critical').textContent()).includes('Критическая CRM'), 'Task can be listed in multiple groups');
   assert((await page.locator('.myday-control').textContent()).includes('Поручение коллеге'), 'Delegated urgent or important tasks are on control');
   assert(await page.locator('#myDayReminders .myday-entry').count()===1, 'Repeated reminders merge by task');
+  assert(await page.locator('#dayCount').isVisible() && await page.locator('#dayCount').textContent()==='1', 'One count for repeated requests on the same task');
+  const dayCount=Number(await page.locator('#dayUnique').textContent());
+  const dayTasks=await page.locator('[data-day-task]').evaluateAll(nodes=>new Set(nodes.map(n=>n.dataset.dayProject+':'+n.dataset.dayTask)).size);
+  assert(dayCount===dayTasks+1,'Unique count includes the reminder-only task once');
+  await page.locator('#workspaceFocus').getByRole('button',{name:/Ответить/}).click();
+  assert(await page.evaluate(()=>currentDrawerTask()?.id===80&&document.activeElement.id==='newComment'), 'Jarvis opens the shared task for a reply');
+  await page.locator('#closeDrawer').click();
+  assert(!acknowledged, 'Opening the comment field does not acknowledge the request');
   await page.locator('#notifButton').click();
   await page.locator('#notifButton').click();
   assert(!acknowledged, 'Reading the bell does not acknowledge status requests');
@@ -296,7 +315,7 @@ try {
   assert(badges.hot.includes('Горит'), 'Main tasks list highlights overdue tasks: ' + badges.hot.slice(0, 80));
   assert(await page.evaluate(() => getComputedStyle(document.querySelector('.mytask-group h4')).position) === 'sticky', 'Group headers stick while scrolling');
   await page.locator('[data-my-day="yes"]').click();
-  await page.locator('#myDayReminders [data-day-open]').click();
+  await page.locator('#myDayReminders [data-day-open] .mini',{hasText:sharedTask.title}).click();
   await page.locator('#requestTaskStatus').click();
   await page.getByRole('button',{name:'Отправить',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('.friendly-dialog.show'));
@@ -305,6 +324,18 @@ try {
   await page.getByRole('button',{name:'Понятно',exact:true}).click();
   await page.locator('#myDayReminders .myday-entry').waitFor({state:'hidden'});
   assert(acknowledged==='in.(21,22)', 'Acknowledgement persists for each grouped reminder');
+  assert(await page.locator('#dayCount').isHidden(), 'The counter disappears along with the last reminder');
+  assert(Number(await page.locator('#dayUnique').textContent())===dayTasks, 'Acknowledging clears the reminder-only task from the total');
+  sentReminder=null;
+  await page.locator('#delegatedNav').click();
+  const request=page.getByRole('button',{name:`Запросить статус: ${sharedTask.title}`,exact:true});
+  await request.click();
+  await page.keyboard.press('Escape');
+  assert(!sentReminder, 'Dismissed status request does not send anything');
+  await request.click();
+  await page.locator('.friendly-dialog button[type=submit]').click();
+  await page.waitForFunction(()=>!document.querySelector('.friendly-dialog.show'));
+  assert(sentReminder?.kind==='status_request' && sentReminder.owner===sharedTask.owner && sentReminder.task_id===80 && sentReminder.shared_project_id===sharedId,'Request from the list uses its own project and recipient');
   reminders = [{id:23,kind:'status_request',title:sharedTask.title,sender_name:'Коллега',created_at:new Date().toISOString(),read_at:null,project_id:null,task_id:80,project:'Общий'}];
   await page.evaluate(async () => { window.myTasksDay = false; window.myTasksDelegated = false; window.myTasksFilter = 'all'; await loadNotifications(); });
   assert((await page.locator('.mytask-row[data-my-open="80"]').textContent()).includes('Просят отчитаться'), 'Main list refreshes reminder badges after notifications load (fallback by project name)');
@@ -314,7 +345,7 @@ try {
   assert(scans===1, 'Automatic analysis is not repeated on reload or view changes on the same day');
   assert(!unexpected.length, `Unexpected requests: ${unexpected.join('; ')}`);
   assert(!errors.length, `Browser page errors: ${errors.join('; ')}`);
-  console.log('My tasks focus OK: no-project first, pinned, hot/overdue, rest; pin + important saved; subtask form');
+  console.log('My tasks focus OK: deadlines, no-project, pinned, important, rest; pin + important saved; subtask form');
 } finally {
   await browser.close();
   await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));

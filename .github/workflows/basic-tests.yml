@@ -89,6 +89,9 @@ jobs:
       - name: Run My tasks focus browser test
         run: node tests/my-tasks-focus.mjs
 
+      - name: Run workspace shell browser test
+        run: node tests/workspace-shell.mjs
+
       - name: Run My tasks reorder browser test
         run: node tests/my-tasks-reorder.mjs
 

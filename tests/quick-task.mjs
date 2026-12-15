@@ -49,14 +49,23 @@ try {
   assert(await page.evaluate(() => active().tasks.some((t) => t.title === 'Быстрая задача')), 'Task is created in the current project');
   // Note straight to a project
   await page.evaluate(() => switchView('mytasks'));
-  const sel = page.locator('select[data-qn-proj="n1"]').first();
+  await page.locator('[data-my-filter=all]').click();
+  await page.locator('#workspaceNotes .qn-text').click();
+  await page.locator('#workspaceNotes .qn-edit').fill('Позвонить клиенту\nУточнить сроки\nПодготовить расчёт');
+  await page.locator('#workspaceNotes [data-qn="n1"] .qn-more').click();
+  const sel = page.locator('#workspaceNotes .qn-actions:popover-open select[data-qn-proj="n1"]');
   await sel.waitFor({ state: 'visible' });
   await sel.selectOption('Бета');
   const res = await page.evaluate(() => ({ note: quickNotes.length, task: data.find((p) => p.name === 'Бета').tasks.some((t) => t.title === 'Позвонить клиенту' && t.status === 'Очередь') }));
   assert(res.note === 0 && res.task, 'Note became a task in the chosen project: ' + JSON.stringify(res));
+  assert(await page.evaluate(()=>data[1].tasks.at(-1).description==='Уточнить сроки\nПодготовить расчёт'), 'Moving to a project preserves all edited lines in the description');
+  const converted = page.locator('#taskStream .mytask-row',{hasText:'Позвонить клиенту'});
+  assert(await converted.isVisible(), 'The current task list reflects the new project task immediately');
   await page.locator('#undoToast button').click();
   const back = await page.evaluate(() => ({ note: quickNotes.length, task: data.find((p) => p.name === 'Бета').tasks.some((t) => t.title === 'Позвонить клиенту') }));
   assert(back.note === 1 && !back.task, 'Undo restores the note: ' + JSON.stringify(back));
+  assert(await page.evaluate(()=>quickNotes[0].text.endsWith('Подготовить расчёт')), 'Undo restores the latest edited text');
+  assert(await converted.count()===0, 'Undo removes the task from the current list');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Quick task OK: button by project name, note to project, undo');
 } finally {
