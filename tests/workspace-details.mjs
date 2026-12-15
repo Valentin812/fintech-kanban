@@ -146,26 +146,42 @@ try{
   await $('#productMapButton').click();
   assert.equal(await $('.map-product').count(),1);
   assert.equal(await $('.map-branches article').count(),2);
-  assert.equal(await $('#mapPresent').isDisabled(),true);
-  assert.doesNotMatch(await $('#productMap').textContent(),/Отменено|Вложенная|Убрано|Скрытый/);
+  assert.ok(await $('#mapPresent').isEnabled(),'The automatic map is ready without confirming any projects');
+  assert.match(await $('.map-intro').innerText(),/Продуктов: 1 · Проектов: 2 · Завершено задач: 3/);
+  assert.doesNotMatch(await $('#productMap').textContent(),/Черновик|Проверить|Подтвердить|Отменено|Вложенная|Убрано|Скрытый/);
+  await $('#mapPresent').click();
+  assert.deepEqual(await $('#productMap article li').allTextContents(),['Запустить пилот','Не включать в показ','Работа команды']);
+  assert.ok(await $('#mapPrint').isVisible());
+  await $('#mapPresent').click();
+  assert.ok(await page.evaluate(()=>!projectMeta.__jarvis__&&!projectMeta.Оплата.mapId),'Viewing the automatic selection never saves it as owner-approved');
   await $('[data-map-edit]').first().click();
   assert.equal(await $('#mapProduct').inputValue(),'Финтех');
+  assert.ok(await $('#mapAuto').isChecked());
+  assert.equal(await $('.map-examples input:checked').count(),2);
   await $('#mapProduct').fill('Новый продукт');
+  await page.evaluate(()=>renderAll());
+  assert.equal(await $('#mapProduct').inputValue(),'Новый продукт','Sync does not replace an open editor');
   await $('#mapCancel').click();
   assert.ok(await page.evaluate(()=>!projectMeta.__jarvis__));
   await $('[data-map-edit]').first().click();
   await $('#mapProduct').fill('Платежи');
   await $('#mapOutcome').fill('Оплату подключили два банка <svg onload=alert(1)>');
-  await $('.map-examples label').filter({hasText:'Запустить пилот'}).locator('input').check();
+  await $('.map-examples label').filter({hasText:'Не включать в показ'}).locator('input').uncheck();
+  assert.equal(await $('#mapAuto').isChecked(),false,'Editing the selection switches it to manual mode');
   await $('#mapEditor button[type=submit]').click();
   await $('#mapPresent').click();
+  assert.ok(await $('#mapOnlyPicked').isChecked(),'Keep an explicit hand-picked presentation separate by default');
   const view=await $('#productMap').innerText();
   assert.match(view,/Платежи[\s\S]*Оплату подключили два банка[\s\S]*Запустить пилот/);
   assert.doesNotMatch(view,/Работа команды|Не включать|Документы|Черновик|Скрытый/);
   assert.equal(await $('#productMap [onload]').count(),0);
   await page.emulateMedia({media:'print'});
   assert.ok(await $('.app').isHidden()&&await $('#mapPrint').isHidden()&&await $('#productMap article').isVisible());
+  assert.equal(await $('#productMap button:visible').count(),0,'PDF must not include dialog controls');
   await page.emulateMedia({media:'screen'});
+  await $('#mapOnlyPicked').uncheck();
+  assert.match(await $('#productMap').innerText(),/Работа команды/);
+  assert.doesNotMatch(await $('#productMap').innerText(),/Не включать|Скрытый/);
   await page.keyboard.press('Escape');
   await $('#cloudButton').click();
   await $('#coachMode').selectOption('quiet');
@@ -207,9 +223,16 @@ try{
   assert.match(weekly,/Запустить пилот/);
   assert.doesNotMatch(weekly,/Работа команды|Не включать|Скрытый|Убрано|Отменено|Вложенная/);
   await $('[data-ai-q="Мои результаты"]').click();
-  assert.match(await $('.ai-msg.bot').last().textContent(),/Документы.*Работа команды.*Финтех/);
+  const results=await $('.ai-msg.bot').last().textContent();
+  assert.match(results,/включая работу команды[\s\S]*Платежи → Оплата[\s\S]*Запустить пилот[\s\S]*Финтех → Документы[\s\S]*Работа команды/);
+  assert.doesNotMatch(results,/Не включать|Скрытый|Черновик|Верно ли|Сверим/);
+  const replies=await $('.ai-msg.bot').count();
+  await $('#aiInput').fill('Построй карту продуктов');
+  await $('#aiInput').press('Enter');
+  assert.equal(await $('.ai-msg.bot').count(),replies+1);
+  assert.equal(await $('.ai-msg.bot').last().textContent(),results);
   await $('#aiLog button').filter({hasText:'Открыть карту'}).last().click();
-  assert.equal(await $('.map-branches article').filter({hasText:'Подтверждено'}).count(),1);
+  assert.equal(await $('.map-branches article').filter({hasText:'Твои правки'}).count(),1);
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!cloudBusy);
   if(!state.projectMeta.__jarvis__?.mode)await page.waitForRequest(r=>r.method()==='POST'&&r.url().includes('kanban_state'));
@@ -251,18 +274,31 @@ try{
   assert.match(await $('#productMap').textContent(),/Платежи/);
   assert.equal(await $('#productMap').evaluate(el=>el.clientWidth>=el.scrollWidth-1),true);
   await $('#mapPresent').click();
+  await $('#mapProjectFilter').selectOption({label:'Платёжный сервис'});
   await $('[data-map-edit]').first().click();
+  assert.equal(await $('#mapAuto').isChecked(),false);
+  assert.equal(await $('.map-examples input:checked').count(),1);
   await $('#mapDraft').click();
   assert.ok(await $('#mapPresent').isDisabled());
   assert.deepEqual(boardReview(await page.evaluate(()=>currentCloudState()),today,5).products,[]);
+  await $('#mapProjectFilter').selectOption('');
+  await $('#mapPresent').click();
+  assert.equal(await $('#productMap article').count(),1);
+  assert.doesNotMatch(await $('#productMap').innerText(),/Платёжный сервис|Платежи|Запустить пилот/);
   await page.keyboard.press('Escape');
   // Направления CRM и личные результаты без проекта не смешиваются.
   await page.evaluate(done=>{
     standaloneTasks.push({id:40,title:'Результат без проекта',...done},
-      {id:41,title:'Результат направления',...done,crm:{id:'402',productId:7,pn:'Банк',st:'done',cancelled:true,why:'archived',asked:true}});
+      {id:41,title:'Результат направления',...done,crm:{id:'402',productId:7,pn:'Банк',st:'done',cancelled:true,why:'archived',asked:true}},
+      {id:42,title:'Непринятое закрытие',...done,crm:{id:'403',productId:7,pn:'Банк',st:'active'}},
+      {id:43,title:'Другой аккаунт',...done,crm:{id:'404',productId:7,pn:'Банк',st:'done',accountId:'102'}});
+    data.push({name:'Без проекта',tasks:[{id:40,title:'Результат одноимённого проекта',...done}]});
   },done);
   await $('#mobileBar [data-mb=more]').click();
   await $('#mobileTools #productMapButton').click();
+  assert.doesNotMatch(await $('#productMap').textContent(),/Непринятое закрытие|Другой аккаунт/);
+  await $('#mapProjectFilter').selectOption('inbox:local');
+  assert.deepEqual(await $('#productMap article li').allTextContents(),['Результат без проекта']);
   await $('#mapProjectFilter').selectOption({label:'Без проекта · Банк'});
   assert.equal(await $('#productMap article').count(),1);
   await $('[data-map-edit]').click();
@@ -273,6 +309,7 @@ try{
   assert.match(await $('#mapEditor [role=alert]').textContent(),/Данные изменились/);
   await $('#mapCancel').click();
   await $('[data-map-edit]').click();
+  await $('#mapAuto').uncheck();
   await $('.map-examples input').check();
   await page.evaluate(()=>{standaloneTasks=structuredClone(standaloneTasks)});
   await $('#mapEditor button[type=submit]').click();
@@ -281,6 +318,58 @@ try{
   assert.doesNotMatch(await $('#productMap').innerText(),/Результат без проекта|Платёжный сервис/);
   assert.match(boardReview(await page.evaluate(()=>currentCloudState()),today,5).products[0],/Банк.*Переименовано в CRM/);
   await page.keyboard.press('Escape');
+  // Поправка продукта не замораживает подборку. Фоновые обновления не добавляют автопримеры в контекст модели.
+  await page.evaluate(()=>openPortfolio());
+  await $('#mapProjectFilter').selectOption({label:'Документы'});
+  await $('[data-map-edit]').click();
+  await $('#mapProduct').fill('Оформление');
+  await $('#mapEditor button[type=submit]').click();
+  await page.evaluate(done=>{
+    projectMeta.Документы.group='Изменилась группа';
+    for(const [id,title] of ['Первый этап','Проверка','Запуск','Проверка','Подключение'].entries()){
+      data[1].tasks.push({id:id+100,title,...done,completedAt:`2026-12-15T0${id}:00:00Z`});
+    }
+    data[0].tasks.push({id:42,title:'Новая задача скрытого проекта',...done});
+    renderAll();
+  },done);
+  assert.equal(await $('.map-product h3').innerText(),'Оформление');
+  assert.deepEqual(await $('#productMap article li').allTextContents(),['Подключение','Проверка','Запуск']);
+  assert.equal(await $('#productMap').evaluate(el=>el.clientWidth>=el.scrollWidth-1),true);
+  const autoState=await page.evaluate(()=>currentCloudState());
+  assert.equal(autoState.projectMeta.Документы.group,'Изменилась группа');
+  assert.deepEqual(autoState.projectMeta.__jarvis__.profiles.find(p=>p.product==='Оформление').examples,[]);
+  const context=boardReview(autoState,today,5).products.join('\n');
+  assert.match(context,/Оформление → Документы/);
+  assert.doesNotMatch(context,/Подключение|Проверка|Новая задача скрытого проекта/);
+  await $('[data-map-edit]').click();
+  await $('.map-examples input:checked').first().uncheck();
+  await $('#mapAuto').check();
+  assert.equal(await $('.map-examples input:checked').count(),3,'Return to automatic selection');
+  await $('#mapCancel').click();
+  await page.evaluate(()=>{
+    switchView('tasks');
+    const task=id=>data[1].tasks.find(t=>t.id===id);
+    task(104).status='В работе';
+    task(103).title='Проверка договора';
+    task(102).crm={id:'410',productId:7,st:'cancelled',cancelled:true,asked:true};
+    renderAll();
+  });
+  assert.deepEqual(await $('#productMap article li').allTextContents(),['Проверка договора','Проверка','Первый этап'],
+    'An open map follows renames and replaces reopened and cancelled results on the project screen');
+  assert.equal(await $('.map-product h3').innerText(),'Оформление');
+  await page.keyboard.press('Escape');
+  const grouped=await page.evaluate(done=>{
+    const finished=(id,pn,productId)=>({id,title:'Сделано '+id,...done,crm:{st:'done',pn,productId}});
+    const samples=[
+      {name:'Ипотека: заявки',tasks:[]},{name:'Ипотека — расчёты',tasks:[]},{name:'План: обновление',tasks:[]},
+      {name:'Проект А',tasks:[finished(101,'Банк',7),{id:102,status:'В работе',crm:{pn:'Другое',productId:8}}]},
+      {name:'Проект Б',tasks:[finished(103,'Банк',7),finished(104,'Другое',8)]},
+    ];
+    data.push(...samples);
+    try{return portfolio().filter(r=>samples.includes(r.p)).map(r=>[r.product,r.show])}
+    finally{data.splice(-samples.length)}
+  },done);
+  assert.deepEqual(grouped,[['Ипотека',false],['Ипотека',false],['План: обновление',false],['Банк',true],['Проект Б',true]]);
   let release;
   hold=new Promise(r=>{release=r});
   const pending=page.waitForRequest(r=>r.url().endsWith('crm-sync')&&r.postDataJSON()?.action==='calendar');
