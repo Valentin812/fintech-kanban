@@ -3747,6 +3747,18 @@ function renderDayReminders(host) {
 function workspaceByDate(a,b){
   return dateKey(a.end).localeCompare(dateKey(b.end))||(a.crm?.dueTime||'24:00').localeCompare(b.crm?.dueTime||'24:00')||String(a.title).localeCompare(String(b.title),'ru');
 }
+function hasCrmNews(t){return t.crm?.seen===false||!!t.crm?.upd}
+function dayIncoming({all,mine,hidden}){
+  // Задача может прийти уже в работе. Непросмотренные ставим перед обновлениями и обычной очередью.
+  const fresh=mine.filter(hasCrmNews).sort((a,b)=>Number(b.crm.seen===false)-Number(a.crm.seen===false)||(b.crm.at||0)-(a.crm.at||0));
+  const queued=mine.filter(t=>t.crm?t.crm.st==='new'&&!hasCrmNews(t):['Новые','Новая','Очередь'].includes(t.status));
+  // При создании через «+» ответственного можно не указывать.
+  for(const t of all){
+    if(t.crm||t.status!=='Очередь'||t.owner||t.assigneeId||t.assignees?.length)continue;
+    if(t.delegatedBy&&t.delegatedBy===cloudSession?.user?.id&&isDayTaskOpen(t)&&!hidden.has(pinKey(t.project,t.id)))queued.push(t);
+  }
+  return fresh.concat(queued.sort(workspaceByDate));
+}
 function renderMyDay(el,ctx) {
   const {all,mine,delegated,hidden,names}=ctx;
   mine.sort(workspaceByDate);
@@ -3756,7 +3768,7 @@ function renderMyDay(el,ctx) {
   const groups = [
     ['urgent','Просрочено','Назначенные вам задачи, срок которых уже прошёл',mine.filter(t=>taskPastDue(t))],
     ['today','Сегодня','Ваши задачи до конца сегодняшнего дня',mine.filter(t=>taskDueDays(t)===0)],
-    ['new','Новое мне','Задачи, назначенные вам и ещё не взятые в работу',mine.filter(t=>t.crm ? t.crm.st==='new' : ['Новые','Новая','Очередь'].includes(t.status))],
+    ['new','Новое мне','Сначала непросмотренные задачи из CRM (синяя точка) и изменения (оранжевая), затем задачи в очереди. Срок не обязателен.',dayIncoming(ctx)],
     ['critical','Критичные','Задачи с важностью 5/5 в CRM и задачи, помеченные важными',mine.filter(critical)],
     ['upcoming','Ближайшие 7 дней','Начиная с завтра. В CRM семь дней отсчитываются с сегодняшнего дня.',mine.filter(t=>{const days=taskDueDays(t);return days>0&&days<=(t.crm?6:7)})],
     ['control','На моём контроле','Просроченные, сегодняшние и важные поручения коллегам',control],
@@ -3839,6 +3851,7 @@ function workspaceRow(t,ctx,reminders,people,dayIndex){
   const shared=people&&data.find(p=>p.name===project)?.shared&&reminderTargets(t).length;
   const others=people||taskCoworkers(t,ctx.names).map(p=>p.name);
   const pinned=isPinned(project,t.id),title=esc(t.title);
+  const fresh=!people&&hasCrmNews(t)?`<span class="crm-fresh${t.crm.seen===false?'':' upd'}" title="${t.crm.seen===false?'Новая задача из CRM':'Изменена в CRM'}" role="img" aria-label="${t.crm.seen===false?'Новая':'Изменена'}"></span>`:'';
   const locked=t.crm?.gone||t.crm?.cancelled;
   const quick=people?(shared?'request':'comment'):'complete';
   const action=people?(shared?'Запросить статус':'Написать комментарий'):(done?'Вернуть в работу':'Завершить');
@@ -3848,7 +3861,7 @@ function workspaceRow(t,ctx,reminders,people,dayIndex){
     ${!day&&!board&&!people?'<button type="button" class="mytask-grip" data-my-grip aria-label="Переставить задачу: перетащите или нажмите стрелки вверх и вниз" title="Перетащите, чтобы переставить">⠿</button>':''}
     ${locked?'':`<button type="button" class="ws-quick st-${tone}" data-row-action="${quick}" title="${action}" aria-label="${action}: ${title}">${wsIcon(people?(shared?'bell':'comment'):'check')}</button>`}
     <div class="mytask-main">
-      <button class="mytask-title${day?' linkbtn':''}" type="button" title="${title}">${taskCritical(t)?`<span class="mytask-flag" role="img" aria-label="Важная" title="Важная">${wsIcon('flag')}</span> `:''}${title}</button>
+      <button class="mytask-title${day?' linkbtn':''}" type="button" title="${title}">${fresh}${taskCritical(t)?`<span class="mytask-flag" role="img" aria-label="Важная" title="Важная">${wsIcon('flag')}</span> `:''}${title}</button>
       <div class="mytask-meta${day?' mini':''}"><span class="ws-project" title="${pr||'Без проекта'}" style="--ws-color:${workspaceColor(project)}">${pr||'Без проекта'}</span>
         ${(day||people)&&t.crm?.id?`<span class="crm-badge">CRM №${esc(t.crm.id)}</span>`:''}
         ${rem?`<span class="mytask-badge-reminder" title="Просят отчитаться${reminderSender(rem)?': '+esc(reminderSender(rem)):''}">${wsIcon('bell')}Просят отчитаться</span>`:''}
@@ -4054,7 +4067,7 @@ function renderPersonalTasks(el,ctx){
  const openProjectTasks=[...projectTasks,...noProj].filter(t=>!isDone(t)&&byVisibility(t));
  const completedTasks=[...projectTasks,...noProj].filter(t=>isDone(t)&&byVisibility(t));
  const focusSections=(()=>{const used=new Set();const take=list=>list.filter(t=>{const k=tkey(t);if(used.has(k)||!byVisibility(t))return false;used.add(k);return true});const byDate=workspaceByDate;
-   const fresh=take([...noProj,...assigned].filter(t=>t.crm&&(t.crm.seen===false||t.crm.upd)&&!isDone(t)).sort((x,y)=>(y.crm.at||0)-(x.crm.at||0)));
+   const fresh=take([...noProj,...assigned].filter(t=>hasCrmNews(t)&&!isDone(t)).sort((x,y)=>(y.crm.at||0)-(x.crm.at||0)));
    const late=take(assigned.filter(isLate).sort(byDate)),today=take(assigned.filter(isToday).sort(byDate));
   const a=take(noProj.filter(t=>!isDone(t)).sort(byDate)),b=take(pinned.filter(t=>!isDone(t)).sort(byDate)),c=take(assigned.filter(isHot).sort(byDate)),d=take(assigned.filter(t=>!isDone(t)).sort(byDate));
    return [['crmnew','Новое из CRM',fresh],['overdue','Просрочено',late],['today','Сегодня',today],['noproject','Без проекта',a],['pinned','Закреплённые',b],['hot','Важные и на завтра',c],['rest','Остальные активные',d]]})();
@@ -4357,6 +4370,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.15-04',date:'15.12.2026',title:'Новые задачи в «Моём дне»',items:['В «Новое мне» первыми видны непросмотренные задачи и изменения из CRM, даже если задача уже в работе или без срока. Синяя точка означает новую задачу, оранжевая — изменение.','В очередь также попадают задачи, созданные вами через «+» без ответственного.']},
  {v:'2026.12.15-03',date:'15.12.2026',title:'Джарвис сам собирает карту продуктов',items:['Карта группирует проекты по группам, направлениям CRM и общему началу названий. Джарвис подбирает до трёх последних завершённых задач в каждом проекте.','Результаты можно сразу посмотреть в чате, открыть для показа и распечатать. Кнопка «Изменить» позволяет поправить продукт, добавить итог или выбрать задачи вручную.']},
  {v:'2026.12.15-02',date:'15.12.2026',title:'Прочтение напоминаний CRM',items:['В «Моём дне» кнопка «Понятно» дожидается синхронизации и подтверждает только выбранную просьбу. Новое напоминание по той же задаче остаётся видимым.','При сбое напоминание сохраняется, а кнопку можно нажать повторно.']},
  {v:'2026.12.15-01',date:'15.12.2026',title:'Рабочее пространство Джарвиса',items:['Карточка задачи, чат и настройки продолжают выбранную тему. На виду — «Классика», «Тёмная» и «Ламповая» с мягким фоном без желтизны. Остальные четыре палитры — в разделе «Ещё темы».','Календарь на неделю объединяет встречи Канбана, CRM и подключённого в CRM Google Календаря.','Джарвис подсказывает, как распределить нагрузку, и собирает карту продуктов из проектов и завершённых задач. Связи и результаты можно уточнить и показать отдельно.','«Итоги недели» в Канбане и Telegram сравнивают два периода по семь дней. В Telegram примеры берутся только из выбранных на карте задач.','При обновлении задач меню «Ещё» на телефоне остаётся открытым. После создания задачи в CRM выбор дополнительных ответственных доступен по окончании синхронизации.']},
@@ -7334,7 +7348,7 @@ document.addEventListener('keydown',e=>{
       const candidates=scopes[selected]||[];
       const matches=t=>(!S.only||!!t.crm)&&(!S.gone||isGone(t));
       const crm=candidates.filter(t=>t.crm&&(!S.gone||isGone(t)));
-      const fresh=crm.filter(t=>!t.done&&!t.archived&&t.status!=='Готово'&&(t.crm.seen===false||t.crm.upd)).length;
+      const fresh=crm.filter(t=>!t.done&&!t.archived&&t.status!=='Готово'&&hasCrmNews(t)).length;
       fl.querySelectorAll('[data-my-filter]').forEach(button=>{
         const key=button.dataset.myFilter;
         const count=scopes[key].filter(matches).length;
@@ -7345,7 +7359,6 @@ document.addEventListener('keydown',e=>{
         const t=pr?(data.find(p=>p.name===pr)?.tasks||[]).find(x=>String(x.id)===id):(standaloneTasks||[]).find(x=>String(x.id)===id);
         const has=!!t?.crm;
         if(has&&!row.querySelector('.crm-badge'))row.querySelector('.ws-project')?.insertAdjacentHTML('afterend',badge(t));
-        if(has&&!row.querySelector('.crm-fresh')&&(t.crm.seen===false||t.crm.upd))row.querySelector('.mytask-title')?.insertAdjacentHTML('afterbegin',`<span class="crm-fresh${t.crm.seen===false?'':' upd'}" title="${t.crm.seen===false?'Новая задача из CRM':'Изменена в CRM'}" role="img" aria-label="${t.crm.seen===false?'Новая':'Изменена'}"></span>`);
         row.style.display=((S.only&&!has)||(S.gone&&!isGone(t)))?'none':''});
       my.querySelectorAll('.mytask-group').forEach(group=>{
         const count=[...group.querySelectorAll('.mytask-row')].filter(row=>row.style.display!=='none').length;
@@ -7384,7 +7397,7 @@ document.addEventListener('keydown',e=>{
     const open=window[name];
     window[name]=function(id){
       const r=open.apply(this,arguments),t=currentDrawerTask();
-      if(t?.id===Number(id)&&t.crm&&(selectedStandaloneId!==null||!active()?.shared)&&(t.crm.seen===false||t.crm.upd)){
+      if(t?.id===Number(id)&&hasCrmNews(t)&&(selectedStandaloneId!==null||!active()?.shared)){
         t.crm.seen=true;t.crm.upd=false;save();
         if(activeView==='mytasks')renderMyTasks();
       }

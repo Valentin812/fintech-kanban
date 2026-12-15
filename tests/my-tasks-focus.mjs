@@ -276,13 +276,35 @@ try {
     await loadNotifications();
     const [alpha] = data;
     alpha.tasks.push({id:82,title:'Поручение коллеге',owner:'Коллега',delegatedBy:cloudSession.user.id,important:true,status:'В работе'});
-    alpha.tasks.push({id:83,title:'Критическая CRM',owner:'Яковлев В.',crm:{priority:5,st:'new'},status:'Очередь'});
+    alpha.tasks.push({id:83,title:'Критическая CRM',owner:'Яковлев В.',crm:{id:'183',priority:5,st:'new',seen:false,at:2},status:'Очередь'});
+    const incoming={owner:'Яковлев В.',status:'В работе',crm:{st:'active',seen:false,at:3}};
+    alpha.tasks.push(
+      {...incoming,id:84,title:'Новое назначение',crm:{...incoming.crm,id:'184'}},
+      {...incoming,id:85,title:'Новый комментарий',crm:{id:'185',st:'waiting',upd:true,at:4},status:'На анализе'},
+      {...incoming,id:86,title:'Скрытая из CRM'},
+      {...incoming,id:87,title:'Уже завершили',status:'Готово'},
+      {...incoming,id:88,title:'Чужая задача',owner:'Коллега'},
+      {...incoming,id:89,title:'Вложенная задача',parent:'84'},
+    );
+    storeHiddenTasks(dayHiddenKeys().add(pinKey(alpha.name,86)));
   });
   await page.locator('[data-my-day="yes"]').click();
   assert((await page.locator('#taskStream .myday-card h4').allTextContents()).map(t=>t.replace(/\s+\d+$/,'')).join('|')==='Напоминания|Просрочено|Сегодня|Новое мне|Критичные|Ближайшие 7 дней|На моём контроле|Без проекта','My Day has the requested groups');
   assert((await page.locator('.myday-urgent').textContent()).includes('Просроченная'), 'Overdue task is urgent');
   assert((await page.locator('.myday-upcoming').textContent()).includes('На завтра'), 'Tomorrow appears in upcoming');
   assert((await page.locator('.myday-new').textContent()).includes('Критическая CRM') && (await page.locator('.myday-critical').textContent()).includes('Критическая CRM'), 'Task can be listed in multiple groups');
+  const incomingRows=page.locator('.myday-new [data-day-task]');
+  const incomingIds=await incomingRows.evaluateAll(rows=>rows.map(r=>r.dataset.dayTask));
+  assert(incomingIds.slice(0,3).join()==='84,83,85','Unread assignments first, then CRM changes, then the queue');
+  assert(incomingIds.filter(id=>id==='83').length===1,'An unread new task appears only once in the group');
+  assert(!incomingIds.some(id=>['86','87','88','89'].includes(id)),'Exclude hidden, closed, other people’s tasks and subtasks');
+  assert(await incomingRows.filter({hasText:'Создана из списка'}).count()===1,'A task created via + without an owner stays in the queue after moving to a project');
+  assert(Number(await page.locator('.myday-new h4 span').textContent())===incomingIds.length,'Count includes rows beyond the preview');
+  assert(await page.locator('.myday-new [data-day-task="84"] .crm-fresh').isVisible(),'Fresh project tasks appear above the fold in the group');
+  await page.locator('.myday-new [data-day-task="83"] .mytask-title').click();
+  await page.locator('#closeDrawer').click();
+  assert(await page.locator('.myday-new [data-day-task="83"]').count()===1,'An opened CRM task in the new status stays in the queue');
+  assert(await page.locator('[data-day-task="83"] .crm-fresh').count()===0,'All occurrences lose their unread marker');
   assert((await page.locator('.myday-control').textContent()).includes('Поручение коллеге'), 'Delegated urgent or important tasks are on control');
   assert(await page.locator('#myDayReminders .myday-entry').count()===1, 'Repeated reminders merge by task');
   assert(await page.locator('#dayCount').isVisible() && await page.locator('#dayCount').textContent()==='1', 'One count for repeated requests on the same task');
