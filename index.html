@@ -328,14 +328,18 @@ body[data-theme="win95"] .btn,body[data-theme="win95"] .smallbtn,body[data-theme
 body[data-theme="win95"] .btn.primary{background:#000080;color:#fff;border-color:#fff}body[data-theme="win95"] .field input,body[data-theme="win95"] .field select,body[data-theme="win95"] .field textarea,body[data-theme="win95"] .toolbar input,body[data-theme="win95"] .toolbar select,body[data-theme="win95"] .topsearch{background:#fff;color:#111;border:2px inset #808080;border-radius:0}
 body[data-theme="win95"] .tab.active{color:#000080;border-color:#000080}body[data-theme="win95"] .tag,body[data-theme="win95"] .milestone-num,body[data-theme="win95"] .resource-icon{background:#000080;color:#fff;border-radius:0}
 
-body[data-theme="lamp"]{color-scheme:light;--card:#f1e3c4;--ink:#493729;--muted:#89725e;--line:#c9b592;--blue:#a85f2b;--bg:#e5d7bb;background:#e5d7bb;color:#493729}
-body[data-theme="lamp"] .app,body[data-theme="lamp"] .main,body[data-theme="lamp"] .top,body[data-theme="lamp"] .projecthead,body[data-theme="lamp"] .toolbar,body[data-theme="lamp"] .footer,body[data-theme="lamp"] .sidebar{background:#e5d7bb;color:#493729;border-color:#c9b592}
-body[data-theme="lamp"] .sidebar{background:#dbcaa8}body[data-theme="lamp"] .column{background:#d8c6a4;border-color:#c9b592}
-body[data-theme="lamp"] .task,body[data-theme="lamp"] .milestone,body[data-theme="lamp"] .milestone-task,body[data-theme="lamp"] .resource,body[data-theme="lamp"] .person-row,body[data-theme="lamp"] .checklist-row,body[data-theme="lamp"] .modalcard,body[data-theme="lamp"] .drawer,body[data-theme="lamp"] .cloud-account-summary{background:#f1e3c4;color:#493729;border-color:#c9b592}
-body[data-theme="lamp"] .project{color:#69513e}body[data-theme="lamp"] .project:hover,body[data-theme="lamp"] .project.active{background:#cdb283;color:#6f3f20}
-body[data-theme="lamp"] .btn,body[data-theme="lamp"] .smallbtn,body[data-theme="lamp"] .theme-toggle,body[data-theme="lamp"] .account-chip,body[data-theme="lamp"] .field input,body[data-theme="lamp"] .field select,body[data-theme="lamp"] .field textarea,body[data-theme="lamp"] .toolbar input,body[data-theme="lamp"] .toolbar select,body[data-theme="lamp"] .topsearch{background:#fffaf0;color:#493729;border-color:#d6c1a0}
-body[data-theme="lamp"] .btn.primary{background:#a85f2b;color:#fff;border-color:#a85f2b}body[data-theme="lamp"] .tab.active,body[data-theme="lamp"] .add:hover,body[data-theme="lamp"] .inbox-open:hover{color:#a85f2b;border-color:#a85f2b}
-body[data-theme="lamp"] .tag,body[data-theme="lamp"] .milestone-num,body[data-theme="lamp"] .resource-icon{background:#e4d0a6;color:#80502c}
+/* Ламповая: тёплая бумага, графит и приглушённая терракота. */
+body[data-theme="lamp"]{color-scheme:light;--card:#eeeae5;--bg:#e7e2dc;--ink:#3d3936;--muted:#655e59;--line:#d4ccc4;--blue:#864e40;--red:#a1303f;background:var(--bg);color:var(--ink);accent-color:var(--blue)}
+body[data-theme="lamp"] :focus-visible{outline-color:var(--blue)}
+body[data-theme="lamp"] :is(.app,.main,.projecthead,.toolbar,.footer){background:var(--bg);color:var(--ink);border-color:var(--line)}
+body[data-theme="lamp"] :is(.sidebar,.column){background:#e4ded8;border-color:var(--line);--ws-selected:#f5f0eb}
+body[data-theme="lamp"] :is(.top,.task,.milestone,.milestone-task,.resource,.person-row,.checklist-row,.modalcard,.drawer,.cloud-account-summary){background:var(--card);color:var(--ink);border-color:var(--line)}
+body[data-theme="lamp"] .project{color:var(--ink)}
+body[data-theme="lamp"] .project:is(:hover,.active){background:var(--ws-selected);color:var(--blue)}
+body[data-theme="lamp"] :is(.btn,.smallbtn,.account-chip,.topsearch),body[data-theme="lamp"] :is(.field,.toolbar) :is(input,select,textarea){background:var(--card);color:var(--ink);border-color:var(--line)}
+body[data-theme="lamp"] .btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+body[data-theme="lamp"] :is(.tab.active,.add:hover,.inbox-open:hover){color:var(--blue);border-color:var(--blue)}
+body[data-theme="lamp"] :is(.tag,.milestone-num,.resource-icon,.projectemoji,.avatar){background:var(--ws-tint);color:var(--blue)}
 
 body[data-theme="pixel"]{color-scheme:dark;--card:#413a5e;--ink:#f3efd9;--muted:#b9b2d4;--line:#7466c0;--blue:#6d58d6;--bg:#2d2840;background:#2d2840;color:#f3efd9;font-family:"Courier New",monospace}
 body[data-theme="pixel"] .app,body[data-theme="pixel"] .main,body[data-theme="pixel"] .top,body[data-theme="pixel"] .projecthead,body[data-theme="pixel"] .toolbar,body[data-theme="pixel"] .footer,body[data-theme="pixel"] .sidebar{background:#2d2840;color:#f3efd9;border-color:#7466c0}
@@ -1425,17 +1429,11 @@ body[data-theme="pixel"] .mytask-list{box-shadow:4px 4px 0 #7466c0}
 body[data-theme="pixel"] .qn-panel{background:#413a5e;border:2px solid #7466c0;border-radius:0;box-shadow:3px 3px 0 #7466c0}
 body[data-theme="pixel"] .quick-filter{border:2px solid #7466c0;border-radius:0;background:#413a5e}
 body[data-theme="pixel"] .mytask-status{border-radius:0}
-/* Lamp polish */
-body[data-theme="lamp"] .sidebar{background:#f1e3c4;border-right-color:#b89a6d;box-shadow:1px 0 0 rgba(73,55,41,.08)}
-body[data-theme="lamp"] .top{background:#f1e3c4;border-bottom-color:#c9b592;box-shadow:0 1px 2px rgba(73,55,41,.07)}
-body[data-theme="lamp"] .project.active{background:#cdb283;color:#6f3f20;box-shadow:inset 3px 0 0 #a85f2b}
-body[data-theme="lamp"] .mytask-list{background:#f7ecd2;border-color:#b89a6d;box-shadow:0 1px 3px rgba(73,55,41,.1)}
-body[data-theme="lamp"] .mytask-row{border-top-color:#ddc9a3}
-body[data-theme="lamp"] .mytask-row:hover{background:#efe0c3}
-body[data-theme="lamp"] .mytask-group h4{color:#6f5138}
-body[data-theme="lamp"] .qn-panel{background:#f7ecd2;border-color:#c9b592;box-shadow:inset 3px 0 0 #a85f2b,0 1px 2px rgba(73,55,41,.08)}
-body[data-theme="lamp"] .quick-filter{border-color:#c9b592;background:#fffaf0}
-body[data-theme="lamp"] .mytask-status{border:1px solid rgba(73,55,41,.16)}
+body[data-theme="lamp"] .project.active{box-shadow:inset 3px 0 0 var(--blue)}
+body[data-theme="lamp"] :is(.mytask-list,.qn-panel,.quick-filter){background:var(--card);border-color:var(--line)}
+body[data-theme="lamp"] .mytask-row{border-top-color:var(--line)}
+body[data-theme="lamp"] .mytask-row:hover{background:var(--ws-hover)}
+body[data-theme="lamp"] .mytask-group h4{color:var(--muted)}
 /* Win95 polish: фаски у списков и заметок в стиле темы */
 body[data-theme="win95"] .mytask-list{background:#dfdfdf;border:2px solid #fff;border-radius:0;box-shadow:inset -2px -2px #808080,inset 2px 2px #fff}
 body[data-theme="win95"] .mytask-row{border-top-color:#808080}
@@ -1445,13 +1443,13 @@ body[data-theme="win95"] .mytask-status{border-radius:0;border:1px solid #808080
 /* Цвет действия и контрастный текст для каждой темы. */
 body[data-theme="dark"]{--selected-bg:#99c6ff;--selected-ink:#10213b}
 body[data-theme="win95"]{--selected-bg:#000080}
-body[data-theme="lamp"]{--selected-bg:#87491f}
+body[data-theme="lamp"]{--selected-bg:var(--blue)}
 body[data-theme="pixel"]{--selected-bg:#d8caff;--selected-ink:#2d2840}
 body[data-theme="latte"]{--selected-bg:#80502c}
 body[data-theme="cappuccino"]{--selected-bg:#ffd9a0;--selected-ink:#422418}
 body[data-theme] #taskToolbar .quick-filter[aria-pressed="true"]{background:var(--selected-bg,#184da3);color:var(--selected-ink,#fff);border-color:var(--selected-bg,#184da3);font-weight:700}
 body[data-theme="win95"] .mytask-group h4{color:#222}
-body[data-theme="lamp"] #myTasksView .mini{color:#6f5138}
+body[data-theme="lamp"] #myTasksView .mini{color:var(--muted)}
 body[data-theme="cappuccino"] .mytask-late{color:#ffe0db}
 body[data-theme="cappuccino"] .mytask-row:hover{background:#694434}
 body[data-theme="pixel"] .mytask-meta{color:#d7d0f0}
@@ -1472,13 +1470,20 @@ body[data-density="compact"] .mytask-group h4{margin-bottom:4px}
 body{--ws-surface:var(--card,#fff);--ws-accent:var(--selected-bg,#2459d9);--ws-muted:var(--muted);--ws-bad:#b42331;--ws-radius:9px;--ws-gap:clamp(22px,2.4vw,48px)}
 body[data-theme="light"]{--ws-surface:#fff;--ws-muted:#606d82;--ws-bad:#bf3544}
 body[data-theme="light"] :is(.sidebar,.main>.top,#myTasksView,#mobileBar){--ink:#1b2438;--line:#e4e8f0;--ws-soft:#f1f3f8;--ws-tint:#ebf1ff;--ws-selected:#e3ecff;--ws-hover:#f5f7fb}
-body:is([data-theme="light"],[data-theme="dark"]) :is(.sidebar,.main>.top,#myTasksView,#mobileBar){font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body:is([data-theme="light"],[data-theme="dark"],[data-theme="lamp"]) :is(.sidebar,.main>.top,#myTasksView,#mobileBar){font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 body[data-theme="dark"]{--ws-bad:#ff9ea9;--ws-muted:#becce0;--ws-violet:#bbabff}
-body[data-theme="lamp"]{--ws-muted:#6f5138;--ws-bad:#a21f2c}
+body[data-theme="lamp"]{--ws-bad:var(--red);--ws-violet:#92695e}
 body[data-theme="pixel"]{--ws-radius:0px;--ws-bad:#ffb6b9;--ws-muted:#e0d9fa}
 body[data-theme="win95"]{--ws-radius:0px;--ws-muted:#383838;--ws-bad:#a21f2c}
 body[data-theme="cappuccino"]{--ws-bad:#ffede9;--ws-violet:#ffd9a0;--ws-accent:#ffedd2}
-body[data-theme="lamp"],body[data-theme="latte"]{--ws-violet:#a36645}
+body[data-theme="latte"]{--ws-violet:#a36645}
+body[data-theme="lamp"] #taskStream{
+  .st-queue{--st:#56524f;--stbg:#e2dfdc}
+  .st-progress{--st:#345978;--stbg:#dce4e9}
+  .st-review{--st:#644e7b;--stbg:#e6dfe9}
+  .st-done{--st:#3e634e;--stbg:#dce6de}
+  .st-custom{--st:#825135;--stbg:#ece0d6}
+}
 body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) #taskStream{
   .st-queue{--st:#e2e8f5;--stbg:#394052}
   .st-progress{--st:#bbd6ff;--stbg:#213e68}
@@ -1489,7 +1494,7 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) #taskStrea
 #dRelatedTasks .subtask-list{border-color:var(--line)}
 #dRelatedTasks .subtask-link{min-height:32px;font-size:14px;line-height:1.4;color:var(--ink);padding:4px 8px;border-radius:var(--ws-radius)}
 #dRelatedTasks .subtask-link:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ws-accent) 10%,transparent);text-decoration:underline}
-.app,#workspaceMenu,#qnPop{--ws-soft:color-mix(in srgb,var(--ink) 5%,var(--ws-surface));--ws-tint:color-mix(in srgb,var(--ws-accent) 9%,var(--ws-surface));--ws-selected:var(--ws-tint);--ws-hover:var(--ws-soft)}
+.app,#workspaceMenu,#qnPop,.modal,#drawer,#aiPanel,.ws-dialog{--ws-soft:color-mix(in srgb,var(--ink) 5%,var(--ws-surface));--ws-tint:color-mix(in srgb,var(--ws-accent) 9%,var(--ws-surface));--ws-selected:var(--ws-tint);--ws-hover:var(--ws-soft)}
 .ws-icon{display:inline-block;vertical-align:middle;flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #mobileTools,#mobileProjects,#workspaceShade,.app [hidden],#workspaceTools .sidebar-inbox::before,.personal-workspace #viewFooter{display:none!important}
 #navFold,#mobileProjects,#workspaceAside :where(button:not(.btn,.qn-panel button)),#taskStream :where(button:not(.btn,.smallbtn,.mytask-status)),#workspaceMenu button{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
@@ -1504,7 +1509,7 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) #taskStrea
   .app .sidebar>*{flex:none!important;min-width:0}
   .app .sidebar .brand{display:flex!important;height:68px;gap:10px;font-size:20px;font-weight:730;letter-spacing:-.8px;padding:0 6px 0 10px!important;margin:0 0 14px}
   .app .brand-mark{width:31px;height:31px}
-  body[data-theme="light"] .brand-mark rect:first-child{fill:var(--ws-accent)}
+  body:is([data-theme="light"],[data-theme="lamp"]) .brand-mark rect:first-child{fill:var(--ws-accent)}
   #navFold{margin-left:auto}
   .sidebar .myday-tabs,#workspaceTools{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:4px}
   .sidebar .myday-tabs{container-type:inline-size}
@@ -1964,9 +1969,216 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   #taskStream{padding-bottom:30px}
   .app #crmSyncInfo .ws-crm-panel{top:52px;right:12px}
 }
+/* Карточка, диалоги и настройки продолжают выбранную тему рабочего пространства. */
+body[data-theme=light] :is(#drawer,.modal,#aiPanel,.ws-dialog,#meetingsView){--ink:#1b2438;--line:#e4e8f0;--ws-soft:#f5f7fb;--ws-tint:#ebf1ff}
+body:is([data-theme=light],[data-theme=dark],[data-theme=lamp]) :is(#drawer,.modal,#aiPanel,.ws-dialog,#meetingsView){font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body[data-theme] :is(#drawer,.modal .modalcard,#aiPanel,.ws-dialog){color:var(--ink);background:var(--ws-surface);border-color:var(--line);box-shadow:0 12px 50px #131f3926}
+body[data-theme] :is(.modal .modalcard,#aiPanel,.ws-dialog){border-radius:calc(var(--ws-radius)*1.8)}
+body[data-theme] :is(.modal .modalcard,.ws-dialog) h3{margin:0 0 16px;font-size:20px;letter-spacing:-.4px}
+body[data-theme] :is(#drawer,.modal,#aiPanel,.ws-dialog,#meetingsView){
+  & :is(button,input,textarea,select,.btn){font-family:inherit}
+  & .btn{border-radius:var(--ws-radius);box-shadow:none;font-weight:550;white-space:normal;line-height:1.35}
+  & .btn:not(.primary,.danger){background:var(--ws-soft);color:var(--ink);border-color:var(--line)}
+  & .btn.primary{background:var(--ws-accent);color:var(--selected-ink,#fff);border-color:transparent}
+  & .btn:not(.primary,.danger):hover{background:var(--ws-tint);color:var(--ws-accent)}
+  & .btn.primary:hover{filter:brightness(.93)}
+  & .btn.danger{color:var(--ws-bad);background:transparent;border-color:var(--line)}
+  & .btn.danger:hover{background:color-mix(in srgb,var(--ws-bad) 8%,transparent)}
+  & .field label,& .mini{color:var(--ws-muted)}
+  & .field label{font-size:12px;font-weight:550;margin-bottom:5px}
+  & :is(input:not([type=checkbox],[type=radio],[type=file],.date-proxy),textarea,select){border:1px solid color-mix(in srgb,var(--line),var(--ink) 9%);background:var(--ws-surface);color:var(--ink);border-radius:var(--ws-radius)}
+  & :is(input,textarea)::placeholder{color:var(--ws-muted);opacity:1}
+  & :is(input,textarea,select,[contenteditable]):focus{border-color:var(--ws-accent);outline:2px solid color-mix(in srgb,var(--ws-accent) 20%,transparent);outline-offset:1px}
+  & .close,& #aiClose{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;background:transparent;color:var(--ws-muted);border:0;border-radius:var(--ws-radius);cursor:pointer}
+  & .close:hover,& #aiClose:hover{background:var(--ws-tint);color:var(--ws-accent)}
+  & .date-btn{color:var(--ws-muted);display:grid;place-items:center}
+  & .date-btn .ws-icon{width:16px;height:16px}
+}
+body #drawer{padding:18px clamp(16px,2vw,30px) 25px;scroll-padding-top:110px}
+#drawer .drawerhead{align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px;background:var(--ws-surface)}
+#drawer .drawerhead h2{color:var(--ink);font-size:22px;font-weight:670;letter-spacing:-.48px;line-height:1.3;margin:10px 0 0;overflow-wrap:anywhere}
+#drawer .crumb{display:flex;align-items:center;gap:7px;overflow-wrap:anywhere;white-space:normal;max-width:100%;color:var(--ws-muted);font-size:13px;font-weight:500}
+#drawer .crumb::before{content:'';flex:none;width:9px;height:9px;border-radius:calc(var(--ws-radius)/3);background:var(--project-color,var(--ws-accent))}
+body #drawer .drawer-project-row .btn{background:transparent;color:var(--ws-accent);border:0;font-size:12px;padding:5px 7px}
+#drawer .twocol{gap:14px}
+#drawer .field{margin:7px 0}
+#drawer .field :is(input,select,textarea):not(.date-proxy),#drawer #newChecklistItem{font-size:14px;min-height:38px;line-height:1.45}
+#drawer #dDescription{min-height:82px}
+#drawer #newComment{min-height:64px}
+#drawer .sectiontitle{display:flex;align-items:center;gap:8px;font-size:15px;letter-spacing:-.18px;font-weight:650;margin:19px 0 8px;color:var(--ink)}
+#drawer .sectiontitle .ws-icon{color:var(--ws-muted);width:17px}
+#drawer :is(.checklist-row,.commentbox,.mention-help){background:var(--ws-soft);border-radius:var(--ws-radius);color:var(--ink)}
+#drawer .draweractions{padding-top:14px;border-top:1px solid var(--line);gap:8px}
+body #drawer .draweractions :is(#pinTask,#importantTask)[aria-pressed=true]{background:var(--ws-tint);color:var(--ws-accent);border-color:var(--ws-accent)}
+#drawer #crmInfo{padding:12px 14px;margin:12px 0;background:var(--ws-soft);border:1px solid var(--line);border-radius:calc(var(--ws-radius)*1.3);color:var(--ws-muted);overflow-wrap:anywhere;font-size:12.5px;line-height:1.65}
+body #drawer #crmInfo .btn{min-height:30px;font-size:12px;padding:5px 8px;background:var(--ws-surface);color:var(--ink)}
+body #drawer #crmInfo :is([data-crm-detach],[data-crm-attach]){background:var(--ws-tint);border-color:transparent;color:var(--ws-accent);margin-right:5px}
+#drawer #crmInfo .ws-icon{height:15px;width:15px;vertical-align:-3px}
+#drawer #crmInfo a,body #drawer #crmInfo .btn:hover{color:var(--ws-accent)}
+body #cloudModal .modalcard{top:auto;bottom:14px;left:var(--settings-left,14px);right:auto;width:min(392px,calc(100vw - 24px));max-height:calc(100dvh - 28px);padding:0 16px 12px;scrollbar-width:thin;overscroll-behavior:contain}
+#cloudModal .modalcard>*{flex:none}
+#cloudModal .modalcard .settings-head,.ws-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:var(--ws-surface);z-index:2;padding:12px 0}
+body #cloudModal .modalcard #cloudTitle{margin:0;padding:0;font-size:19px;letter-spacing:-.4px}
+#cloudModal #cloudAccountSummary{padding:12px 14px;margin:0 0 12px;line-height:1.45;color:var(--ws-muted);background:var(--ws-soft);border:0;border-radius:var(--ws-radius);overflow-wrap:anywhere}
+#cloudModal #cloudAccountSummary strong{font-size:15px;color:var(--ink)}
+#cloudModal #cloudAccountSummary div{font-weight:550;color:var(--ws-accent)}
+#cloudModal .cloud-actions:has(#cloudLogin[hidden]){display:none}
+body[data-theme] #cloudModal .cloud-action-group{background:transparent;border-color:var(--line);gap:2px;padding:12px 0}
+body[data-theme] #cloudModal .cloud-group-title{color:var(--ws-muted);padding:2px 6px 6px;letter-spacing:.065em}
+body #cloudModal .cloud-action-group .btn{background:transparent;border:0;text-align:left;color:var(--ink);font-size:13.5px;min-height:34px;padding:7px 8px;font-weight:500}
+body #cloudModal .cloud-action-group .btn:hover{background:var(--ws-tint);color:var(--ws-accent)}
+body #cloudModal .cloud-action-group #cloudLogoutAll{color:var(--ws-bad)}
+#cloudModal #telegramLinkStatus:empty{display:none}
+#cloudModal #cloudThemeGroup{order:-1}
+#cloudModal #coachMode{width:100%;min-width:0;padding:9px}
+#themeSamples{min-width:0;margin:0 4px}
+#themeSamples .theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#themeSamples details .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px}
+#cloudModal #themeSamples button{display:grid;gap:6px;padding:4px 4px 6px;background:var(--ws-surface);border:1px solid var(--line);border-radius:var(--ws-radius);color:var(--ink);font-size:12px;font-weight:550;text-align:center;overflow-wrap:anywhere}
+#cloudModal #themeSamples button:hover{border-color:var(--ws-accent)}
+#cloudModal #themeSamples button[aria-pressed=true]{color:var(--ws-accent);border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+#themeSamples button>span{display:block;position:relative;height:34px;background:linear-gradient(90deg,var(--sample-side) 27%,var(--sample) 27%);box-shadow:inset 0 0 0 1px #8791a533;border-radius:calc(var(--ws-radius)*.6);color:var(--sample-ink)}
+#themeSamples button>span::before,#themeSamples button>span::after{content:'';position:absolute;top:9px;left:36%;width:26%;height:3px;border-radius:3px;background:currentColor}
+#themeSamples button>span::after{top:16px;width:41%;box-shadow:0 6px currentColor;opacity:.38}
+#themeSamples button .ws-icon{display:none;position:absolute;z-index:1;right:3px;top:3px;width:16px;height:16px;padding:2px;stroke-width:3;background:var(--ws-accent);color:var(--selected-ink,#fff);border-radius:50%}
+#themeSamples button[aria-pressed=true] .ws-icon{display:block}
+#themeSamples summary{display:flex;align-items:center;gap:6px;min-height:36px;margin-top:3px;cursor:pointer;list-style:none;padding:0 2px;color:var(--ws-muted);font-size:13px;font-weight:500}
+#themeSamples summary::-webkit-details-marker{display:none}
+#themeSamples summary .ws-icon{width:15px;transform:rotate(-90deg)}
+#themeSamples details[open] summary .ws-icon{transform:none}
+#themeSamples summary span{margin-left:auto}
+#themeSamples summary span,#themeSamples summary:hover{color:var(--ws-accent)}
+#themeSamples :is(summary,button):focus-visible{outline:2px solid var(--ws-accent);outline-offset:2px}
+body #aiPanel{overflow:hidden;isolation:isolate}
+#aiPanel .ai-head{padding:13px 16px;flex:none;border-color:var(--line)}
+#aiPanel .ai-head span{display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:-.4px}
+#aiPanel .ai-head span .ws-icon{width:21px;height:21px;color:var(--ws-accent)}
+body #aiPanel #aiClear{background:transparent;color:var(--ws-muted);border:0;padding:7px;font-size:13px}
+#aiLog{min-height:0;gap:14px;padding:20px;overscroll-behavior:contain;scrollbar-width:thin}
+#aiLog>*{flex:none;overflow-wrap:anywhere}
+#aiLog .ai-msg{background:transparent;align-self:flex-start;line-height:1.55;padding:0;max-width:96%}
+#aiLog .ai-msg.me{align-self:flex-end;background:var(--ws-tint);color:var(--ink);padding:10px 14px;border-radius:calc(var(--ws-radius)*1.6) calc(var(--ws-radius)*1.6) 0 calc(var(--ws-radius)*1.6);max-width:88%}
+#aiLog :is(.ai-briefing,.ai-actions){border:1px solid var(--line);padding:16px;border-radius:calc(var(--ws-radius)*1.5);background:var(--ws-soft);line-height:1.5;font-size:14px}
+#aiLog .ai-briefing{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--ws-tint),var(--ws-surface) 85%)}
+#aiLog .ws-wave{position:absolute;top:-6px;right:0;width:38%;height:52px;pointer-events:none}
+#aiLog h4{font-size:14px;color:var(--ws-accent);margin:0 0 13px}
+#aiLog .ai-brief-metrics span{display:inline-flex;gap:6px;align-items:center;background:var(--ws-surface);color:var(--ink);border-radius:var(--ws-radius);padding:4px 8px}
+#aiLog .ai-brief-metrics b{color:var(--ws-accent)}
+#aiLog .ai-brief-focus{margin:14px 0;line-height:1.55}
+#aiPanel #aiChips{padding:8px 16px;gap:6px}
+body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
+#aiPanel .ai-hint{padding:0 17px;color:var(--ws-muted);font-size:12px;opacity:1}
+#aiPanel #aiForm{margin:12px 16px 16px;padding:6px;border:1px solid var(--line);border-radius:calc(var(--ws-radius)*1.5);align-items:flex-end;background:var(--ws-soft)}
+#aiPanel #aiForm:focus-within{border-color:var(--ws-accent)}
+#aiPanel #aiInput{outline:0;background:transparent;border:0;min-width:0;font-size:14px;line-height:1.5;field-sizing:content}
+#aiSend{display:grid;place-items:center;width:38px;height:38px;padding:0}
+@media(min-width:701px){
+  #aiPanel{inset:72px 10px 10px auto;width:min(455px,calc(100vw - 36px));height:auto}
+  body #drawer{padding-top:14px;padding-bottom:14px}
+  #drawer .drawerhead{padding-bottom:9px;margin-bottom:8px}
+  #drawer .drawerhead h2{margin-top:5px}
+  #drawer .field{margin:4px 0}
+  #drawer .field label{margin-bottom:3px}
+  #drawer .sectiontitle{margin:12px 0 5px}
+  #drawer #dDescription:placeholder-shown{height:60px;min-height:60px}
+  #drawer #newComment:placeholder-shown{height:44px;min-height:44px}
+  #drawer .draweractions{gap:6px;padding-top:10px}
+  #drawer .draweractions .btn{font-size:13px;padding:8px 10px}
+}
+@media(max-width:700px){
+  body #drawer{padding-top:12px}
+  #drawer .drawerhead{top:-12px;margin-top:0;padding-top:8px}
+  #drawer .drawerhead h2{max-height:20dvh;overflow:auto}
+  #drawer .twocol{gap:8px}
+  #drawer #crmInfo{padding:10px}
+  body #drawer #crmInfo .btn{min-height:40px}
+  #drawer .field :is(input,select,textarea):not(.date-proxy),#drawer #newChecklistItem,#aiPanel #aiInput{font-size:16px}
+  body #cloudModal .modalcard{inset:auto 0 0;width:100%;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));max-height:95dvh}
+  body #cloudModal .cloud-action-group .btn{min-height:42px}
+  #aiLog{padding:14px}
+  #aiPanel #aiForm{margin:10px}
+  #aiPanel #aiChips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:6px 10px}
+  body #aiChips .btn{flex:none;min-height:36px}
+}
+@media(max-height:480px){#aiPanel .ai-hint,#aiPanel #aiChips{display:none}#aiPanel .ai-head{padding:4px 10px}#aiPanel #aiForm{margin:6px}}
+.ws-dialog{box-sizing:border-box;width:min(670px,calc(100vw - 24px));max-width:none;max-height:min(90dvh,960px);padding:0 clamp(14px,3vw,26px) 22px;border:1px solid;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.ws-dialog::backdrop{background:rgb(17 28 51/.3)}
+.ws-dialog>header{border-bottom:1px solid var(--line);margin:0 0 16px}
+.ws-dialog>header h2{flex:1;font-size:20px;letter-spacing:-.4px;margin:0;line-height:1.25}
+.ws-dialog>header>.ws-icon{color:var(--ws-accent);width:22px;height:22px}
+.ws-dialog button{font:inherit;cursor:pointer}
+.ws-dialog small,.ws-dialog .mini{color:var(--ws-muted);font-size:12px}
+.ws-dialog .btn{min-height:36px;font-size:13px;padding:8px 12px}
+.ws-dialog .btn .ws-icon{vertical-align:-3px;width:16px;height:16px;margin-right:4px}
+.ws-dialog .ws-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.ws-dialog .ws-options>*{min-width:0;max-width:100%}
+.ws-dialog h4{font-size:15px;margin:20px 0 8px;letter-spacing:-.2px}
+#agendaWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#agendaWeek button{padding:9px 0;background:var(--ws-soft);color:var(--ink);border:0;border-radius:var(--ws-radius);text-transform:capitalize}
+#agendaWeek button[aria-pressed=true]{background:var(--ws-accent);color:var(--selected-ink,#fff)}
+#agendaWeek b{display:block;font-size:18px;line-height:1.35}
+#agendaWeek button:hover{outline:1px solid var(--ws-accent)}
+#agendaList .agenda-item{display:flex;align-items:baseline;gap:12px;border:0;border-bottom:1px solid var(--line);padding:12px 0;background:none;color:var(--ink);width:100%;text-align:left}
+#agendaList .agenda-item>div{flex:1;min-width:0;border-left:3px solid var(--ws-color);padding-left:12px}
+#agendaList time{width:88px;font-size:13px;font-variant-numeric:tabular-nums;flex:none;color:var(--ws-muted)}
+#agendaList small{display:block;margin-top:3px}
+#agendaList :is(a,button:hover b),#workspaceAside .agenda-more{color:var(--ws-accent)}
+#agendaList a{display:inline-block;margin:5px 12px 0 0}
+#workspaceAside .agenda-more{display:flex;align-items:center;gap:5px;font-weight:550;font-size:13px;margin-top:14px}
+#workspaceAside .agenda-more .ws-icon{height:15px}
+#workspaceAside .agenda-status{font-size:12px;color:var(--ws-muted);margin:9px 0 0;line-height:1.4}
+#workspaceAside .agenda-more:hover{text-decoration:underline}
+#meetingsView .mt-card,#meetingsView .mt-tokens{border:1px solid var(--line);background:var(--ws-surface);border-radius:calc(var(--ws-radius)*1.5);box-shadow:none}
+@media(max-width:700px){
+  .ws-dialog{width:calc(100vw - 12px);max-height:96dvh}
+  .ws-dialog>header h2{font-size:17px}
+  .ws-dialog .btn,.ws-dialog .close{min-height:40px}
+  #agendaList time{width:64px}
+  #agendaList .agenda-item{gap:7px}
+  #agendaWeek{gap:2px}
+}
+#productMap{width:min(870px,calc(100vw - 20px))}
+#productMap .ws-options select{flex:1;min-width:120px;padding:8px 10px;height:38px;font-size:14px}
+#productMap .btn:disabled{opacity:.5;cursor:default}
+@media(max-width:440px){#productMap .ws-options select{flex-basis:100%}}
+.map-intro{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-radius:calc(var(--ws-radius)*1.3);background:var(--ws-tint)}
+.map-intro .ws-icon{color:var(--ws-accent);margin-top:2px}
+.map-product{position:relative;padding-left:17px;margin:24px 0 0}
+.map-product::before{content:'';position:absolute;top:15px;bottom:15px;width:1px;left:5px;background:var(--line)}
+#productMap .map-product h3{display:flex;align-items:center;gap:9px;position:relative;left:-17px;font-size:18px;margin:0 0 10px}
+.map-product h3::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:var(--product-color);box-shadow:0 0 0 4px var(--ws-surface)}
+.map-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+.map-branches article{position:relative;border:1px solid var(--line);border-radius:calc(var(--ws-radius)*1.4);padding:16px;min-width:0;display:flex;flex-direction:column;gap:9px}
+#productMap .map-branches h4{font-size:16px;margin:0}
+.map-branches p{white-space:pre-line;margin:0}
+.map-branches footer{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:8px}
+.map-branches footer button{flex:none}
+.map-branches ul{margin:0;padding-left:20px}
+.map-branches li::marker{color:var(--product-color)}
+.map-badge{align-self:flex-start;color:var(--ws-accent);font-size:12px;font-weight:600;background:var(--ws-tint);border-radius:var(--ws-radius);padding:3px 8px}
+#mapEditor .field{margin:14px 0}
+#mapEditor :is(textarea,input:not([type=checkbox])){width:100%;padding:10px;font:inherit}
+#mapEditor textarea{min-height:74px;resize:vertical}
+#mapEditor .map-examples{max-height:30dvh;overflow:auto;scrollbar-width:thin}
+#mapEditor .map-examples label{display:flex;align-items:flex-start;gap:9px;padding:8px;border-top:1px solid var(--line);cursor:pointer}
+#mapEditor .map-examples input{width:17px;height:17px;flex:none;margin:2px 0}
+#mapEditor .map-examples small{margin-left:auto;white-space:nowrap}
+#productMap [role=alert]{color:var(--ws-bad)}
+#productMap.presenting .map-branches article{background:var(--ws-soft);border-color:transparent;padding:20px}
+@media print{
+  body:has(#productMap.presenting[open]){height:auto;overflow:visible;background:white}
+  body:has(#productMap.presenting[open])>:not(#productMap){display:none!important}
+  body #productMap.presenting[open]{position:static;width:100%;max-height:none;overflow:visible;border:0;box-shadow:none;background:white;color:#111;--ws-surface:white;--ws-soft:white;--ink:#111;--ws-muted:#444;--line:#aaa}
+  #productMap.presenting :is(.ws-options,button),#productMap.presenting::backdrop{display:none}
+  #productMap.presenting header{position:static}
+  .map-branches{display:block}
+  .map-branches article{break-inside:avoid}
+}
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="workspaceMenu" popover></div>
+<dialog class="ws-dialog" id="agenda" aria-labelledby="agendaTitle"></dialog>
+<dialog class="ws-dialog" id="productMap" aria-labelledby="productMapTitle"></dialog>
 <div id="qnPop" class="qn-pop" role="region" aria-label="Все заметки" hidden></div><div class="qn-shade"></div>
 <div class="app" hidden>
 <nav id="mobileBar" aria-label="Основная навигация">
@@ -1989,7 +2201,7 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   <div class="sidebar-transform-hint">Преобразовать проект в задачу</div>
   <button class="home-nav" id="homeNav" data-view="home" title="Обзор портфеля">Все проекты</button>
   <div id="projects"></div>
-  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button></div>
+  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button></div>
   <div id="workspaceAccount"></div>
 </aside>
 <main class="main"><div class="top">
@@ -2004,7 +2216,10 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   </div>
   <span class="qn-top"><button class="btn" id="qnTopButton" type="button" aria-expanded="false" aria-controls="qnPop" title="Быстрые заметки"><span class="qn-top-label">Заметки</span><span class="qn-nav-count"></span></button></span>
   <button class="btn" id="teamTopButton" type="button" title="Участники Kanban">Участники</button>
-  <select class="btn theme-toggle" id="themeToggle" aria-label="Тема оформления" title="Тема оформления"><option value="light">Классика</option><option value="dark">Тёмная</option><option value="win95">Windows 95</option><option value="lamp">Ламповая</option><option value="pixel">Пиксель-арт</option><option value="latte">Латте</option><option value="cappuccino">Капучино</option></select>
+  <select class="btn theme-toggle" id="themeToggle" aria-label="Тема оформления" title="Тема оформления">
+    <option value="light">Классика</option><option value="dark">Тёмная</option><option value="lamp">Ламповая</option>
+    <optgroup label="Ещё темы"><option value="latte">Латте</option><option value="cappuccino">Капучино</option><option value="pixel">Пиксель-арт</option><option value="win95">Windows 95</option></optgroup>
+  </select>
   <button class="account-chip" id="cloudButton" type="button" aria-label="Аккаунт"><span class="account-avatar" id="accountAvatar">V</span><span class="account-chip-label"><strong id="accountName">Аккаунт</strong><small id="accountSub">Войти</small></span></button>
   <button class="btn notif-bell" id="notifButton" type="button" aria-label="Уведомления" aria-haspopup="dialog" aria-expanded="false" hidden><span class="notif-badge" id="notifBadge" hidden></span></button>
   <button class="btn" id="aiTopButton" type="button" aria-expanded="false" aria-controls="aiPanel" title="Чат с Джарвисом" aria-label="Чат с Джарвисом" hidden><span>Джарвис</span></button>
@@ -2219,7 +2434,7 @@ function undoToast(message,onUndo){document.getElementById('undoToast')?.remove(
  menu.addEventListener('click',e=>{const b=e.target.closest('[data-project-action]');if(!b)return;close();const id=b.dataset.projectAction;if(id==='__share')shareActiveProject();else if(id==='__members')openSharedMembers(active());else if(id==='__leave')deleteOrLeaveSharedProject(active());else if(id==='__backups')openBackups();else if(id==='__rename')renameActiveProject();else if(id==='__group')window.editProjectGroup&&window.editProjectGroup();else if(id==='__archive')archiveActiveProject();else if(id==='__archived')openArchive();else $(id)?.click()});
  document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#projectMenu'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){close();btn.focus()}})})();
 
-(function themeIntoAccountMenu(){const select=$('themeToggle'),security=$('cloudSecurityGroup');if(!select||!security||$('cloudThemeGroup'))return;const group=document.createElement('section');group.className='cloud-action-group';group.id='cloudThemeGroup';group.innerHTML='<label class="cloud-group-title" for="themeToggle">Оформление</label>';security.parentNode.insertBefore(group,security);group.appendChild(select);select.classList.add('cloud-theme-select')})();
+(function themeIntoAccountMenu(){const select=$('themeToggle'),security=$('cloudSecurityGroup');if(!select||!security||$('cloudThemeGroup'))return;const group=document.createElement('section');group.className='cloud-action-group';group.id='cloudThemeGroup';group.innerHTML='<div class="cloud-group-title" id="themeTitle">Оформление</div>';security.parentNode.insertBefore(group,security);group.appendChild(select);select.classList.add('cloud-theme-select')})();
 
 var draggingColumn=null;
 function dragInProgress(){return !!draggingColumn||!!document.querySelector('.is-dragging,.dragging,[draggable="true"]:active')}
@@ -2288,9 +2503,12 @@ function shareActiveProject(){const p=active();if(!p||p.shared)return;if(!cloudS
  friendlyConfirm('Сделать проект общим?',`Проект «${p.name}» (${p.tasks.length} задач) станет общим: вы сможете пригласить коллег, и все будут видеть и менять одни и те же задачи. Копия проекта сохранится в резервных копиях вашего аккаунта.`,async()=>{
   if(!data.includes(p)||p.tasks.some(hasCrmLink)){toast('Состав проекта изменился. Проверьте задачи перед отправкой.');return}
   try{addBackup(p,'before-share');const meta=cloneJson(projectMeta[p.name]||defaultMeta());
-   // Ссылки на задачи из других личных проектов не передаём участникам.
+   // Личные привязки и ссылки на задачи других проектов не передаём участникам.
+   const mapId=meta.mapId;delete meta.mapId;
    for(const item of projectBindings(meta))delete item.movedTaskKeys;
    const res=await sharedCall({action:'create',name:p.name,meta,tasks:p.tasks});const sp=res?.project;if(!sp?.id)throw new Error('no project');
+   const profile=mapId&&jarvisProfiles().find(r=>r.key===mapId);
+   if(profile)profile.key='shared:'+sp.id;
    const index=data.indexOf(p);const shared={name:p.name,tasks:p.tasks,shared:{id:sp.id,role:'owner',owner_id:sp.owner_id}};data.splice(index,1,shared);projectMeta[p.name]=meta;
    sharedCache.push({id:sp.id,name:sp.name,meta,owner_id:sp.owner_id,role:'owner',tasks:cloneJson(p.tasks)});sharedSnapshot[sp.id]=snapshotOf(sp.name,meta,p.tasks);
    save();try{await cloudWriteNow()}catch(e){}renderAll();toast('Проект стал общим. Пригласите коллег');openSharedMembers(shared)
@@ -2308,7 +2526,7 @@ async function openSharedMembers(p){if(!p?.shared)return;const el=sharedModal();
  await render()}
 function openBackups(){const list=projectBackups||[];if(!list.length){toast('Резервных копий нет');return}const el=sharedModal();$('sharedTitle').textContent='Резервные копии проектов';const why={'before-share':'перед тем как сделать общим','before-delete':'перед удалением общего проекта'};
  $('sharedBody').innerHTML=`<p class="mini">Последние ${list.length} копий. Восстановленная копия появится как отдельный личный проект — текущие проекты не изменятся.</p><div class="shared-members">${list.map((b,i)=>`<div class="admin-user"><div class="admin-user-main"><div class="admin-user-name">${esc(b.name)}</div><div class="admin-user-meta">${esc(new Date(b.at).toLocaleString('ru-RU'))} · ${esc(why[b.reason]||'копия')} · задач: ${b.tasks?.length||0}</div></div><button class="btn" type="button" data-restore-backup="${i}">Восстановить</button></div>`).reverse().join('')}</div>`;
- el.classList.add('show');document.querySelectorAll('[data-restore-backup]').forEach(b=>b.onclick=()=>{const bk=list[Number(b.dataset.restoreBackup)];if(!bk)return;const stamp=new Date(bk.at).toLocaleDateString('ru-RU');let name=`${bk.name} (копия от ${stamp})`,n=2;while(data.some(p=>p.name===name))name=`${bk.name} (копия от ${stamp}, ${n++})`;data.push({name,tasks:cloneJson(bk.tasks)});projectMeta[name]=cloneJson(bk.meta||defaultMeta());activeProject=name;save();renderAll();switchView('tasks');el.classList.remove('show');toast(`Восстановлено: «${name}»`)})}
+ el.classList.add('show');document.querySelectorAll('[data-restore-backup]').forEach(b=>b.onclick=()=>{const bk=list[Number(b.dataset.restoreBackup)];if(!bk)return;const stamp=new Date(bk.at).toLocaleDateString('ru-RU');let name=`${bk.name} (копия от ${stamp})`,n=2;while(data.some(p=>p.name===name))name=`${bk.name} (копия от ${stamp}, ${n++})`;data.push({name,tasks:cloneJson(bk.tasks)});projectMeta[name]=cloneJson(bk.meta||defaultMeta());delete projectMeta[name].mapId;activeProject=name;save();renderAll();switchView('tasks');el.classList.remove('show');toast(`Восстановлено: «${name}»`)})}
 /* Архив проектов: проект уходит из списка вместе с задачами (в «Мои задачи» и поиске их нет); можно вернуть или удалить навсегда. */
 function renameActiveProject(){
  const p=active();if(!p)return;if(p.shared){toast('Общий проект переименовать нельзя');return}
@@ -3034,6 +3252,9 @@ const workspace={
 // До первой отрисовки задаём значения явно: одноимённые id у select тоже доступны через window.
 window.myTasksProject='';window.myTasksVisibility='visible';
 function resetWorkspace(){
+  window.workspaceAgenda?.reset();
+  window.__ai?.reset();
+  $('productMap').close();$('productMap').replaceChildren();
   activeView='mytasks';window.myTasksDay=window.myTasksDelegated=false;
   window.myTasksFilter='focus';window.myTasksVisibility='visible';window.myTasksProject=window.myTasksDelegatedOwner='';
   workspace.board=false;workspace.aside=null;workspace.folded.clear();
@@ -3195,6 +3416,159 @@ function renderDayCount(){
   badge.setAttribute('aria-label',`Напоминания: ${count}`);
   badge.textContent=count||'';
 }
+// Отмена и простое архивирование не доказывают, что был достигнут результат.
+function resultTask(t){
+  const c=t.crm;
+  if(t.parent||c?.gone||c?.st==='cancelled'||c?.cancelled&&!(c.why==='archived'&&c.st==='done'))return false;
+  return !!(t.completedAt||t.done||['Готово','Завершено','Выполнено'].includes(t.status)||c?.st==='done'&&t.status===c.snap?.status);
+}
+function workRhythm(ctx){
+  const now=new Date(),today=Date.parse(localDateKey(now)),pending=ctx.mine.filter(t=>t.status==='В работе');
+  const undated=ctx.mine.filter(t=>!t.end),due=ctx.mine.filter(t=>taskDueDays(t)===0);
+  const late=ctx.delegated.filter(t=>taskPastDue(t));
+  const stale=ctx.delegated.filter(t=>t.crm?.updatedAt&&now-Date.parse(t.crm.updatedAt)>7*864e5);
+  const completed=[];
+  let previous=0;
+  const seen=new Set(),dups=[];
+  for(const t of ctx.mine){
+    const key=String(t.title||'').trim().toLowerCase().replace(/\s+/g,' ');
+    if(key&&seen.has(key))dups.push(t);else seen.add(key);
+  }
+  for(const t of ctx.all){
+    if(!resultTask(t)||!t.completedAt||ctx.hidden.has(pinKey(t.project,t.id))||!assignedToCurrentUser(t,ctx.names))continue;
+    const stamp=new Date(t.completedAt);
+    if(!Number.isFinite(+stamp))continue;
+    const age=(today-Date.parse(String(t.completedAt).length===10?t.completedAt:localDateKey(stamp)))/864e5;
+    if(age>=0&&age<7)completed.push(t);
+    if(age>=7&&age<14)previous++;
+  }
+  const recent=completed.length;
+  const facts=`Среди назначенных тебе задач за 7 дней завершено: ${recent}, за предыдущие 7: ${previous}. В работе: ${pending.length}. Срок сегодня: ${due.length}. Без срока: ${undated.length}.`;
+  const advice=late.length?`Просроченных поручений: ${late.length}. Спросим, что мешает и когда ждать результат?`
+    :stale.length?`Поручений CRM без обновлений больше недели: ${stale.length}. Уточним статус?`
+    :pending.length>=3?`Задач в работе одновременно: ${pending.length}. Какую закончим, прежде чем брать следующую?`
+    :due.length>=3?`На сегодня запланировано: ${due.length}. Что обязательно закончить, а о чём можно договориться на завтра?`
+    :dups.length?`Дважды встречается «${dups[0].title}». Сверим, одна ли это задача?`
+    :undated.length?`Без срока: ${undated.length}. Для какой задачи важнее всего определить дату?`
+    :recent?`За неделю завершено: ${recent}. Какой результат стоит показать команде?`
+    :'Какой результат к концу недели ты считаешь главным?';
+  return {facts,advice,recent,previous,completed,signal:!!(late.length||stale.length||pending.length>=3||due.length>=3||dups.length||undated.length||recent)};
+}
+const jarvisMode=()=>projectMeta.__jarvis__?.mode||'normal';
+const jarvisProfiles=()=>Array.isArray(projectMeta.__jarvis__?.profiles)?projectMeta.__jarvis__.profiles:[];
+function portfolio(){
+  const hidden=dayHiddenKeys(),profiles=new Map(jarvisProfiles().map(p=>[p.key,p])),projects=[...data],loose=new Map();
+  for(const t of standaloneTasks){
+    if(!resultTask(t)||hidden.has(pinKey('',t.id)))continue;
+    const key='inbox:'+(t.crm?.productId||'local');
+    if(!loose.has(key))loose.set(key,{name:t.crm?.pn?`Без проекта · ${t.crm.pn}`:'Без проекта',loose:key,tasks:[]});
+    loose.get(key).tasks.push(t);
+  }
+  projects.push(...loose.values());
+  return projects.map(p=>{
+    const meta=p.loose?{}:projectMeta[p.name]||{};
+    const key=p.loose||(p.shared?'shared:'+p.shared.id:meta.mapId);
+    const profile=key&&profiles.get(key),confirmed=!!profile?.confirmedAt;
+    const tasks=p.tasks.filter(t=>!t.parent&&!hidden.has(pinKey(p.loose?'':p.name,t.id)));
+    const done=tasks.filter(resultTask).sort((a,b)=>(Date.parse(b.completedAt)||0)-(Date.parse(a.completedAt)||0));
+    const directions=[...new Set(tasks.filter(t=>isDayTaskOpen(t)||resultTask(t)).map(t=>t.crm?.pn).filter(Boolean))];
+    const group=String(meta.group||'').trim(),direction=directions.length===1?directions[0]:'';
+    const product=profile?.product||group||direction||p.name;
+    const reason=group?'Группа проектов':direction?'Направление CRM':'Название проекта';
+    const selected=new Map((profile?.examples||[]).map(x=>[x.id,x.title]));
+    const examples=done.filter(t=>selected.get(String(t.id))===t.title);
+    return {p,key,profile,confirmed,product,reason,done,examples,open:tasks.filter(isDayTaskOpen).length,
+      purpose:profile?.purpose??(meta.projectEssence||meta.projectDescription||p.description||''),outcome:profile?.outcome||''};
+  });
+}
+function openPortfolio(){
+  const dialog=$('productMap'),owner=cloudSession?.user?.id;
+  if(!owner||!cloudStateReady)return;
+  let presenting=false,product='',project='';
+  document.body.classList.remove('mb-top-open');
+  window.__ai.open(false);
+  if($('myTasksView').classList.contains('aside-sheet'))setWorkspaceAside(false);
+  const draw=()=>{
+    const all=portfolio(),rows=all.filter(r=>!presenting||r.confirmed);
+    const products=[...new Set(rows.map(r=>r.product))];
+    if(!products.includes(product))product='';
+    const matching=rows.filter(r=>!product||product===r.product);
+    if(!matching.some(r=>r.p.name===project))project='';
+    const shown=matching.filter(r=>!project||r.p.name===project);
+    const groups=new Map();
+    for(const r of shown){if(!groups.has(r.product))groups.set(r.product,[]);groups.get(r.product).push(r)}
+    const options=(values,current)=>values.map(n=>`<option ${n===current?'selected':''}>${esc(n)}</option>`).join('');
+    const count=all.filter(r=>r.confirmed).length;
+    const card=r=>{
+      const evidence=r.confirmed?r.examples:r.done.slice(0,3);
+      return `<article>
+        ${presenting?'':`<span class="map-badge">${r.confirmed?'Подтверждено':'Черновик · '+r.reason}</span>`}
+        <h4>${esc(r.p.name)}</h4>
+        ${r.purpose?`<p>${esc(r.purpose)}</p>`:''}
+        ${r.outcome?`<p><b>Результат:</b> ${esc(r.outcome)}</p>`:''}
+        ${evidence.length?`<small>${r.confirmed?'Выбранные задачи':'Из завершённых задач'}</small><ul>${evidence.map(t=>`<li>${esc(t.title)}</li>`).join('')}</ul>`:''}
+        ${presenting?'':`<footer><small>Завершено: ${r.done.length} · Открыто: ${r.open}</small><button type="button" class="btn" data-map-edit="${all.indexOf(r)}">${r.confirmed?'Уточнить':'Проверить'}</button></footer>`}
+      </article>`;
+    };
+    dialog.classList.toggle('presenting',presenting);
+    dialog.innerHTML=workspaceDialogHead('productMap','board',presenting?'Продукты и результаты':'Карта продуктов')+`
+      ${presenting?'':`<div class="map-intro">${wsIcon('magic')}<div>${count===all.length&&count?'Все связи подтверждены. Можно добавить новые результаты.':'Я сгруппировал проекты. Верно ли выбраны продукты? Проверь связь и отметь, что стоит показать.'}<br><small>Подтверждено: ${count} из ${all.length}. В презентации — только твой выбор.</small></div></div>`}
+      <div class="ws-options">
+        <select id="mapProductFilter" aria-label="Продукт"><option value="">Все продукты</option>${options(products,product)}</select>
+        <select id="mapProjectFilter" aria-label="Проект"><option value="">Все проекты</option>${options(matching.map(r=>r.p.name),project)}</select>
+        <button type="button" class="btn ${presenting?'':'primary'}" id="mapPresent" ${!presenting&&!shown.some(r=>r.confirmed)?'disabled':''}>${presenting?'К карте':'Показать результат'}</button>
+        ${presenting?'<button type="button" class="btn primary" id="mapPrint">Печать / PDF</button>':''}
+      </div>
+      ${[...groups].map(([name,items])=>`<section class="map-product" style="--product-color:${workspaceColor(name)}"><h3>${esc(name)}</h3><div class="map-branches">${items.map(card).join('')}</div></section>`).join('')}`;
+    $('mapProductFilter').onchange=e=>{product=e.target.value;project='';draw()};
+    $('mapProjectFilter').onchange=e=>{project=e.target.value;draw()};
+    $('mapPresent').onclick=()=>{presenting=!presenting;draw();dialog.scrollTop=0};
+    if($('mapPrint'))$('mapPrint').onclick=()=>window.print();
+    dialog.querySelectorAll('[data-map-edit]').forEach(b=>b.onclick=()=>edit(all[b.dataset.mapEdit],products));
+  };
+  function edit(r,products){
+    // Загрузка общей доски заново создаёт объекты даже при неизменных данных.
+    // Подтверждаем только названия, которые были показаны в этом редакторе.
+    const projectName=r.p.name,version=JSON.stringify(r.profile);
+    const offered=r.done.map(t=>({id:String(t.id),title:t.title}));
+    dialog.innerHTML=workspaceDialogHead('productMap','magic',r.p.name)+`
+      <form id="mapEditor">
+        <div class="map-intro">${wsIcon('magic')}<span>Проект относится к продукту «${esc(r.product)}»? Расскажи, для кого он и что изменилось благодаря работе.</span></div>
+        <div class="field"><label for="mapProduct">Продукт</label><input id="mapProduct" required maxlength="100" list="mapChoices" value="${esc(r.product)}"><datalist id="mapChoices">${products.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist></div>
+        <div class="field"><label for="mapPurpose">Зачем нужен проект, кто им пользуется</label><textarea id="mapPurpose" maxlength="1200" placeholder="Для кого и какую проблему решаем?">${esc(r.purpose)}</textarea></div>
+        <div class="field"><label for="mapOutcome">Достигнутый результат</label><textarea id="mapOutcome" maxlength="1200" placeholder="Что запустили, что изменилось, как это измерили?">${esc(r.outcome)}</textarea></div>
+        <h4>Какие задачи показать?</h4>
+        <div class="map-examples">${r.done.map((t,i)=>`<label><input type="checkbox" value="${i}" ${r.examples.includes(t)?'checked':''}><span>${esc(t.title)}</span><small>${Number.isFinite(Date.parse(t.completedAt))?new Date(t.completedAt).toLocaleDateString('ru-RU'):''}</small></label>`).join('')||'<small>Пока нет завершённых задач.</small>'}</div>
+        <p class="mini">Подтверждённое описание и выбранные названия доступны в твоей личной карте и Джарвису в Канбане и Telegram. ${r.p.shared?'Коллеги не увидят эти уточнения.':''}</p>
+        <div role="alert"></div>
+        <div class="ws-options"><button type="submit" class="btn primary">Подтвердить</button><button type="button" class="btn" id="mapCancel">Назад</button>${r.confirmed?'<button type="button" class="btn" id="mapDraft">Вернуть в черновики</button>':''}</div>
+      </form>`;
+    dialog.scrollTop=0;
+    $('mapCancel').onclick=draw;
+    const persist=confirm=>{
+      const field=$('mapProduct'),name=field.value.trim();
+      if(confirm&&!name){field.focus();return}
+      const latest=portfolio().find(row=>r.key?row.key===r.key:row.p===r.p&&!row.key);
+      const examples=[...dialog.querySelectorAll('input:checked')].map(b=>offered[Number(b.value)]);
+      const available=new Map(latest?.done.map(t=>[String(t.id),t.title]));
+      if(!owner||owner!==cloudSession?.user?.id||latest?.p.name!==projectName||JSON.stringify(latest.profile)!==version||
+        confirm&&examples.some(t=>available.get(t.id)!==t.title)){
+        dialog.querySelector('[role=alert]').textContent='Данные изменились. Вернись к карте и проверь проект ещё раз.';return;
+      }
+      const key=r.key||('project:'+(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)));
+      const profile=confirm?{key,product:name,project:r.p.name,purpose:$('mapPurpose').value.trim(),outcome:$('mapOutcome').value.trim(),
+        examples,confirmedAt:new Date().toISOString()}:{...r.profile,confirmedAt:null};
+      if(!r.key)(projectMeta[r.p.name]??=defaultMeta()).mapId=key;
+      const profiles=jarvisProfiles().filter(p=>p.key!==key);
+      projectMeta.__jarvis__={...projectMeta.__jarvis__,profiles:[...profiles,profile]};
+      save();if(product)product=profile.product;draw();
+      if(activeView==='mytasks')renderWorkspaceAside(workspaceContext());
+    };
+    $('mapEditor').onsubmit=e=>{e.preventDefault();persist(true)};
+    if($('mapDraft'))$('mapDraft').onclick=()=>persist(false);
+  }
+  draw();dialog.showModal();
+}
 function workspaceCounts({mine,delegated}){
   renderDayCount();
   $('myTasksCount').textContent=mine.length||'';
@@ -3220,6 +3594,10 @@ function renderWorkspaceAside(ctx){
   if(!window.myTasksDelegated)suggest(own[0],'Прошёл срок задачи');
   suggest(out[0],'Проверьте просроченное поручение');
   if(!own.length)suggest(mine.find(t=>taskDueDays(t)===0),'Сегодня истекает срок задачи');
+  const rhythm=workRhythm(ctx);
+  if(rhythm.signal&&jarvisMode()!=='quiet')ideas.push([rhythm.advice,'Мой ритм',()=>window.__ai.ask('Мой ритм')]);
+  const draft=data.find(p=>p.tasks.some(t=>resultTask(t)&&!ctx.hidden.has(pinKey(p.name,t.id)))&&!jarvisProfiles().some(r=>r.confirmedAt&&r.key===(p.shared?'shared:'+p.shared.id:projectMeta[p.name]?.mapId)));
+  if(draft&&jarvisMode()!=='quiet')ideas.push([`В проекте «${draft.name}» уже есть завершённые задачи. Сверим, что показать на карте продуктов?`,'Проверить карту',openPortfolio]);
   if(!ideas.length)ideas.push(['Срочных запросов нет. Что разберём дальше?','Открыть чат',()=>$('aiTopButton').click()]);
   const show=(i,step=0)=>{
     const [text,label,go]=ideas[i];
@@ -3236,12 +3614,7 @@ function renderWorkspaceAside(ctx){
     }
   };
   show(0);
-  const meetings=$('workspaceMeetings'),today=localDateKey();
-  const events=(window.__meetings?.list()||[]).filter(m=>m.date===today).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
-  meetings.innerHTML=`<button type="button" class="ws-meet-head">Встречи сегодня <small>${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></button>`+
-    (events.map(m=>`<button class="ws-event" type="button" data-ws-meeting="${esc(m.id)}" style="--ws-color:${workspaceColor(m.projects?.[0])}"><time>${esc(m.time||'—')}</time><span>${esc(m.title)}<small>${esc((m.projects||[]).join(', '))}</small></span></button>`).join('')||'<p class="mini">Нет запланированных встреч</p>');
-  meetings.firstElementChild.onclick=()=>$('meetingsNav').click();
-  meetings.querySelectorAll('[data-ws-meeting]').forEach(b=>b.onclick=()=>window.__meetings.open(b.dataset.wsMeeting));
+  window.workspaceAgenda?.render();
   window.renderJarvisDaySuggestions?.();
 }
 function openMyDayTask(project, id) {
@@ -3945,6 +4318,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.15-01',date:'15.12.2026',title:'Рабочее пространство Джарвиса',items:['Карточка задачи, чат и настройки продолжают выбранную тему. На виду — «Классика», «Тёмная» и «Ламповая» с мягким фоном без желтизны. Остальные четыре палитры — в разделе «Ещё темы».','Календарь на неделю объединяет встречи Канбана, CRM и подключённого в CRM Google Календаря.','Джарвис подсказывает, как распределить нагрузку, и собирает карту продуктов из проектов и завершённых задач. Связи и результаты можно уточнить и показать отдельно.','«Итоги недели» в Канбане и Telegram сравнивают два периода по семь дней. В Telegram примеры берутся только из выбранных на карте задач.','При обновлении задач меню «Ещё» на телефоне остаётся открытым. После создания задачи в CRM выбор дополнительных ответственных доступен по окончании синхронизации.']},
  {v:'2026.12.14-03',date:'14.12.2026',title:'Рабочее пространство',items:['Мой день, личные задачи и поручения доступны в боковом меню, на телефоне — внизу экрана. Поиск по задачам, подзадачам, проектам и номерам CRM открывается по Ctrl+K.','В «Моём дне» можно добавить заметку, изменить статус задачи и посмотреть пояснение к каждой группе. Синий счётчик показывает число напоминаний.','Переключайтесь между списком и доской. При обновлении доска сохраняет положение прокрутки. Просроченные и сегодняшние задачи разделены, поручения собраны по сотрудникам.','При создании задачи можно сразу выбрать проект и прикрепить файлы. Статус меняется прямо в списке, на узком экране — через меню «…». Действие можно отменить.','В боковой панели — подсказки Джарвиса, сегодняшние встречи и быстрые заметки. Статус CRM и проверка по номеру — в шапке.','У заметок появился компактный вид. Нажмите на текст для правки или на «…», чтобы создать задачу. Выполненные заметки собраны отдельно.','При переносе между личными проектами сохраняются подзадачи, документы, связь с этапами, видимость, закрепление и порядок. Открывать подзадачи и закреплять карточки можно и без проекта.','Для задач CRM доступны только личные проекты. При фоновом обновлении CRM выбор исполнителей остаётся в форме до подтверждения.']},
  {v:'2026.12.14-02',date:'14.12.2026',title:'Оформление списков задач',items:['Во всех семи темах заметнее выбранные фильтры, сроки и счётчики поручений.','На компьютере подсказка Джарвиса появляется под доской и не сдвигает заголовки колонок.','Из меню аккаунта убран скрытый раздел с заготовками игр.']},
  {v:'2026.12.14-01',date:'14.12.2026',title:'Сроки, поручения и напоминания CRM',items:['«Мои задачи» учитывают основного и дополнительных исполнителей по ID, точное время и часовой пояс срока. В «Порученных мной» видны просроченные и критичные задачи сотрудников.','На напоминание CRM можно ответить из «Моего дня» или нажать «Понятно». При неполном обновлении видны причина, повтор и проверка по номеру CRM.','Подсказка Джарвиса не закрывает кнопки и ждёт окончания перетаскивания задач и колонок.']},
@@ -4190,6 +4564,7 @@ async function removeAvatar(){const id=cloudSession?.user?.id;if(!id)return;try{
   board.addEventListener('scroll',()=>requestAnimationFrame(markActive),{passive:true});
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b)return;const m=b.dataset.mb;
     if($('myTasksView').classList.contains('aside-sheet'))setWorkspaceAside(false);
+    if(m!=='more')toggleTop(false);
     if(['day','mytasks','delegated'].includes(m))openPersonalSection(m);
     else if(m==='add'){if(activeView==='tasks')openNew('Очередь');else openStandaloneTaskCreate()}
     else if(m==='more')toggleTop();});
@@ -4198,8 +4573,10 @@ async function removeAvatar(){const id=cloudSession?.user?.id;if(!id)return;try{
   document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleTop(false)});
   const dot=()=>{const nb=$('notifBadge');$('mbDot').hidden=!nb||nb.hidden||!(nb.textContent||'').trim()};
   new MutationObserver(dot).observe($('notifBadge')||document.body,{attributes:true,childList:true,characterData:true,subtree:true});
-  const wrap=(name,after)=>{const orig=window[name];if(typeof orig!=='function')return;window[name]=function(){const r=orig.apply(this,arguments);try{after()}catch(e){console.warn(name,e)}return r}};
-  wrap('switchView',()=>{sync();paint();toggleTop(false)});if(typeof applyTheme==='function')wrap('applyTheme',()=>{setTimeout(paint,0);setTimeout(paint,250)});wrap('renderBoard',()=>{if(activeView!=='mytasks')workspaceCounts(workspaceContext());buildStrip();sync()});wrap('renderMyTasks',sync);
+  const wrap=(name,after)=>{const orig=window[name];if(typeof orig!=='function')return;window[name]=function(){const before=activeView,r=orig.apply(this,arguments);try{after(before)}catch(e){console.warn(name,e)}return r}};
+  // renderAll() при фоновой синхронизации повторно показывает тот же раздел.
+  wrap('switchView',before=>{sync();paint();if(before!==activeView)toggleTop(false)});
+  if(typeof applyTheme==='function')wrap('applyTheme',()=>{setTimeout(paint,0);setTimeout(paint,250)});wrap('renderBoard',()=>{if(activeView!=='mytasks')workspaceCounts(workspaceContext());buildStrip();sync()});wrap('renderMyTasks',sync);
   try{sync();buildStrip();paint()}catch(e){}
 })();
 
@@ -5472,7 +5849,7 @@ body[data-bg] .add-status,body[data-bg] #addStatus,body[data-bg] .empty-state{ba
   const HK='fintech-kanban-desc-height';
   const savedH=()=>{try{const v=Number(localStorage.getItem(HK));return v>=60&&v<=4000?v:0}catch(e){return 0}};
   let lastSet=0;
-  const fit=el=>{if(!el||!el.offsetParent)return;const h=el.id==='dDescription'?savedH():0;if(h){el.style.height=Math.min(h,Math.round(innerHeight*.9))+'px';el.style.overflowY='auto';lastSet=el.offsetHeight;return}el.style.height='auto';const max=Math.round(innerHeight*.6);el.style.height=Math.min(Math.max(el.scrollHeight+2,el.offsetHeight>0?95:0),max)+'px';el.style.overflowY=el.scrollHeight+2>max?'auto':'hidden'};
+  const fit=el=>{if(!el||!el.offsetParent)return;const h=el.id==='dDescription'?savedH():0;if(h){el.style.height=Math.min(h,Math.round(innerHeight*.9))+'px';el.style.overflowY='auto';lastSet=el.offsetHeight;return}el.style.height='auto';const max=Math.round(innerHeight*.6);el.style.height=Math.min(Math.max(el.scrollHeight+2,el.offsetHeight),max)+'px';el.style.overflowY=el.scrollHeight+2>max?'auto':'hidden'};
   const fitAll=()=>fields.forEach(id=>fit($(id)));
   const desc=$('dDescription');
   if(desc){
@@ -5516,7 +5893,7 @@ function jarvisDayProposals(request,apply) {
     const host = $('jarvisDaySuggestions'), id = cloudSession?.user?.id;
     if (!host) return;
     const result = id&&dailyResult(id);
-    const items = result?.date===localDateKey() ? proposalItems(result.actions) : [];
+    const items = jarvisMode()!=='quiet'&&result?.date===localDateKey() ? proposalItems(result.actions) : [];
     host.hidden = !items.length;
     if (!items.length) { host.replaceChildren(); return; }
     host.innerHTML = `<section class="myday-card myday-jarvis" aria-label="Подсказки Джарвиса"><h4>Джарвис предлагает проекты</h4>
@@ -5540,7 +5917,7 @@ function jarvisDayProposals(request,apply) {
   }
   async function check() {
     const id = cloudSession?.user?.id, date = localDateKey();
-    if (!id || !cloudStateReady || document.hidden) return;
+    if (!id || !cloudStateReady || document.hidden || jarvisMode()==='quiet') return;
     if (dailyResult(id)?.date===date || inFlight.has(id) || Date.now()<(retries.get(id)||0)) return;
     if (!data.some(p=>!p.shared)) return;
     const ids = personalInbox().map(t=>t.id);
@@ -5567,11 +5944,34 @@ function jarvisDayProposals(request,apply) {
 (function aiAssistantModule(){
   const btn=$('aiTopButton'),panel=$('aiPanel'),log=$('aiLog'),input=$('aiInput'),form=$('aiForm');
   if(!btn||!panel)return;
-  let history=[],busy=false,lastFocus=null,lastFocusReminderIds=[],aiHistIdx=-1;
-  try{const saved=JSON.parse(localStorage.getItem('fintech-kanban-ai-history')||'[]');if(Array.isArray(saved))history=saved.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-20)}catch(e){}
-  const saveHistory=()=>{try{localStorage.setItem('fintech-kanban-ai-history',JSON.stringify(history.slice(-20)))}catch(e){}};
-  const request = body => cloudRequest('/functions/v1/assistant',{method:'POST',body:JSON.stringify(body)});
-  const sync=()=>{btn.hidden=!(typeof cloudSession!=='undefined'&&cloudSession&&cloudSession.access_token)};
+  let history=[],busy=false,lastFocus=null,lastFocusReminderIds=[],aiHistIdx=-1,account='',epoch=0;
+  const historyKey='fintech-kanban-ai-history';
+  const histories=()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(historyKey)||'{}');
+      // Старый общий журнал не имеет владельца. Сохраняем его отдельно, не подмешивая в чужой диалог.
+      if(Array.isArray(saved))return {legacy:saved};
+      if(saved&&typeof saved==='object')return saved;
+    }catch{}
+    return {};
+  };
+  const reset=()=>{
+    epoch++;account='';history=[];lastFocus=null;lastFocusReminderIds=[];aiHistIdx=-1;busy=false;
+    document.querySelector('.jarvis-popup')?.remove();
+    input.value='';log.replaceChildren();$('aiSend').disabled=false;open(false);
+    popupDone=false;lastPopupCheck=0;lastSignal='';nextPrompt=0;
+  };
+  const loadHistory=()=>{
+    const user=cloudSession?.user?.id;
+    if(!user||user===account)return;
+    if(account)reset();
+    account=user;
+    const saved=histories()[user];
+    if(Array.isArray(saved))history=saved.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-20);
+  };
+  const saveHistory=()=>{if(account&&account===cloudSession?.user?.id)try{localStorage.setItem(historyKey,JSON.stringify({...histories(),[account]:history.slice(-20)}))}catch(e){}};
+  const request = body => cloudRequest('/functions/v1/assistant',{method:'POST',body:JSON.stringify({...body,offset:-new Date().getTimezoneOffset()/60})});
+  const sync=()=>{btn.hidden=!(cloudStateReady&&cloudSession?.access_token)};
   setInterval(sync,2000);sync();
   const add=(text,cls)=>{const d=document.createElement('div');d.className='ai-msg '+(cls||'bot');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d};
   const briefing=()=>{
@@ -5580,8 +5980,8 @@ function jarvisDayProposals(request,apply) {
       const normB=v=>String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
       const list=[],seen=new Map(),dups=[];
       const ownerKeys=new Set(myOwnerNames().map(personKey)),hidden=dayHiddenKeys();
-      const push=(t,project)=>{if(!isDayTaskOpen(t)||hidden.has(pinKey(project,t.id))||t.crm&&!assignedToCurrentUser(t,ownerKeys))return;list.push({t,project});const k=normB(t.title);if(k){if(seen.has(k)){if(!seen.get(k).dup){seen.get(k).dup=true;dups.push(t.title)}}else seen.set(k,{})}};
-      data.filter(p=>!p.shared).forEach(p=>(p.tasks||[]).forEach(t=>push(t,p.name)));
+      const push=(t,project)=>{if(!isDayTaskOpen(t)||hidden.has(pinKey(project,t.id))||(t.crm||t.owner)&&!assignedToCurrentUser(t,ownerKeys))return;list.push({t,project});const k=normB(t.title);if(k){if(seen.has(k)){if(!seen.get(k).dup){seen.get(k).dup=true;dups.push(t.title)}}else seen.set(k,{})}};
+      data.forEach(p=>(p.tasks||[]).forEach(t=>{if(!p.shared||assignedToCurrentUser(t,ownerKeys))push(t,p.name)}));
       (standaloneTasks||[]).forEach(t=>push(t,''));
       const noProj=list.filter(x=>!x.project),noOwner=list.filter(x=>!String(x.t.owner||'').trim()),imp=list.filter(x=>taskCritical(x.t));
       const grp=k=>dl.filter(d=>d.kind===k);
@@ -5599,10 +5999,11 @@ function jarvisDayProposals(request,apply) {
   };
   // Служебная пометка для модели: о какой задаче речь (на экране её не видно).
   const focusNote=f=>{const t=String(f?.t?.title||'').replace(/\s+/g,' ').trim();return `[Контекст: речь о задаче #${f.t.id} «${t}»${f.project?`, проект ${f.project}`:''}${f.t.end?`, срок до ${f.t.end}`:''}${f.t.owner?`, ответственный ${f.t.owner}`:''}]`};
+  const rememberFocus=f=>{lastFocus=f||null;lastFocusReminderIds=f?.reminderIds||[]};
   const renderBriefing=()=>{
-    const b=briefing();if(!b)return;if(b.focus){lastFocus=b.focus;lastFocusReminderIds=b.focus.reminderIds||[]}
+    const b=briefing();rememberFocus(b?.focus);if(!b)return;
     const card=document.createElement('div');card.className='ai-briefing';
-    card.innerHTML='<h4>Сразу к делу</h4>';
+    card.innerHTML=workspaceWave+'<h4>Сразу к делу</h4>';
     if(b.metrics.length){const m=document.createElement('div');m.className='ai-brief-metrics';m.innerHTML=b.metrics.map(([l,n])=>`<span>${esc(l)} <b>${n}</b></span>`).join('');card.appendChild(m)}
     const f=document.createElement('p');f.className='ai-brief-focus';
     if(b.focus){
@@ -5613,7 +6014,7 @@ function jarvisDayProposals(request,apply) {
       const openBtn=document.createElement('button');openBtn.className='btn';openBtn.type='button';openBtn.textContent='Открыть задачу';
       openBtn.onclick=()=>{try{if(b.focus.project){activeProject=b.focus.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(b.focus.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(b.focus.t.id)}catch(e){}};
       const talkBtn=document.createElement('button');talkBtn.className='btn primary';talkBtn.type='button';talkBtn.textContent='Разобрать со мной';
-      talkBtn.onclick=()=>ask(b.focus.reminder?`Давай разберём просьбу отчитаться по задаче «${short}». Что отвечаем — пишем комментарий, обновляем статус или отмечаем «Понятно»?`:`Давай разберём задачу «${short}». Что с ней делаем — берёмся, переносим срок или закрываем?`, focusNote(b.focus));
+      talkBtn.onclick=()=>{rememberFocus(b.focus);ask(b.focus.reminder?`Давай разберём просьбу отчитаться по задаче «${short}». Что отвечаем — пишем комментарий, обновляем статус или отмечаем «Понятно»?`:`Давай разберём задачу «${short}». Что с ней делаем — берёмся, переносим срок или закрываем?`,focusNote(b.focus))};
       acts.append(openBtn,talkBtn);card.append(f,acts);
     }else{
       f.textContent='Срочного нет — спроси, что нужно сделать.';
@@ -5622,12 +6023,13 @@ function jarvisDayProposals(request,apply) {
     log.appendChild(card);log.scrollTop=log.scrollHeight;
   };
   // Всплывающее окно Джарвиса: одна срочная задача + ответ прямо в окне.
-  let popupDone=false,lastPopupCheck=0;
-  const snoozePopup=()=>{try{localStorage.setItem('fintech-kanban-jarvis-popup-snooze',String(Date.now()+12*3600*1000))}catch(e){}};
-  const popupSnoozed=()=>{try{return Date.now()<Number(localStorage.getItem('fintech-kanban-jarvis-popup-snooze')||0)}catch(e){return false}};
+  let popupDone=false,lastPopupCheck=0,lastSignal='',nextPrompt=0;
+  const snoozeKey='fintech-kanban-jarvis-popup-snooze';
+  const snoozePopup=(hours=12)=>{try{localStorage.setItem(snoozeKey+':'+cloudSession.user.id,String(Date.now()+hours*3600*1000))}catch{}};
+  const popupSnoozed=()=>{try{return Date.now()<Number(localStorage.getItem(snoozeKey+':'+cloudSession.user.id)||localStorage.getItem(snoozeKey)||0)}catch{return false}};
   const openTaskByFocus=f=>{try{if(f.project){activeProject=f.project;if(typeof switchView==='function')switchView('tasks');renderAll();if(typeof openTask==='function')openTask(f.t.id)}else if(typeof openStandaloneTask==='function')openStandaloneTask(f.t.id)}catch(e){}};
   const showJarvisPopup=()=>{
-    const b=briefing();if(!b||!b.focus)return false;lastFocus=b.focus;lastFocusReminderIds=b.focus.reminderIds||[];
+    const b=briefing();if(!b||!b.focus)return false;
     const pop=document.createElement('div');pop.className='jarvis-popup';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Сообщение от Джарвиса');
     const title=String(b.focus.t.title||'').replace(/\s+/g,' ').trim();const short=title.length>70?title.slice(0,70)+'…':title;
     pop.innerHTML=`<button type="button" class="jarvis-popup-close" aria-label="Закрыть">×</button><b>Джарвис</b><p>«${esc(short)}»${b.focus.project?` · ${esc(b.focus.project)}`:''}${b.focus.t.end?` · до ${esc(b.focus.t.end)}`:''}. Разберём? Напиши ответ — я в чате, или нажми «Позже».</p>`;
@@ -5637,7 +6039,7 @@ function jarvisDayProposals(request,apply) {
     row.append(openBtn,laterBtn);
     const form=document.createElement('form');form.className='jarvis-popup-form';
     form.innerHTML='<input type="text" maxlength="2000" placeholder="Ответить Джарвису…" aria-label="Ответить Джарвису"><button class="btn primary" type="submit">Ответить</button>';
-    form.onsubmit=e=>{e.preventDefault();const v=form.querySelector('input').value.trim();pop.remove();open(true);if(v)ask(v,focusNote(b.focus))};
+    form.onsubmit=e=>{e.preventDefault();const v=form.querySelector('input').value.trim();pop.remove();open(true);rememberFocus(b.focus);if(v)ask(v,focusNote(b.focus))};
     form.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Escape')pop.remove()});
     pop.querySelector('.jarvis-popup-close').onclick=()=>pop.remove();
     pop.append(row,form);
@@ -5647,7 +6049,7 @@ function jarvisDayProposals(request,apply) {
   };
   const maybePopup=()=>{
     // Открылось модальное окно или карточка задачи — окно Джарвиса не мешает.
-    const busy=document.querySelector('.modal.show,.drawer.open,.overlay.show');
+    const busy=document.querySelector('.modal.show,.drawer.open,.overlay.show,.ws-dialog[open]')||jarvisMode()!=='normal';
     const existing=document.querySelector('.jarvis-popup');
     if(existing&&busy){existing.remove();popupDone=true;return}
     if(popupDone||panel.classList.contains('show')||popupSnoozed()||busy||dragInProgress())return;
@@ -5659,20 +6061,69 @@ function jarvisDayProposals(request,apply) {
   setInterval(maybePopup,3000);
   // Прячем окно сразу, как только открывается что-то модальное (не ждём интервал).
   new MutationObserver(()=>{const pop=document.querySelector('.jarvis-popup');if(pop&&document.querySelector('.modal.show,.drawer.open,.overlay.show')){pop.remove();popupDone=true}}).observe(document.body,{attributes:true,subtree:true,childList:true});
-  const open=v=>{panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));if(v){if(!log.children.length){history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));if(!history.length)add('Привет! Я Джарвис. Разбираем дела по одной задаче — напиши, что нужно, или начнём с карточки ниже.');renderBriefing()}input.focus()}};
+  const signal=()=>{
+    const b=briefing(),f=b?.focus,t=f?.t;
+    let text='',focus=null;
+    if(dayReminderCount()){
+      if(f?.reminder)focus=f;
+      text=`Ждут отчёт${focus?` по задаче «${t.title}»`:''}. Обсудим, что ответить?`;
+    }else if(t&&(taskPastDue(t)||taskCritical(t)||taskDueDays(t)===0)){
+      focus=f;
+      const reason=taskPastDue(t)?'Прошёл срок':taskCritical(t)?'Отмечена как важная':'Срок сегодня';
+      text=`${reason}: «${t.title}». Что поможет её закончить?`;
+    }else{
+      const r=workRhythm(workspaceContext());
+      if(r.signal)text=r.advice;
+    }
+    return {key:[localDateKey(),focus&&pinKey(focus.project,t.id),text].join('|'),text,focus};
+  };
+  // Пересчёт в открытом чате — локальный. Не прерываем набор, чтение истории и выбор действия.
+  setInterval(()=>{
+    if(document.hidden||!cloudStateReady||jarvisMode()!=='normal'||popupSnoozed()||busy||!panel.classList.contains('show')||
+      !account||account!==cloudSession?.user?.id||input.value||log.querySelector('.ai-actions')||Date.now()<nextPrompt||
+      log.scrollHeight-log.scrollTop-log.clientHeight>32||document.querySelector('.modal.show,.drawer.open,.ws-dialog[open]'))return;
+    const s=signal();
+    if(s.key===lastSignal||!s.text)return;
+    lastSignal=s.key;nextPrompt=Date.now()+30*60000;rememberFocus(s.focus);
+    log.querySelector('[data-ai-later]')?.remove();
+    add(s.text);history.push({role:'assistant',content:s.text,...(s.focus?{ctx:focusNote(s.focus)}:{})});saveHistory();
+    const later=document.createElement('button');later.type='button';later.className='btn';later.dataset.aiLater='';
+    later.textContent='Обсудить позже';later.onclick=()=>ask('Позже');log.append(later);log.scrollTop=log.scrollHeight;
+  },60000);
+  const open=v=>{
+    if(v&&(!cloudStateReady||!cloudSession?.user?.id))return;
+    if(v)loadHistory();
+    panel.classList.toggle('show',v);btn.setAttribute('aria-expanded',String(v));
+    if(!v)return;
+    if(!log.children.length){
+      history.forEach(m=>add(m.content,m.role==='user'?'me':'bot'));
+      if(!history.length)add('Привет! С чего начнём?');
+      renderBriefing();
+      lastSignal=signal().key;
+    }
+    input.focus();
+  };
   btn.addEventListener('click',()=>open(!panel.classList.contains('show')));
   $('aiClose').addEventListener('click',()=>open(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('show')&&!document.querySelector('.modal.show')){open(false)}});
-  $('aiClear').addEventListener('click',()=>{history=[];saveHistory();log.innerHTML='';open(true)});
+  $('aiClear').addEventListener('click',()=>{epoch++;busy=false;$('aiSend').disabled=false;lastFocus=null;lastFocusReminderIds=[];history=[];saveHistory();log.innerHTML='';open(true)});
   // Дубли: задача с таким же названием уже есть на доске (например, созданная из этой встречи) — ассистент её не создаёт повторно.
   const normT=v=>String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const boardDup=title=>{const k=normT(title);return !!k&&[...data.map(p=>p.tasks||[]),standaloneTasks||[]].some(l=>l.some(t=>normT(t.title)===k))};
-  const findTask=id=>{for(const p of data){const t=(p.tasks||[]).find(x=>Number(x.id)===Number(id));if(t)return {t,p}}const t=(standaloneTasks||[]).find(x=>Number(x.id)===Number(id));return t?{t,p:null}:null};
+  const findTask=(id,project)=>{
+    const hits=[];
+    for(const p of [...data,null]){
+      if(project!==undefined&&(p?.name||'')!==project)continue;
+      const t=(p?p.tasks:standaloneTasks).find(x=>Number(x.id)===Number(id));
+      if(t)hits.push({t,p});
+    }
+    return hits.length===1?hits[0]:null;
+  };
   const describe=a=>{
     if(a.type==='create_task'&&boardDup(a.title))return `Уже есть, пропущу: «${a.title}»`;
     if(a.type==='create_task')return `Создать задачу «${a.title}»${a.project?` в проекте «${a.project}»`:' в «Моих задачах»'}${a.end?`, срок ${a.end}`:''}`;
-    if(a.type==='move_task_to_project'){const f=findTask(a.id);return `Перенести «${f?f.t.title:'#'+a.id}» в проект «${a.project}» — ${a.reason}`}
-    if(a.type==='update_task'){const f=findTask(a.id);const ch=Object.entries(a.fields).map(([k,v])=>({status:'статус',end:'срок',owner:'ответственный',title:'название'}[k]+' → '+v)).join(', ');return `Изменить «${f?f.t.title:'#'+a.id}»: ${ch}`}
+    if(a.type==='move_task_to_project'){const f=findTask(a.id,'');return `Перенести «${f?f.t.title:'#'+a.id}» в проект «${a.project}» — ${a.reason}`}
+    if(a.type==='update_task'){const f=findTask(a.id,a.project);const ch=Object.entries(a.fields).map(([k,v])=>({status:'статус',end:'срок',owner:'ответственный',title:'название'}[k]+' → '+v)).join(', ');return `Изменить «${f?f.t.title:'#'+a.id}»${f?.p?' · '+f.p.name:''}: ${ch}`}
     if(a.type==='add_subtasks'){const f=findTask(a.parent_id);return `Подзадачи к «${f?f.t.title:'#'+a.parent_id}»:\n${a.titles.join('\n')}`}
     if(a.type==='add_note')return `Быстрая заметка: ${a.text}`;
     if(a.type==='create_meeting')return `Создать встречу «${a.title}»${a.date?' на '+a.date.split('-').reverse().join('.'):''}${a.projects.length?' · '+a.projects.join(', '):''}`;
@@ -5687,10 +6138,10 @@ function jarvisDayProposals(request,apply) {
       if(project){const meta=projectMeta[project.name]||{};const all=[...defaultStatuses(),...(meta.extraStatuses||[])];const order=Array.isArray(meta.statusOrder)?meta.statusOrder.filter(x=>all.includes(x)):[];task.status=[...order,...all.filter(x=>!order.includes(x))][0]||'Очередь';project.tasks.push(task)}else standaloneTasks.push(task);
       return true}
     if(a.type==='move_task_to_project'){
-      const f=findTask(a.id);if(!f||f.p||!isDayTaskOpen(f.t))return false;
+      const f=findTask(a.id,'');if(!f||!isDayTaskOpen(f.t))return false;
       const project=data.find(p=>p.name===a.project&&!p.shared);if(!project)return false;
       return moveWorkspaceTask(f.t,null,project)}
-    if(a.type==='update_task'){const f=findTask(a.id);if(!f)return false;const t=f.t;
+    if(a.type==='update_task'){const f=findTask(a.id,a.project);if(!f||a.focusTitle!==undefined&&(a.focusTitle!==f.t.title||!isDayTaskOpen(f.t)))return false;const t=f.t;
       if(a.fields.status){const allowed=f.p?[...defaultStatuses(),...((projectMeta[f.p.name]||{}).extraStatuses||[])]:['Очередь','В работе','На анализе','Готово'];const st=allowed.find(x=>x.toLowerCase()===a.fields.status.toLowerCase());if(st)t.status=st}
       if(a.fields.end)t.end=normalizeDateText(a.fields.end);if(a.fields.owner!==undefined)t.owner=a.fields.owner;if(a.fields.title)t.title=a.fields.title;return true}
     if(a.type==='add_subtasks'){const f=findTask(a.parent_id);if(!f||!f.p)return false;for(const title of a.titles)f.p.tasks.push({id:freshTaskId(),title,start:todayRu(),end:'',status:f.t.status,owner:'',description:'',comment:'',link:'',mt:'',documents:[],extraLinks:[],parent:String(f.t.id)});return true}
@@ -5709,6 +6160,27 @@ function jarvisDayProposals(request,apply) {
   // Быстрые команды по задаче из контекста: с одной фразы — сразу действие, без переспросов.
   const quickAction=text=>{
     const low=String(text||'').toLowerCase();
+    if(/^(?:позже|напомни позже|не сейчас|тише|молчи|не беспокоить)[.!]*$/.test(low.trim())){
+      const hours=/позже|не сейчас/.test(low)?12:24;
+      snoozePopup(hours);document.querySelector('.jarvis-popup')?.remove();
+      return {reply:`Хорошо, поставил подсказки в Канбане на паузу на ${hours===12?'12 часов':'сутки'}. Если понадоблюсь, пиши.`,actions:[]};
+    }
+    if(/^(?:покажи |разбери )?(?:мой ритм|мою нагрузку|ритм работы|как я работаю|совет на неделю)[.!?]*$/.test(low.trim())){
+      const r=workRhythm(workspaceContext());
+      return {reply:r.facts+'\n\n'+r.advice,actions:[]};
+    }
+    if(/^(?:покажи )?(?:итоги недели|что я сделал[а]?(?: за неделю)?)[.!?]*$/.test(low.trim())){
+      const r=workRhythm(workspaceContext());
+      const list=r.completed.sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt)).slice(0,5).map(t=>`• ${t.title}${t.project?' · '+t.project:''}`);
+      return {reply:[r.facts,...list,list.length?'Какой результат стоит отметить на карте?':'Учитываю только задачи с известной датой завершения.'].join('\n'),actions:[],map:true,summary:r.facts};
+    }
+    if(/^(?:покажи )?(?:мои результаты|карт[ау] (?:продуктов|проектов))[.!?]*$/.test(low.trim())){
+      const rows=portfolio(),results=rows.filter(r=>r.confirmed).map(r=>`${r.product} → ${r.p.name}${r.outcome?' · '+r.outcome:''}`);
+      const draft=rows.find(r=>!r.confirmed&&r.done.length);
+      const question=draft?`В «${draft.p.name}» завершили «${draft.done[0].title}». ${draft.product===draft.p.name?'К какому продукту это относится?':`Верно, что это часть продукта «${draft.product}»?`}`:'Сверим связи и результаты?';
+      return {reply:(results.length?results.slice(0,8).join('\n'):'Я собрал черновик карты из проектов и завершённых задач.')+'\n\n'+question,actions:[],map:true,
+        summary:'Показал карту продуктов в Канбане и предложил уточнить связь проекта с продуктом.'};
+    }
     // «Что горит?» — структура вместо списка: счётчики и одна задача.
     if(/какие задачи|что горит|требуют внимания|что сегодня|с чего начать|следующ|дальше/i.test(low)&&!/покажи все|весь список|полный список/.test(low)&&!/перенес|перенос|закрой|закрыть|сделано|выполнен/.test(low)){
       const b=briefing();
@@ -5717,9 +6189,11 @@ function jarvisDayProposals(request,apply) {
       let focus=b.focus;
       if(/следующ|дальше/.test(low)&&lastFocus){
         const dl=typeof deadlineItems==='function'?deadlineItems():[];
-        const nxt=dl.find(d=>d.task.id!==lastFocus.t.id);
+        const index=dl.findIndex(d=>d.project===lastFocus.project&&d.task.id===lastFocus.t.id);
+        const nxt=dl[(index+1)%dl.length];
         if(nxt)focus={t:nxt.task,project:nxt.project||''};
       }
+      rememberFocus(focus);
       const out=[`Сейчас: ${parts}.`];
       if(focus){
         const ft=String(focus.t.title||'').replace(/\s+/g,' ').trim().slice(0,80);
@@ -5729,12 +6203,12 @@ function jarvisDayProposals(request,apply) {
       }
       return {reply:out.join('\n\n'),actions:[]};
     }
-    const ctxId=[...history].reverse().find(x=>x.ctx)?.ctx?.match(/задаче #(\d+)/)?.[1];
-    const fid=lastFocus?.t?.id??(ctxId?Number(ctxId):null);
+    const fid=lastFocus?.t?.id;
     if(!fid)return null;
-    const found=findTask(Number(fid));if(!found)return null;
+    const found=findTask(Number(fid),lastFocus?.project);if(!found||!isDayTaskOpen(found.t))return null;
     const title=found.t.title||'';
-    if(lastFocusReminderIds.length&&/понятно|отчиталс|ответил|отпиши|отпиш/.test(low))return {reply:'Понял, отмечаю просьбу отчитаться как выполненную.',ack:[...lastFocusReminderIds],actions:[]};
+    const change=fields=>[{type:'update_task',id:Number(fid),project:found.p?.name||'',focusTitle:title,fields}];
+    if(lastFocusReminderIds.length&&/^(?:понятно|(?:я )?(?:отчитался|отчиталась|ответил[а]?))[.!]*$/.test(low.trim()))return {reply:'Понял, отмечаю просьбу отчитаться как выполненную.',ack:[...lastFocusReminderIds],actions:[]};
     const dm=String(text).match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);
     let end='';
     if(dm){let y=dm[3]||String(new Date().getFullYear());if(y.length===2)y='20'+y;end=`${dm[1].padStart(2,'0')}.${dm[2].padStart(2,'0')}.${y}`}
@@ -5743,20 +6217,26 @@ function jarvisDayProposals(request,apply) {
     else if(/завтра/.test(low))end=plusDays(1);
     else if(/сегодня/.test(low))end=plusDays(0);
     else{const wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'].findIndex(d=>low.includes(d));if(wd>=0)end=plusDays((wd-new Date().getDay()+7)%7)}
-    if(end&&/перенес|перенос|обнови|новый срок|срок на|поставь/.test(low))return {reply:`Понял: переношу срок задачи «${title}» на ${end}.`,actions:[{type:'update_task',id:Number(fid),fields:{end}}]};
-    if(/закрой|закрыть|выполнен|сделано|сделал|готово/.test(low)&&!/не\s+готов/.test(low))return {reply:`Понял: закрываю задачу «${title}» как выполненную.`,actions:[{type:'update_task',id:Number(fid),fields:{status:'Готово'}}]};
+    if(end&&/перенес|перенос|обнови|новый срок|срок на|поставь/.test(low))return {reply:`Перенести срок задачи «${title}» на ${end}?`,actions:change({end})};
+    if(/^(?:давай |пожалуйста,? )?(?:закрой|закрыть|выполнен[ао]?|сделано|сделал[аи]?|готово)(?: (?:её|ее|его|эту задачу|задачу))?[.!]*$/.test(low.trim()))return {reply:`Закрыть задачу «${title}» как выполненную?`,actions:change({status:'Готово'})};
     return null;
   };
   async function ask(text,ctx){
-    if(busy||!text.trim())return;busy=true;$('aiSend').disabled=true;
+    if(busy||!text.trim()||!cloudStateReady||!account||account!==cloudSession?.user?.id)return;busy=true;$('aiSend').disabled=true;
+    const turn=epoch,valid=()=>epoch===turn&&account===cloudSession?.user?.id;
+    nextPrompt=Date.now()+30*60000;
+    log.querySelectorAll('[data-ai-later]').forEach(b=>b.remove());
     add(text,'me');history.push(ctx?{role:'user',content:text,ctx}:{role:'user',content:text});saveHistory();input.value='';const wait=add('Думаю…');
     try{
       const q=quickAction(text);
-      if(q){wait.textContent=q.reply;history.push({role:'assistant',content:q.reply});saveHistory();if(q.ack&&typeof acknowledgeDayReminder==='function')try{acknowledgeDayReminder(q.ack)}catch(e){}showActions(q.actions)}
-      else{const res=await request({messages:history.slice(-20).map(m=>({role:m.role,content:m.ctx?`${m.ctx}\n${m.content}`:m.content}))});
+      // В журнале оставляем полный локальный ответ, а в запросе к модели — только сводку без черновиков и названий завершённых задач.
+      if(q){wait.textContent=q.reply;history.push({role:'assistant',content:q.reply,summary:q.summary});saveHistory();if(q.ack&&typeof acknowledgeDayReminder==='function')try{acknowledgeDayReminder(q.ack)}catch(e){}showActions(q.actions);
+        if(q.map){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Открыть карту';b.onclick=openPortfolio;log.append(b);log.scrollTop=log.scrollHeight}}
+      else{const res=await request({messages:history.slice(-20).map(m=>({role:m.role,content:m.ctx?`${m.ctx}\n${m.content}`:m.summary||m.content}))});
+      if(!valid())return;
       wait.textContent=res.reply||'Готово.';history.push({role:'assistant',content:res.reply||''});saveHistory();showActions(Array.isArray(res.actions)?res.actions:[])}
     }catch(e){wait.textContent='Не получилось: '+(e&&e.message?e.message:'ошибка связи')}
-    finally{busy=false;$('aiSend').disabled=false;input.focus()}}
+    finally{if(valid()){busy=false;$('aiSend').disabled=false;if(panel.classList.contains('show'))input.focus()}}}
   form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});
   input.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiHistIdx=-1;ask(input.value);return}
@@ -5766,7 +6246,7 @@ function jarvisDayProposals(request,apply) {
   });
   $('aiChips').addEventListener('click',e=>{const b=e.target.closest('[data-ai-q]');if(b)ask(b.dataset.aiQ)});
   jarvisDayProposals(request,apply);
-  window.__ai={open,apply,describe,ask:t=>{open(true);return ask(t)}};
+  window.__ai={open,apply,describe,reset,ask:t=>{open(true);return ask(t)}};
 })();
 
 /* ===== Важное по проекту: записи с датой и скриншотами над колонками ===== */
@@ -6039,6 +6519,8 @@ function jarvisDayProposals(request,apply) {
     const selection=act?.selectionStart!=null?[act.selectionStart,act.selectionEnd,act.selectionDirection]:null;
     const l=visible();
     view.innerHTML=`<div class="viewhead mt-top"><div><h2>Встречи</h2><div class="mini">подготовка, итоги и задачи по встречам · ${list().length+S.hub.length} всего</div></div><div class="mt-tools"><input id="mtSearch" placeholder="Поиск по встречам…" value="${esc(S.q)}"><select id="mtFilter"><option value="all"${S.filter==='all'?' selected':''}>Все</option><option value="plan"${S.filter==='plan'?' selected':''}>Предстоящие</option><option value="done"${S.filter==='done'?' selected':''}>Прошедшие</option></select><select id="mtProj"><option value="">Все проекты</option>${projNames().map(n=>`<option${S.proj===n?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn primary" type="button" data-mt-new="1">＋ Встреча</button><label class="btn mt-import" title="Итог, расшифровка, список задач: .txt, .md, .json">📥 Импорт итогов<input id="mtFiles" type="file" accept=".txt,.md,.markdown,.json,text/plain,application/json" multiple hidden></label></div></div>${l.length?`<div class="mt-list">${l.map(card).join('')}</div>`:`<div class="mt-empty">${list().length?'Ничего не найдено.':'Встреч пока нет. Нажми «＋ Встреча», чтобы подготовиться к ближайшей, или «📥 Импорт итогов», чтобы принять файлы из распознавания встреч.'}</div>`}`;
+    view.querySelector('[data-mt-new]').insertAdjacentHTML('beforebegin',`<button class="btn" type="button" id="mtCalendar">${wsIcon('calendar')} Календарь</button>`);
+    $('mtCalendar').onclick=()=>window.workspaceAgenda.open();
     if(signedIn()){view.insertAdjacentHTML('beforeend',`<div class="mt-tokens"><h4>Подключённые программы (Meeting Hub)</h4>${S.hubErr?`<div class="mt-ev">Не удалось загрузить встречи из Meeting Hub: ${esc(S.hubErr)}</div>`:''}${S.tokens.length?`<ul class="mt-tasks">${S.tokens.map(t=>`<li><span class="mt-ttitle"><b>${esc(t.label||'Без названия')}</b><div class="mt-ev">подключена ${esc(new Date(t.created_at).toLocaleDateString('ru-RU'))}${t.last_used_at?' · последний раз '+esc(new Date(t.last_used_at).toLocaleString('ru-RU')):' · ещё не использовалась'}</div></span><button class="btn" type="button" data-mt-revoke="${esc(t.id)}">Отозвать</button></li>`).join('')}</ul>`:'<div class="mt-ev">Программа Meeting Hub подключается сама и отправляет сюда итоги встреч. Подключённых пока нет.</div>'}</div>`)}
     view.scrollTop=keepScroll;
     if(actKey){const el=view.querySelector(`[data-mt-f="${actKey}"],#${CSS.escape(actKey)}`);if(el){el.focus();if(selection&&el.selectionStart!=null)el.setSelectionRange(...selection)}}
@@ -6128,6 +6610,131 @@ function jarvisDayProposals(request,apply) {
   };
   window.__meetings=Object.assign({list,open:id=>{S.openId=id;S.q='';S.filter='all';S.proj='';switchView('meetings')},forProject:name=>{let kOpen=false;try{kOpen=localStorage.getItem('fintech-kanban-keynotes-open:'+name)==='1'}catch(e){}if(kOpen&&!S.hubAt&&signedIn())loadHub(false).then(()=>{try{const h=document.getElementById('keyNotes');const busy=h&&(h.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)||[...h.querySelectorAll('textarea')].some(t=>t.value.trim()));if(!busy&&S.hub.some(m=>(m.projects||[]).includes(name))&&window.renderKeyNotes)window.renderKeyNotes()}catch(e){}});return[...list(),...S.hub].filter(m=>(m.projects||[]).includes(name)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))},addTask,importFiles,parseTasks,render},api);
 })();
+function workspaceDialogHead(id,icon,title){
+  return `<header>${wsIcon(icon)}<h2 id="${id}Title">${esc(title)}</h2><button class="close" type="button" data-ws-close aria-label="Закрыть">${wsIcon('close')}</button></header>`;
+}
+for(const dialog of document.querySelectorAll('.ws-dialog')){
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  dialog.addEventListener('click',e=>{if(e.target.closest('[data-ws-close]'))dialog.close()});
+  dialog.addEventListener('close',()=>{if(!dialog.open)dialog.replaceChildren()});
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing)return;
+  const active=document.querySelector('.ws-dialog[open]');
+  if(active){e.preventDefault();e.stopPropagation();active.close()}
+},true);
+/* Внешние встречи живут только в памяти текущей сессии, отдельно от итогов Meeting Hub. */
+(function agendaModule(){
+  const dialog=$('agenda'),aside=$('workspaceMeetings');
+  let state={},selected=0,lastDay=localDateKey();
+  const day=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d};
+  const hm=d=>d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const connected=()=>!!(cloudStateReady&&cloudSession?.user?.id&&projectMeta.__crm__?.enabled);
+  const identity=()=>{
+    const crm=connected()&&crmDayForUser();
+    return crm&&!crm.cached?crm.user+':'+crm.id:'';
+  };
+  const current=()=>state.key&&state.key===identity()?state:{};
+  function events(n){
+    const start=day(n),end=day(n+1),key=localDateKey(start);
+    const result=window.__meetings.list().filter(m=>m.date===key&&!['done','cancelled','canceled'].includes(m.status))
+      .map(m=>({id:m.id,title:m.title,time:m.time||'',color:workspaceColor(m.projects?.[0]),source:(m.projects||[]).join(', ')||'Канбан',local:true}));
+    for(const m of current().events||[]){
+      const a=new Date(m.start+(m.allDay?'T00:00:00':'')),b=new Date(m.end+(m.allDay?'T00:00:00':''));
+      if(!(a<end&&(b>start||+a===+b&&a>=start)))continue;
+      const time=m.allDay?'':a<start?'00:00':hm(a);
+      result.push({...m,time,until:!m.allDay&&b>a?(b>=end?'24:00':hm(b)):'',color:m.source==='google'?'#38a97c':'#4278ec',source:m.source==='google'?'Google':'CRM'});
+    }
+    return result.sort((a,b)=>a.time.localeCompare(b.time));
+  }
+  function notice(full){
+    const s=current();
+    if(!connected())return full?'Для встреч CRM и Google подключите CRM в настройках.':'';
+    if(s.loading)return 'Обновляю календари…';
+    if(s.failed)return s.events?.length?'Не удалось обновить. Показаны прошлые данные.':'Внешние календари недоступны.';
+    if(!s.events)return 'Ожидаю подключения CRM.';
+    const notes=[];
+    for(const [name,status] of [['CRM',s.crm],['Google',s.google]]){
+      if(status==='error')notes.push(`${name} недоступен`);
+      if(status==='partial')notes.push(`${name}: часть встреч не загружена`);
+      if(status==='off'&&full)notes.push('Google Календарь можно подключить в профиле CRM');
+    }
+    if(full&&!notes.length)return 'Канбан · CRM · Google Календарь';
+    return notes.join(' · ');
+  }
+  function render(){
+    const list=events(0),msg=notice(false);
+    aside.innerHTML=`<button type="button" class="ws-meet-head">Встречи сегодня <small>${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></button>`+
+      (list.map((m,i)=>`<button class="ws-event" type="button" data-ws-meeting="${esc(m.id)}" style="--ws-color:${m.color}"><time>${esc(m.time||(m.allDay?'День':'—'))}</time><span>${esc(m.title)}<small>${esc(m.source)}</small></span></button>`).join('')||
+        (!msg?'<p class="mini">Нет запланированных встреч</p>':''))+
+      (msg?`<p class="agenda-status">${esc(msg)}</p>`:'')+`<button type="button" class="agenda-more">На неделю ${wsIcon('arrow')}</button>`;
+    aside.querySelectorAll('.ws-meet-head,.agenda-more').forEach(b=>b.onclick=()=>open());
+    aside.querySelectorAll('.ws-event').forEach((b,i)=>b.onclick=()=>list[i].local?window.__meetings.open(list[i].id):open(i));
+    if(dialog.open)draw();
+  }
+  function draw(){
+    const list=events(selected),date=day(selected);
+    const due=workspaceContext().mine.flatMap(t=>{
+      const c=t.crm,stamp=c?.dueAt&&(!c.snap||c.snap.end===t.end)?Date.parse(c.dueAt):NaN;
+      const instant=Number.isFinite(stamp)?new Date(stamp):null;
+      if((instant?localDateKey(instant):dateKey(t.end))!==localDateKey(date))return [];
+      const time=instant?hm(instant):c?.dueTime;
+      const original=c?.dueTime&&c.dueTz&&(!instant||time!==c.dueTime||dateKey(t.end)!==localDateKey(date))?` · ${t.end} ${c.dueTime} ${c.dueTz}`:'';
+      return [{t,time,original}];
+    }).sort((a,b)=>(a.time||'24:00').localeCompare(b.time||'24:00')||workspaceByDate(a.t,b.t));
+    const link=(url,caption)=>/^https:\/\/[^/\s]+/i.test(url||'')?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${caption} ↗</a>`:'';
+    const active=document.activeElement?.id;
+    dialog.innerHTML=workspaceDialogHead('agenda','calendar','Календарь')+`
+      <div id="agendaWeek">${Array.from({length:7},(_,i)=>`<button type="button" id="agendaDay${i}" aria-pressed="${selected===i}" data-day="${i}">${day(i).toLocaleDateString('ru-RU',{weekday:'short'})}<b>${day(i).getDate()}</b></button>`).join('')}</div>
+      <div class="ws-options"><span class="mini" role="status">${esc(notice(true))}</span>${identity()?`<button type="button" class="btn" id="agendaReload" ${current().loading?'disabled':''}>Обновить</button>`:''}</div>
+      <div id="agendaList"><h4>${date.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})} · Встречи</h4>
+      ${list.map((m,i)=>{
+        const tag=m.local?'button':'div';
+        return `<${tag} class="agenda-item" id="agendaEvent${i}" style="--ws-color:${m.color}" ${m.local?`type="button" data-local="${esc(m.id)}"`:'tabindex="-1"'}>
+          <time>${esc(m.time|| (m.allDay?'Весь день':'—'))}${m.until?'–'+esc(m.until):''}</time><div><b>${esc(m.title)}</b>
+          <small>${esc(m.source)}${m.location?' · '+esc(m.location):''}</small>${link(m.video,'Подключиться')}${link(m.link,'В Google')}</div></${tag}>`;
+      }).join('')||'<div class="mini">В доступных календарях встреч нет.</div>'}
+      ${due.length?`<h4>Сроки моих задач</h4>${due.map(({t,time,original},i)=>`<button class="agenda-item" type="button" data-due="${i}" style="--ws-color:${workspaceColor(t.project)}"><time>${esc(time||'До конца дня')}</time><div><b>${esc(t.title)}</b><small>${esc(t.project||'Без проекта')}${esc(original)}</small></div></button>`).join('')}`:''}</div>
+      <div class="ws-options"><button type="button" id="agendaAdd" class="btn primary">${wsIcon('plus')} Встреча в Канбане</button><button type="button" id="agendaAll" class="btn">Все встречи и итоги</button></div>`;
+    dialog.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.day);draw()});
+    dialog.querySelectorAll('[data-local]').forEach(b=>b.onclick=()=>{dialog.close();window.__meetings.open(b.dataset.local)});
+    dialog.querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{const {t}=due[b.dataset.due];dialog.close();openMyDayTask(t.project,t.id)});
+    if($('agendaReload'))$('agendaReload').onclick=()=>refresh(true);
+    $('agendaAll').onclick=()=>{dialog.close();$('meetingsNav').click()};
+    $('agendaAdd').onclick=()=>{dialog.close();const m=window.__meetings.create({title:'Новая встреча',date:localDateKey(date)});window.__meetings.open(m.id)};
+    if(dialog.open){
+      const target=active&&dialog.contains($(active))&&!$(active).disabled?$(active):$('agendaDay'+selected);
+      target.focus({preventScroll:true});
+    }
+  }
+  async function refresh(force=false){
+    const key=identity(),from=day(0).toISOString();
+    if(!key)return;
+    const prev=current();
+    if(prev.from===from&&(prev.loading||!force&&Date.now()-prev.at<300000))return;
+    const ticket=state={...prev,key,from,at:Date.now(),loading:true};
+    render();
+    try{
+      const accountId=crmDayForUser().id;
+      const r=await window.__crm.calendar({accountId,from,to:day(7).toISOString()});
+      if(ticket!==state||key!==identity())return;
+      if(r.accountId!==accountId||!Array.isArray(r.events)||r.crm==='error'&&r.google==='error')throw new Error();
+      Object.assign(ticket,{events:r.events,crm:r.crm,google:r.google,failed:false});
+    }catch{ticket.failed=true}
+    finally{ticket.loading=false;if(ticket===state&&key===identity())render()}
+  }
+  function open(index){
+    selected=0;draw();dialog.showModal();
+    if(Number.isInteger(index))$('agendaEvent'+index)?.focus();
+    refresh();
+  }
+  const checkDate=()=>{
+    if(document.hidden||!cloudStateReady)return;
+    if(lastDay!==localDateKey()){lastDay=localDateKey();selected=0;render();refresh()}
+  };
+  setInterval(checkDate,60000);document.addEventListener('visibilitychange',checkDate);
+  window.workspaceAgenda={render,open,refresh,reset(){state={};dialog.close();dialog.replaceChildren();aside.replaceChildren()}};
+})();
 /* ===== CRM «Этажи»: мои задачи из CRM, двусторонняя синхронизация, поручения ===== */
 (function crmModule(){
   const FN='/functions/v1/crm-sync',EVERY=5*60e3;
@@ -6153,6 +6760,7 @@ function jarvisDayProposals(request,apply) {
   function setCrmBusy(busy){S.busy=busy;syncCrmControls()}
   function resetCrm(){
     clearTimeout(S.pt);S.epoch++;
+    window.workspaceAgenda.reset();
     document.querySelectorAll('.crm-dialog .friendly-cancel').forEach(b=>b.click());
     Object.assign(S,{last:0,ready:false,ops:{},url:'',warned:false,credsBad:false,only:false,gone:false,issues:[],notes:[],failure:false,legacyAsked:false});
     S.probes.clear();S.later.clear();
@@ -6454,6 +7062,7 @@ function jarvisDayProposals(request,apply) {
       const r=await call({action:'pull',includeDay:true});
       if(!current())return;
       const {batches,truncated}=preparePull(r,user,issues,notes);
+      void window.workspaceAgenda.refresh();
       S.url=r.crmUrl||S.url;
       if(fixLinks())changed=true;
       const archived=new Set(archivedProjects.flatMap(p=>(p.tasks||[]).filter(t=>t.crm).map(t=>`${t.crm.productId}:${t.crm.id}`)));
@@ -6533,7 +7142,7 @@ function jarvisDayProposals(request,apply) {
       if(changed){os();renderAll()}else if(activeView==='mytasks')renderMyTasks();
       renderNotifBadge();if($('notifPanel')&&!$('notifPanel').hidden)renderNotifPanel();
       if(manual&&!issues.length)toast('CRM: обновлено');
-      setTimeout(()=>{if(current()&&!askLegacy())askOff()},500);
+      setTimeout(()=>{if(current()&&!document.querySelector('.ws-dialog[open]')&&!askLegacy())askOff()},500);
     }catch(e){
       if(!current())return;
       S.failure=true;S.last=Date.now();S.issues=['Загрузка не удалась. Показаны последние доступные данные.'];
@@ -6712,9 +7321,9 @@ function jarvisDayProposals(request,apply) {
     const canLink=!!t&&!t.crm&&enabled()&&signed()&&!shared&&!t.parent;
     if(!t||(!t.crm&&!canLink)){if(box)box.remove();return}
     if(!box){box=document.createElement('div');box.id='crmInfo';box.className='crm-info';head?.insertAdjacentElement('afterend',box)}
-    if(!t.crm){box.innerHTML=`<button type="button" class="btn" data-crm-attach="1" aria-pressed="false">☐ CRM</button> <span class="mini">Отправить задачу в CRM и держать её в синхроне</span>`;return}
+    if(!t.crm){box.innerHTML=`<button type="button" class="btn" data-crm-attach="1" aria-pressed="false">${wsIcon('plus')} CRM</button> <span class="mini">Связать задачу с CRM</span>`;return}
     const c=t.crm,open=!c.cancelled&&!c.gone&&c.st!=='done';
-    box.innerHTML=`<button type="button" class="btn" data-crm-detach="1" aria-pressed="true" title="Снять метку">☑ CRM</button> Задача №${esc(c.id)}${c.pn?` · проект CRM: ${esc(c.pn)}`:''}${c.requester?` · от кого: ${esc(c.requester)}`:''}${c.protocolId?` · протокол №${esc(c.protocolId)}`:''}${SL[c.st]?` · статус в CRM: ${SL[c.st]}`:''}${c.addNames?.length?` · доп. ответственные: ${esc(c.addNames.join(', '))}`:''}${c.dueTime?` · время срока ${esc(c.dueTime)}`:''}${c.comments?` · комментариев: ${c.comments}`:''}${offText(c)?` · <b>${offText(c)}</b>`:''}${S.url?` · <a href="${esc(taskLink(c.id,c.productId)||S.url)}" target="_blank" rel="noopener">открыть CRM ↗</a>`:''}${open?`<div class="crm-actions"><button type="button" class="btn" data-crm-done="1">✓ Выполнено в CRM</button><button type="button" class="btn" data-crm-add="1" title="Кого CRM тоже уведомит по задаче">👥 Доп. ответственные…</button><button type="button" class="btn" data-crm-cancel="1">Отмена в CRM (в архив)</button></div>`:''}`}
+    box.innerHTML=`<button type="button" class="btn" data-crm-detach="1" aria-pressed="true" title="Снять метку">${wsIcon('cloud')} CRM</button> Задача №${esc(c.id)}${c.pn?` · проект CRM: ${esc(c.pn)}`:''}${c.requester?` · от кого: ${esc(c.requester)}`:''}${c.protocolId?` · протокол №${esc(c.protocolId)}`:''}${SL[c.st]?` · статус в CRM: ${SL[c.st]}`:''}${c.addNames?.length?` · доп. ответственные: ${esc(c.addNames.join(', '))}`:''}${c.dueTime?` · время срока ${esc(c.dueTime)}`:''}${c.comments?` · комментариев: ${c.comments}`:''}${offText(c)?` · <b>${offText(c)}</b>`:''}${S.url?` · <a href="${esc(taskLink(c.id,c.productId)||S.url)}" target="_blank" rel="noopener">открыть CRM ↗</a>`:''}${open?`<div class="crm-actions"><button type="button" class="btn" data-crm-done="1">${wsIcon('check')} Выполнено в CRM</button><button type="button" class="btn" data-crm-add="1" title="Кого CRM тоже уведомит по задаче">${wsIcon('people')} Доп. ответственные…</button><button type="button" class="btn" data-crm-cancel="1">Отмена в CRM (в архив)</button></div>`:''}`}
   const showInfo=()=>{try{
     const t=currentDrawerTask();const sh=selectedStandaloneId===null&&!!active()?.shared;drawerInfo(t,sh);syncCrmControls();
     if(t?.crm?.drafts){
@@ -6771,6 +7380,7 @@ function jarvisDayProposals(request,apply) {
   async function create(t,prod,assignedTo,additional){
     if(t.crm||S.busy)return;
     if(!standaloneTasks.includes(t)&&!data.some(p=>!p.shared&&p.tasks.includes(t))){toast('Для отправки в CRM откройте личную задачу заново');return}
+    const epoch=S.epoch;
     setCrmBusy(true);
     try{
       if(!t.crmReq||t.crmReq.productId!==prod.id)t.crmReq={productId:prod.id,key:'kanban-'+uid()};
@@ -6785,7 +7395,10 @@ function jarvisDayProposals(request,apply) {
       else toast('Задача отправлена в CRM');
       save();refreshAfterTaskChange();showInfo();S.last=0;
     }catch(e){toast('CRM не создала задачу: '+e.message)}
-    finally{setCrmBusy(false);setTimeout(()=>sync(false),300)}}
+    finally{
+      // Не включаем кнопки на 300 мс между созданием и сверкой карточки.
+      setTimeout(()=>{setCrmBusy(false);if(epoch===S.epoch)sync(false)},300);
+    }}
   const unlinkTask=t=>{delete t.crm;if(t.source==='crm')delete t.source;(t.checklist||[]).forEach(i=>{delete i.cid;delete i.csnap;delete i.rk;delete i.cerr})};
   // Для личной задачи можно выбрать направление и исполнителя в CRM после создания.
   (function(){
@@ -6920,7 +7533,7 @@ function jarvisDayProposals(request,apply) {
       removeReminder(n.productId,n.id);
     }finally{setCrmBusy(false)}
   }
-  window.__crm={sync,merge,mergeCl,diff,state:S,ackReminder,reset:resetCrm,taskLink};
+  window.__crm={sync,merge,mergeCl,diff,state:S,ackReminder,reset:resetCrm,taskLink,calendar:range=>call({...range,action:'calendar'})};
 })();
 /* ===== Телефон: меню «⋯» со всеми вкладками проекта ===== */
 (function tabsMoreMenu(){
@@ -6977,7 +7590,60 @@ function jarvisDayProposals(request,apply) {
 // Постоянные элементы не пересоздаются при фильтрации и синхронизации.
 (function workspaceShell(){
   const app=document.querySelector('.app'),stream=$('taskStream'),side=$('workspaceAside');
-  const icons={navFold:'panel',dayNav:'day',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',
+  const closeIcon=(id,label)=>{$(id).innerHTML=wsIcon('close');$(id).setAttribute('aria-label',label)};
+  closeIcon('closeDrawer','Закрыть задачу');closeIcon('aiClose','Закрыть чат');
+  document.querySelectorAll('.date-btn').forEach(b=>b.innerHTML=wsIcon('calendar'));
+  $('aiPanel').querySelector('.ai-head span').innerHTML=wsIcon('magic')+'Джарвис';
+  $('aiPanel').querySelector('.ai-hint').textContent='Изменения — только после «Применить». ↑ — прошлый запрос.';
+  $('aiSend').innerHTML=wsIcon('delegated');$('aiSend').setAttribute('aria-label','Отправить');
+  $('aiChips').insertAdjacentHTML('beforeend','<button class="btn" type="button" data-ai-q="Мой ритм">Мой ритм</button><button class="btn" type="button" data-ai-q="Мои результаты">Мои результаты</button>');
+  $('aiInput').setAttribute('aria-label','Сообщение Джарвису');
+  $('drawer').querySelectorAll(':scope > .sectiontitle').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',wsIcon(['mytasks','comment','folder'][i]||'list')));
+  $('drawer').querySelectorAll('.field > label').forEach(l=>{const el=l.parentElement.querySelector('input[id],textarea[id],select[id]');if(el)l.htmlFor=el.id});
+  const projectColor=()=>$('dProject').style.setProperty('--project-color',workspaceColor($('dProject').textContent));
+  new MutationObserver(projectColor).observe($('dProject'),{childList:true});
+  const settingsHead=document.createElement('div');
+  settingsHead.className='settings-head';$('cloudTitle').before(settingsHead);settingsHead.append($('cloudTitle'));
+  settingsHead.insertAdjacentHTML('beforeend',`<button type="button" class="close" id="settingsClose" aria-label="Закрыть настройки">${wsIcon('close')}</button>`);
+  $('settingsClose').onclick=()=>{cloudClose();$('cloudButton').focus()};
+  const settingsPosition=()=>{
+    const x=$('cloudButton').getBoundingClientRect().right+18;
+    $('cloudModal').style.setProperty('--settings-left',Math.max(12,Math.min(x,innerWidth-412))+'px');
+  };
+  $('cloudButton').addEventListener('click',settingsPosition);
+  window.addEventListener('resize',()=>{if($('cloudModal').classList.contains('show'))settingsPosition()});
+  $('telegramLinkButton').after($('telegramLinkStatus'));
+  $('productMapButton').onclick=openPortfolio;
+  $('cloudIntegrationGroup').insertAdjacentHTML('afterend',`<section class="cloud-action-group" id="coachGroup">
+    <label class="cloud-group-title" for="coachMode">Инициатива Джарвиса</label>
+    <select id="coachMode"><option value="normal">Советы и сводки</option><option value="digest">Только утро и вечер</option><option value="quiet">Только по запросу</option></select>
+    <div class="mini">В Канбане и привязанном Telegram</div></section>`);
+  $('coachMode').onchange=e=>{
+    projectMeta.__jarvis__={...projectMeta.__jarvis__,mode:e.target.value};
+    if(jarvisMode()!=='normal')document.querySelector('.jarvis-popup')?.remove();
+    save();if(activeView==='mytasks')renderWorkspaceAside(workspaceContext());
+  };
+  const samples={light:'#fff #e3ecff #2459d9',dark:'#1d293b #101827 #99c6ff',lamp:'#eeeae5 #dcd5cd #864e40',latte:'#fffaf3 #e7d5be #80502c',cappuccino:'#7a5444 #4a2d24 #ffedd2',pixel:'#413a5e #2d2840 #d8caff',win95:'#dfdfdf #008080 #000080'};
+  const swatches=document.createElement('div');swatches.id='themeSamples';
+  swatches.setAttribute('role','group');swatches.setAttribute('aria-labelledby','themeTitle');
+  swatches.innerHTML=`<div class="theme-grid"></div><details><summary>${wsIcon('down')}${esc(themeToggle.querySelector('optgroup').label)}<span></span></summary><div class="theme-grid"></div></details>`;
+  const [mainThemes,moreThemes]=swatches.querySelectorAll('.theme-grid'),themeDetails=swatches.querySelector('details');
+  for(const o of themeToggle.options){
+    const b=document.createElement('button'),[bg,side,ink]=samples[o.value].split(' ');
+    b.type='button';b.value=o.value;b.innerHTML=`<span>${wsIcon('check')}</span>${esc(o.label)}`;
+    b.style.cssText=`--sample:${bg};--sample-side:${side};--sample-ink:${ink}`;
+    b.onclick=()=>{themeToggle.value=o.value;themeToggle.dispatchEvent(new Event('change'))};
+    (o.parentElement===themeToggle?mainThemes:moreThemes).append(b);
+  }
+  const markTheme=()=>{
+    for(const b of swatches.querySelectorAll('button'))b.setAttribute('aria-pressed',String(themeToggle.value===b.value));
+    const extra=moreThemes.querySelector('[aria-pressed=true]');
+    swatches.querySelector('summary span').textContent=extra?.textContent||'';
+    if(!extra)themeDetails.open=false;
+  };
+  themeToggle.after(swatches);themeToggle.hidden=true;markTheme();themeToggle.addEventListener('change',markTheme);
+  $('cloudButton').addEventListener('click',()=>{$('coachMode').value=jarvisMode();themeDetails.open=false;markTheme()});
+  const icons={navFold:'panel',dayNav:'day',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',productMapButton:'board',
     releasesNav:'releases',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
     workspaceToggle:'panel',mobileProjects:'more',workspaceClose:'close',addInboxTask:'plus'};
   for(const [id,key] of Object.entries(icons)){
@@ -6993,7 +7659,7 @@ function jarvisDayProposals(request,apply) {
     const mobile=workspace.phone.matches;
     $('globalSearch').placeholder=mobile?'Поиск':'Поиск задач и проектов';
     const host=mobile?$('mobileTools'):$('workspaceTools');
-    host.append($('teamTopButton'),$('qnTopButton').parentElement);
+    host.append($('productMapButton'),$('teamTopButton'),$('qnTopButton').parentElement);
     (mobile?host:$('workspaceAccount')).append($('cloudButton'));
     if(mobile)host.append($('meetingsTopButton'));
     else document.body.classList.remove('mb-top-open','mb-projects-open');

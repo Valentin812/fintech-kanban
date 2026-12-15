@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withOwner } from "../_shared/coach.ts";
 import { buildContext, cleanMessages, knownMeetingIds, knownStandaloneTaskIds, knownTaskIds, projectNames, projectScanState, sanitizeReply, SYSTEM_PROMPT } from "./logic.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -82,9 +83,11 @@ Deno.serve(async (req) => {
   // Данные читаем на сервере по личности пользователя, а не из тела запроса.
   const { data: row, error: stateError } = await db.from("kanban_state").select("state").eq("user_id", user.id).maybeSingle();
   if (stateError) return json({ error: "Не удалось загрузить задачи." }, 502);
-  const state = projectScan ? projectScanState(row?.state, body?.taskIds) : row?.state ?? {};
+  const state = projectScan ? projectScanState(row?.state, body?.taskIds) : withOwner(row?.state ?? {}, user);
   if (projectScan && (!state.standaloneTasks.length || !projectNames(state).length)) return json({ reply: "", actions: [] });
-  const today = new Date().toISOString().slice(0, 10);
+  const offset = Number.isFinite(body.offset) && Math.abs(body.offset) <= 14 ? body.offset : 0;
+  const now = new Date();
+  const today = new Date(+now + offset * 3600000).toISOString().slice(0, 10);
 
   const gt = await gigaAccessToken();
   if (!gt) return json({ error: "Ассистент временно недоступен." }, 502);
@@ -95,7 +98,7 @@ Deno.serve(async (req) => {
       model: gigaModel,
       temperature: 0.2,
       max_tokens: projectScan ? 1000 : 1800,
-      messages: [{ role: "system", content: SYSTEM_PROMPT + (projectScan ? "\nЭто автоматический обзор. Допустимо только действие move_task_to_project, не более одного предложения на задачу." : "") + "\n\n" + buildContext(state, today, projectScan) }, ...messages],
+      messages: [{ role: "system", content: SYSTEM_PROMPT + (projectScan ? "\nЭто автоматический обзор. Допустимо только действие move_task_to_project, не более одного предложения на задачу." : "") + "\n\n" + buildContext(state, today, projectScan, offset, now) }, ...messages],
     }),
     signal: AbortSignal.timeout(50000),
   }).catch((e) => { console.error("GigaChat chat error:", String((e as Error)?.message ?? e).slice(0, 200)); return null; });

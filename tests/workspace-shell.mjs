@@ -291,6 +291,7 @@ try {
   for(const w of [1440,1230,1080,1024,1000,991,990,840,720,701,700,390,360,320]){
     await page.setViewportSize({width:w,height:820});
     await page.waitForFunction(()=>matchMedia('(max-width:700px)').matches===!!document.querySelector('#mobileTools #cloudButton'));
+    if(w>=991)await $('#workspaceAside').waitFor({state:'visible'});
     const overflow=await page.evaluate(()=>['.app','.main','.top','#taskStream','#workspaceAside','#workspaceNotes','#mobileBar'].filter(s=>{
       const el=document.querySelector(s);return el.offsetWidth&&el.scrollWidth>el.clientWidth+1;
     }));

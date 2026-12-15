@@ -294,6 +294,49 @@ try {
   await page.evaluate(()=>openStandaloneTask(9100));
   await page.locator('#drawer.open #closeDrawer').click({trial:true});
   if(await page.locator('.jarvis-popup:visible').count())throw new Error('Suggestion covers open task');
+  await page.locator('#closeDrawer').click();
+  // Одинаковое число просрочек, но приоритет сместился в другой проект с тем же номером задачи.
+  await page.setViewportSize({width:1280,height:850});
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+2000)));
+  await page.evaluate(()=>{
+    const make=title=>({id:711,title,status:'В работе',owner:cloudSession.user.email,end:'01.01.2025'});
+    data=[{name:'Первая',tasks:[make('Проверить договор')]},{name:'Вторая',tasks:[make('Сверить оплату')]}];
+    activeProject='Первая';standaloneTasks=[];inAppNotifications=[];
+    window.__ai.open(true);
+    document.getElementById('aiClear').click();
+    data[1].tasks[0].important=true;
+  });
+  await page.locator('#aiInput').fill('Пишу ответ');
+  await page.clock.fastForward(31*60000);
+  if(await page.locator('[data-ai-later]').count())throw new Error('No interruption while composing');
+  await page.locator('#aiInput').fill('');
+  await page.clock.fastForward(61000);
+  const prompt=page.locator('#aiLog .ai-msg.bot').last();
+  if(!(await prompt.textContent()).includes('Сверить оплату'))throw new Error('Jarvis missed the new priority');
+  await page.locator('#aiInput').fill('закрой её');
+  await page.locator('#aiInput').press('Enter');
+  if(!(await page.locator('.ai-actions').textContent()).includes('Сверить оплату'))throw new Error('The reply lost focus across projects');
+  if(await page.evaluate(()=>data.some(p=>p.tasks[0].status!=='В работе')))throw new Error('Focus suggestion changed a task before confirmation');
+  await page.locator('[data-ai-apply]').click();
+  if(await page.evaluate(()=>data.map(p=>p.tasks[0].status).join())!=='В работе,Готово')throw new Error('Confirmation must use the exact project and task');
+  await page.clock.fastForward(31*60000);
+  if(!(await prompt.textContent()).includes('Проверить договор'))throw new Error('After completion the next overdue task should take priority');
+  await page.locator('[data-ai-later]').click();
+  await page.evaluate(()=>{data[0].tasks[0].title='Задача во время паузы'});
+  await page.clock.fastForward(60*60000);
+  if(!(await prompt.textContent()).includes('12 часов')||await page.locator('[data-ai-later]').count())throw new Error('Pause should suppress follow-ups in this account');
+  // Карта и итоги показывают примеры локально, но они не должны уйти модели через историю следующего запроса.
+  await page.evaluate(async()=>{
+    data[0].tasks.push({id:712,title:'Черновой результат',status:'Готово',owner:cloudSession.user.email,completedAt:new Date().toISOString()});
+    await window.__ai.ask('Итоги недели');
+    await window.__ai.ask('Мои результаты');
+    window.__ai.reset();
+    window.__ai.open(true);
+  });
+  if(await page.locator('#aiLog .ai-msg.bot',{hasText:'Черновой результат'}).count()!==2)throw new Error('Both local replies must stay available to the owner');
+  await page.evaluate(()=>window.__ai.ask('Как лучше показать результат?'));
+  const followup=JSON.stringify(globalThis.__asked.messages);
+  if(!followup.includes('Как лучше показать результат?')||!followup.includes('за 7 дней завершено')||followup.includes('Черновой результат'))throw new Error('Only the summary should go to the model after a local review');
   if (pageErrors.length) throw new Error('Page errors: ' + pageErrors.join('; '));
   console.log('Assistant UI OK');
 } finally {

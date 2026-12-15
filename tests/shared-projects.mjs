@@ -37,7 +37,9 @@ const db = {
         { id: 11, title: 'Shared one', status: 'Очередь', owner: '', end: '', description: '' },
         { id: 12, title: 'Shared two', status: 'В работе', owner: '', end: '', description: '' },
       ] },
-    ], projectMeta: { Team: { milestones: [{name:'Этап',taskIds:[11],movedTaskKeys:['Personal\u00011']}], docs: [], links: [], extraStatuses: ['Ревью'] } }, standaloneTasks: [], members: [] },
+    ], projectMeta: { Team: { mapId:'project:local', milestones: [{name:'Этап',taskIds:[11],movedTaskKeys:['Personal\u00011']}], docs: [], links: [], extraStatuses: ['Ревью'] },
+      __jarvis__:{profiles:[{key:'project:local',product:'Личная карта',project:'Team',confirmedAt:'2026-12-15',examples:[]}]}
+    }, standaloneTasks: [], members: [] },
     [users['token-b'].id]: { data: [{ name: 'Mine', tasks: [] }], projectMeta: {}, standaloneTasks: [], members: [] },
   },
   projects: [],
@@ -177,6 +179,9 @@ try {
   assert(personalA.backups?.length === 1 && personalA.backups[0].tasks.length === 2, 'A backup of the project should be stored before sharing');
   assert(personalA.backups[0].meta.milestones[0].movedTaskKeys[0]==='Personal\u00011', 'The private backup retains the original cross-project link');
   assert(!personalA.projectMeta.Team, 'Shared project columns must not stay in personal state');
+  assert(!db.projects[0].meta.mapId && !JSON.stringify(db.projects).includes('Личная карта'), 'No private map key or product sent to collaborators');
+  assert(personalA.projectMeta.__jarvis__.profiles[0].key==='shared:'+db.projects[0].id, 'Confirmation follows the project when sharing');
+  assert(await a.page.evaluate(()=>portfolio().some(r=>r.p.shared&&r.confirmed&&r.product==='Личная карта')), 'Owner retains confirmation');
   await a.page.locator('#sharedInviteEmail').fill('stranger@example.test');
   await a.page.locator('#sharedInviteForm button[type="submit"]').click();
   await a.page.locator('#sharedInviteStatus', { hasText: 'Такого пользователя нет' }).waitFor();
@@ -192,6 +197,7 @@ try {
   assert(seen.name === 'Team' && seen.role === 'editor' && seen.tasks.length === 2, `Member should see the shared project: ${JSON.stringify(seen)}`);
   assert(await b.page.evaluate(() => { activeProject = 'Team'; return projectStatuses().includes('Ревью'); }), 'Member should get the project columns');
   assert(db.kanbanState[users['token-b'].id].data.every((p) => !p.shared && p.name !== 'Team'), 'Shared project must not leak into the member personal state');
+  assert(await b.page.evaluate(()=>portfolio().every(r=>!r.confirmed)), 'Colleague starts with their own draft');
 
   // 3. Both edit different tasks at the same time — nothing is lost.
   await b.page.evaluate(() => { const t = data.find((p) => p.shared).tasks.find((x) => x.id === 11); t.description = 'Edited by member'; save(); });

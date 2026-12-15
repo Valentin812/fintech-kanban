@@ -11,7 +11,8 @@ const end = source.indexOf('function normName');
 assert.ok(start > 0 && end > start, 'parseTaskText section not found in the bot source');
 const dir = await mkdtemp(join(tmpdir(), 'bot-parse-'));
 const file = join(dir, 'parse.ts');
-await writeFile(file, source.slice(start, end));
+const coach = new URL('../supabase/functions/_shared/coach.ts', import.meta.url);
+await writeFile(file, `import { critical, deadlineDays, focusTask } from "${coach.href}";\n` + source.slice(start, end));
 const cbFile = join(dir, 'callback.ts');
 const cbStart = source.indexOf('export function parseProjectCallback');
 const cbEnd = source.indexOf('async function editDraftMessage');
@@ -138,6 +139,40 @@ assert.equal(parseProxyReply({ choices: [{ message: { content: 'привет' } 
 assert.equal(parseProxyReply({ choices: [] }), '');
 assert.equal(parseProxyReply(null), '');
 assert.equal(parseProxyReply({ error: 'x' }), '');
+const { coachingQuestion, coachingReply, pauseHours }=await import(pathToFileURL(file).href);
+assert.equal(coachingQuestion('Покажи карту продуктов'),'results');
+assert.equal(coachingQuestion('Как я работаю?'),'pace');
+assert.equal(coachingQuestion('Создай задачу: показать мои результаты'),'');
+assert.equal(coachingQuestion('Итоги недели'),'week');
+assert.equal(coachingQuestion('Что я сделала за неделю?'),'week');
+const { boardReview, withOwner }=await import(coach.href);
+const finished=[
+  {id:1,title:'Пилот',owner:'Я',completedAt:'2026-10-20T21:00:00Z'},
+  {id:2,title:'Старый договор',owner:'Я',completedAt:'2026-10-20T20:59:59Z'},
+  {id:3,title:'Общий запуск',owner:'Коллега',completedAt:'2026-10-26'},
+  {id:4,title:'Отменено',owner:'Я',completedAt:'2026-10-26',crm:{st:'cancelled'}},
+  {id:5,title:'Не выбрано',owner:'Я',completedAt:'2026-10-27'},
+];
+const summary=boardReview(withOwner({
+  data:[{name:'Проект',tasks:finished}],
+  projectMeta:{Проект:{mapId:'p'},__jarvis__:{profiles:[{key:'p',product:'Сервис',confirmedAt:'2026-10-27',outcome:'Итог за квартал',
+    examples:finished.slice(0,4).map(t=>({id:String(t.id),title:t.title}))}]}},
+},{display_name:'Я'}),'2026-10-27',3);
+const week=coachingReply(coachingQuestion('Что я сделал за неделю?'),summary);
+assert.match(week,/за 7 дней завершено: 2, за предыдущие 7: 1[\s\S]*Пилот · Проект/);
+assert.doesNotMatch(week,/Старый договор|Общий запуск|Отменено|Не выбрано|Итог за квартал/);
+assert.match(coachingReply(coachingQuestion('Мои результаты'),summary),/Итог за квартал.*Старый договор/);
+assert.equal(pauseHours('позже'),12);
+assert.equal(pauseHours('Тише!'),24);
+assert.equal(pauseHours('позжеобсудим'),0);
+assert.equal(pauseHours('Позже поговорим о переносе встречи'),0);
+assert.equal(pauseHours('Напомни позже, пожалуйста.'),12);
+assert.doesNotMatch(dialogTaskContext({standaloneTasks:[{id:7,title:'Чужой долг',crm:{delegated:true,personal:false}}]},'2026-10-27'),/Чужой долг/);
+const concurrent=dialogTaskInsights({data:[
+  {name:'А',tasks:[{id:1,title:'План',end:'24.10.2026'}]},
+  {name:'Б',tasks:[{id:1,title:'Срочный отчёт',end:'27.10.2026',crm:{personal:true,priority:5,dueTime:'10:00',dueTz:'Asia/Yekaterinburg'}}]},
+]},'2026-10-27',new Date('2026-10-27T05:10:00Z'));
+assert.match(buildAttentionReply(concurrent),/Начнём с этой:\n«Срочный отчёт»/);
 // «Что горит?» — структура вместо свалки: счётчики, топ по проектам, одна задача.
 const attnIns = dialogTaskInsights({
   data: [
@@ -167,6 +202,7 @@ assert.match(buildGreetingReply('Валентин Иванов', attnIns), /На
 assert.match(dlgPrompt([], '2026-10-27'), /коротко и тепло/);
 assert.equal(isAgreeToReview('да давай', 'Начнём с этой:\n«Аккредитив»'), true, 'agreement continues the review in context');
 assert.equal(isAgreeToReview('давай разбирать', ''), true);
+assert.equal(isAgreeToReview('Мы разбирали карту продуктов, вспомни вывод', ''), false);
 assert.equal(isAgreeToReview('да', 'Случайный текст'), false);
 assert.equal(isAgreeToReview('создай задачу позвонить', ''), false);
 console.log('Telegram list message OK');
