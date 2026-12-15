@@ -184,7 +184,12 @@ try{
   assert.doesNotMatch(await $('#productMap').innerText(),/Не включать|Скрытый/);
   await page.keyboard.press('Escape');
   await $('#cloudButton').click();
-  await $('#coachMode').selectOption('quiet');
+  // Запись карты может ещё идти. Ждём ответ именно на сохранение нового режима.
+  await Promise.all([
+    page.waitForResponse(r=>r.ok()&&r.url().includes('/rest/v1/kanban_state')&&r.request().method()==='POST'&&
+      r.request().postDataJSON().state.projectMeta.__jarvis__?.mode==='quiet'),
+    $('#coachMode').selectOption('quiet'),
+  ]);
   const primaryThemes=['Классика','Тёмная','Ламповая'];
   const visibleThemes=()=>$('#themeSamples button:visible').allTextContents();
   const moreThemes=$('#themeSamples summary');
@@ -235,7 +240,6 @@ try{
   assert.equal(await $('.map-branches article').filter({hasText:'Твои правки'}).count(),1);
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!cloudBusy);
-  if(!state.projectMeta.__jarvis__?.mode)await page.waitForRequest(r=>r.method()==='POST'&&r.url().includes('kanban_state'));
   assert.ok(writes.length);
   assert.equal(state.projectMeta.__jarvis__.mode,'quiet');
   assert.equal(state.projectMeta.Оплата.group,'Финтех','Corrections never move projects or overwrite their group');
