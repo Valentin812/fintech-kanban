@@ -62,12 +62,12 @@ async function openPage(viewport, extra = {}) {
 }
 
 try {
-  // 1. Themes «Латте» and «Капучино».
+  // 1. Warm themes and saved choices.
   const d = await openPage({ width: 1300, height: 900 });
   const options = await d.page.locator('#themeToggle option').evaluateAll((els) => els.map((o) => [o.value, o.textContent]));
   assert(options.some(([v, t]) => v === 'latte' && t === 'Латте') && options.some(([v, t]) => v === 'cappuccino' && t === 'Капучино'), `Theme list should offer Latte and Cappuccino: ${JSON.stringify(options)}`);
   const colors = {};
-  for (const theme of ['light', 'latte', 'cappuccino']) {
+  for (const theme of ['light', 'lamp', 'latte', 'cappuccino']) {
     await d.page.evaluate((t) => { themeToggle.value = t; themeToggle.dispatchEvent(new Event('change')); }, theme);
     const state = await d.page.evaluate(() => ({
       theme: document.body.dataset.theme,
@@ -80,6 +80,10 @@ try {
     colors[theme] = state;
   }
   const lum = (css) => { const [r, g, b] = css.match(/[\d.]+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+  for (const surface of [colors.lamp.bg, colors.lamp.card]) {
+    const [r,g,b] = surface.match(/\d+/g).map(Number);
+    assert(r > g && g > b && r - b <= 18 && lum(surface) < 0.95, `Lamp should be warm and subdued, without a yellow cast: ${surface}`);
+  }
   assert(lum(colors.latte.bg) > 0.85 && lum(colors.latte.card) > lum(colors.latte.bg), `Latte should be light with lighter cards: ${JSON.stringify(colors.latte)}`);
   assert(lum(colors.cappuccino.bg) > 0.15 && lum(colors.cappuccino.bg) < 0.3 && lum(colors.cappuccino.card) > lum(colors.cappuccino.bg) && lum(colors.cappuccino.ink) > 0.9, `Cappuccino should be a chocolate brown with light text: ${JSON.stringify(colors.cappuccino)}`);
   assert(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\)$/.test(colors.latte.bg) && colors.latte.bg.match(/\d+/g).map(Number).every((v, i, a) => i === 0 || v <= a[0]), 'Latte background should be warm, not blue');

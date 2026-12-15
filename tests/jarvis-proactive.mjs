@@ -1,6 +1,7 @@
 // node --experimental-strip-types tests/jarvis-proactive.mjs
 import assert from 'node:assert/strict';
-const { taskInsights, localParts, isQuiet, decideSend, buildMessage, pickFocus, taskLink } = await import('../supabase/functions/jarvis-proactive/logic.ts');
+import { withOwner } from '../supabase/functions/_shared/coach.ts';
+const { taskInsights, localParts, isQuiet, decideSend, buildMessage, pickFocus, taskLink, repeatedPrompt } = await import('../supabase/functions/jarvis-proactive/logic.ts');
 
 // 2026-10-27T07:00Z = 10:00 МСК
 const state = {
@@ -73,4 +74,52 @@ assert.match(reqMsg.text, /Сергей ждёт статуса/);
 assert.match(reqMsg.text, /Проанализировать доработки/);
 const onlyReq = taskInsights({ data: [], standaloneTasks: [] }, '2026-10-27', [{ sender: 'Сергей', title: 'Что-то', taskId: null, project: '' }]);
 assert.equal(decideSend(null, onlyReq, at('2026-10-27T07:00:00Z')), 'urgent', 'pending report request alone triggers an urgent message');
+const withMode=mode=>taskInsights({...state,projectMeta:{__jarvis__:{mode}}},'2026-10-27');
+assert.equal(decideSend(null,withMode('quiet'),morning),null);
+assert.equal(decideSend(null,withMode('digest'),morning),'morning');
+assert.equal(decideSend(null,withMode('digest'),at('2026-10-27T07:00:00Z')),null);
+const work=taskInsights({data:[{name:'Проект',tasks:[
+  {id:1,title:'Пилот',status:'Готово',completedAt:'2026-10-26T22:00:00Z',archived:true},
+  {id:2,title:'Удалили',status:'Готово',completedAt:'2026-10-27',crm:{cancelled:true}},
+  {id:3,title:'Подзадача',parent:'1',completedAt:'2026-10-27'},
+  {id:4,title:'Просто в архиве',archived:true},
+  {id:5,title:'Архив после завершения',completedAt:'2026-10-13T21:15:00Z',crm:{cancelled:true,why:'archived',st:'done'}},
+  {id:6,title:'Сотруднику',end:'21.10.2026',crm:{delegated:true,personal:false}},
+  {id:7,title:'Не из CRM',crm:{gone:true}},
+]}]},'2026-10-27',[],3);
+assert.equal(work.total,0,'A colleague’s assignment is not my own overdue task');
+assert.equal(work.review.lateAssigned,1);
+assert.deepEqual([work.review.doneToday,work.review.recent,work.review.previous],[1,1,1]);
+assert.equal(decideSend(null,work,evening),'evening','An evening review can celebrate a cleared board');
+assert.match(buildMessage('evening',work).text,/мои результаты/);
+assert.match(buildMessage('morning',work).text,/поручений CRM: 1/);
+const missing=taskInsights(state,'2026-10-27',[{sender:'Ольга',title:'Другой проект',taskId:1,project:'Бета'}]);
+assert.doesNotMatch(buildMessage('urgent',missing).text,/Просрочена|#task=/,'An unrelated focus cannot stand in for the requested task');
+const conversation=[{role:'assistant',content:msg.text},{role:'user',content:'Я помню'}];
+assert.ok(repeatedPrompt(msg.text,conversation,morning.toISOString(),'2026-10-27',3));
+assert.ok(!repeatedPrompt(reqMsg.text,conversation,morning.toISOString(),'2026-10-27',3));
+assert.ok(!repeatedPrompt(msg.text,conversation,morning.toISOString(),'2026-10-28',3));
+const localTime=taskInsights({standaloneTasks:[
+  {id:1,title:'Прошёл срок',end:'27.10.2026',crm:{dueTime:'11:00',dueTz:'Asia/Yekaterinburg',personal:true}},
+  {id:2,title:'Ещё есть время',end:'27.10.2026',crm:{dueTime:'11:00',dueTz:'Europe/Moscow',personal:true}},
+  {id:3,title:'Контроль',end:'27.10.2026',crm:{dueTime:'11:25',dueTz:'Asia/Yekaterinburg',delegated:true,personal:false}},
+]},'2026-10-27',[],3,new Date('2026-10-27T06:30:00Z'));
+assert.deepEqual(localTime.overdue.map(t=>t.id),[1]);
+assert.deepEqual(localTime.today.map(t=>t.id),[2]);
+assert.equal(localTime.review.lateAssigned,1);
+const owner={id:'u1',email:'me@example.test',display_name:'Фёдор'};
+const team={members:[{name:'Ф. Иванов',email:owner.email}],data:[{name:'Вместе',tasks:[
+  {id:11,title:'Моя',owner:'Коллега; Федор',end:'25.10.2026'},
+  {id:12,title:'Коллеги',owner:'Коллега',end:'19.10.2026'},
+  {id:13,title:'Совместная',owner:'Ф. Иванов',status:'В работе'},
+  {id:14,title:'По ID',assignees:[{id:'u1'}],status:'Готово',completedAt:'2026-10-27'},
+  {id:15,title:'Команда',owner:'Коллега',status:'Готово',completedAt:'2026-10-27'},
+  {id:16,title:'Тёзка',owner:'Фёдор',crm:{accountId:'1',aid:'2'},end:'23.10.2026'},
+  {id:17,title:'Дополнительный',owner:'Коллега',crm:{accountId:'1',aid:'2',add:['1']},end:'27.10.2026'},
+]}]};
+const personal=taskInsights(withOwner(team,owner),'2026-10-27');
+assert.deepEqual(personal.all.map(t=>t.id),[11,13,17]);
+assert.deepEqual([personal.review.active,personal.review.doneToday],[1,1]);
+assert.match(personal.review.pace,/Среди назначенных тебе/);
+assert.equal(taskInsights(team,'2026-10-27').review.doneToday,2,'Without verified identity the totals are explicitly board-wide');
 console.log('Jarvis proactive logic OK');

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildMessage, decideSend, localParts, taskInsights, type ProactiveKind, type StatusRequest } from "./logic.ts";
+import { assignedToOwner, coachMode, withOwner } from "../_shared/coach.ts";
+import { buildMessage, decideSend, localParts, repeatedPrompt, taskInsights, type ProactiveKind, type StatusRequest } from "./logic.ts";
 
 // Проактивный Джарвис: вызывает cron (pg_cron + pg_net, см. миграцию),
 // проверяет задачи каждого привязанного пользователя и пишет только когда
@@ -39,14 +40,19 @@ Deno.serve(async (req) => {
   let sent = 0, skipped = 0;
   for (const acc of accounts ?? []) {
     const userId = acc.user_id as string;
-    const [{ data: stateRow }, { data: metaRow }] = await Promise.all([
+    const [{ data: stateRow, error: stateError }, { data: metaRow, error: metaError }] = await Promise.all([
       db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle(),
       db.from("jarvis_proactive").select("last_sent_at,snooze_until,digest_date,evening_date").eq("user_id", userId).maybeSingle(),
     ]);
+    if (stateError || metaError || !stateRow?.state || coachMode(stateRow.state) === "quiet") { skipped++; continue; }
     // Общие проекты («горит» из общих) и просьбы отчитаться нужно передавать так же,
     // как личные просрочки: без них Джарвис видит картину наполовину.
-    const normOwner = (v: unknown) => String(v ?? "").toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const { data: memberships } = await db.from("shared_project_members").select("project_id").eq("user_id", userId);
+    const [{ data: memberships }, { data: profile }] = await Promise.all([
+      db.from("shared_project_members").select("project_id").eq("user_id", userId),
+      db.from("kanban_profiles").select("display_name,email").eq("user_id", userId).maybeSingle(),
+    ]);
+    const owner = { ...profile, id: userId };
+    let scoped = withOwner(stateRow.state, owner);
     const sharedIds = (memberships ?? []).map((m: any) => m.project_id);
     const projectNameById = new Map<string, string>();
     let sharedProjects: any[] = [];
@@ -57,14 +63,11 @@ Deno.serve(async (req) => {
         db.auth.admin.getUserById(userId).catch(() => ({ data: { user: null } })),
       ]);
       for (const p of projs ?? []) projectNameById.set(p.id, String(p.name ?? ""));
-      const u: any = (me as any)?.data?.user ?? {};
-      const myMeta = u.user_metadata ?? {};
-      const myNames = new Set([u.email, String(u.email ?? "").split("@")[0], myMeta.name, myMeta.full_name, myMeta.fullName, myMeta.display_name, myMeta.username].filter(Boolean).map(normOwner));
+      scoped = withOwner(stateRow.state, { ...owner, ...me.data.user });
       const byProject = new Map<string, any[]>();
       for (const r of stasks ?? []) {
         const t: any = r.data;
-        const owners = String(t?.owner ?? "").split(/[;,]+/).map(normOwner).filter(Boolean);
-        if (!owners.some((o) => myNames.has(o))) continue;
+        if (!assignedToOwner(scoped, t)) continue;
         const arr = byProject.get(r.project_id) ?? [];
         arr.push(t);
         byProject.set(r.project_id, arr);
@@ -88,12 +91,14 @@ Deno.serve(async (req) => {
         project: n.project_id ? projectNameById.get(String(n.project_id)) ?? "" : "",
       });
     }
-    const baseState: any = stateRow?.state ?? {};
-    const mergedState = { ...baseState, data: [...(Array.isArray(baseState.data) ? baseState.data : []), ...sharedProjects] };
-    const ins = taskInsights(mergedState, dateStr, statusRequests);
+    const mergedState = { ...scoped, data: [...(Array.isArray(scoped.data) ? scoped.data : []), ...sharedProjects] };
+    const ins = taskInsights(mergedState, dateStr, statusRequests, tzOffset, now);
     const kind: ProactiveKind | null = decideSend(metaRow ?? null, ins, now, tzOffset);
     if (!kind) { skipped++; continue; }
     const { title, text } = buildMessage(kind, ins);
+    const { data: dlg, error: dialogError } = await db.from("telegram_dialog").select("history,updated_at").eq("user_id", userId).maybeSingle();
+    const prev = Array.isArray(dlg?.history) && +now - Date.parse(dlg.updated_at) <= 12 * 3600000 ? dlg.history : [];
+    if (kind === "urgent" && repeatedPrompt(text, prev, metaRow?.last_sent_at, dateStr, tzOffset)) { skipped++; continue; }
     const tgOk = await telegramSend(String(acc.provider_user_id), text);
     // Колокольчик в приложении — всегда, даже без Telegram.
     const { error: notifError } = await db.from("notifications").insert({
@@ -102,14 +107,11 @@ Deno.serve(async (req) => {
     });
     if (!tgOk && notifError) { skipped++; continue; }
     // Сообщение — часть диалога: дописываем в историю, чтобы ответы вида «да давай» понимались в контексте.
-    try {
-      const { data: dlg } = await db.from("telegram_dialog").select("history").eq("user_id", userId).maybeSingle();
-      const prev = Array.isArray(dlg?.history) ? dlg.history : [];
-      await db.from("telegram_dialog").upsert({
-        user_id: userId,
-        history: [...prev, { role: "assistant", content: text }].slice(-20),
-        updated_at: now.toISOString(),
-      }, { onConflict: "user_id" });
+    if (tgOk && !dialogError) try {
+      const entry = { history: [...prev, { role: "assistant", content: text }].slice(-20), updated_at: now.toISOString() };
+      // Не затираем ответ, пришедший между чтением диалога и отправкой сводки.
+      if (dlg) await db.from("telegram_dialog").update(entry).eq("user_id", userId).eq("updated_at", dlg.updated_at);
+      else await db.from("telegram_dialog").insert({ user_id: userId, ...entry });
     } catch (e) { console.error("dialog append failed:", String(e).slice(0, 200)); }
     await db.from("jarvis_proactive").upsert({
       user_id: userId,

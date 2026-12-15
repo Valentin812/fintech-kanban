@@ -90,4 +90,14 @@ assert.match(insText, /Просрочено \(1\): #1/);
 assert.match(insText, /Факты для разговора/);
 assert.match(buildContext(insState, '2026-10-27'), /Факты для разговора/);
 assert.ok(!buildContext(insState, '2026-10-27', true).includes('Факты для разговора'), 'project scan has no insights block');
+const timed={data:[{name:'Доска',tasks:[{id:1,title:'План',end:'27.10.2026'}]}],standaloneTasks:[
+  {id:1,title:'Важный звонок',end:'27.10.2026',crm:{personal:true,dueAt:'2026-10-27T04:30:00Z',priority:5}},
+  {id:2,title:'Другое назначение',end:'26.10.2026',crm:{personal:false}},
+  {id:3,title:'Перенесено локально',end:'28.10.2026',crm:{dueAt:'2026-10-27T04:30:00Z',snap:{end:'27.10.2026'}}},
+]};
+const local=taskInsights(timed,'2026-10-27',new Date('2026-10-27T05:00:00Z'));
+assert.deepEqual(local.important.map(t=>t.title),['Важный звонок']);
+assert.deepEqual(local.overdue.map(t=>t.title),['Важный звонок']);
+assert.deepEqual(local.tomorrow.map(t=>t.title),['Перенесено локально']);
+assert.deepEqual([...knownStandaloneTaskIds(timed)],[1,3]);
 console.log('Assistant logic OK');

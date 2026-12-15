@@ -106,6 +106,9 @@ try {
       const b = JSON.parse(request.postData() || '{}');
       crm.calls.push(b);
       const ok = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+      if (b.action === 'calendar') {
+        await ok({accountId:b.accountId,crm:'ok',google:'off',events:[]});return;
+      }
       if (b.action === 'reminder-seen') {
         if (b.productId !== 7 || b.id !== (crm.scenario?'616':'220')) throw new Error('Wrong CRM reminder');
         if (crm.rejectAck) { await ok({error:'offline'},502); return; }
@@ -555,8 +558,18 @@ try {
   await dlg.locator('[name=f0]').selectOption('102');
   if (!(await dlg.locator('input[name=f1][value="102"]').isDisabled())) throw new Error('The main assignee must not be selectable as additional');
   await dlg.locator('input[name=f1][value="103"]').check();
-  await page.locator('.friendly-dialog button[type=submit]').click();
-  await until(() => !!crm.created);
+  // Создание и последующая сверка — одна операция для кнопок в карточке.
+  let releaseCreatePull;
+  crm.holdPull=new Promise(resolve=>{releaseCreatePull=resolve});
+  try{
+    await page.locator('.friendly-dialog button[type=submit]').click();
+    await until(() => !!crm.created);
+    const add=page.locator('#crmInfo [data-crm-add]');
+    await add.waitFor();
+    assert.ok(await add.isDisabled(),'Assignees must not flash enabled immediately after creation');
+    await until(()=>crm.calls.slice(crm.calls.indexOf(crm.created)+1).some(c=>c.action==='pull'));
+    assert.ok(await add.isDisabled(),'The card is still synchronizing with CRM');
+  }finally{releaseCreatePull();crm.holdPull=null}
   const cr = crm.created;
   if (cr.title !== 'Сверить смету' || cr.productId !== 8 || cr.assignedTo !== '102' || JSON.stringify(cr.additionalAssigneeIds) !== '["103"]' || cr.due !== '2026-11-10' || cr.start !== '2026-10-20' || cr.status !== 'active' || cr.description !== 'Материалы и работы' || cr.checklist.join('|') !== 'Материалы|Работы' || !/^[A-Za-z0-9_-]{12,128}$/.test(cr.requestKey)) throw new Error('Create: ' + JSON.stringify(cr));
   await until(async () => !!(await ST('300')));
@@ -698,7 +711,11 @@ try {
   assert.equal(await page.evaluate(()=>currentDrawerTask().crm.productId),8);
   await page.locator('#closeDrawer').click();
   for(const id of ['618','619','620','625'])assert.ok(!imported.includes('7:'+id),'No archived/cancelled or new closed delegation '+id);
-  assert.deepEqual(crm.calls.slice(start).filter(b=>!['pull','task','comments'].includes(b.action)).map(b=>b.action),[],'No reverse writes, even for multiline comments');
+  assert.deepEqual(crm.calls.slice(start).filter(b=>!['pull','task','comments','calendar'].includes(b.action)).map(b=>b.action),[],'No reverse writes, even for multiline comments');
+  const reads=crm.calls.slice(start).filter(b=>b.action==='calendar');
+  assert.equal(reads.length,1,'One calendar read for the newly loaded account');
+  assert.deepEqual(Object.keys(reads[0]).sort(),['accountId','action','from','to']);
+  assert.equal(reads[0].accountId,'101');
   const precision=await page.evaluate(()=>{
     const names=new Set(['валентин яковлев']);
     const who=(owner,c={})=>assignedToCurrentUser({owner,crm:c},names);

@@ -1,5 +1,6 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { boardReview, coachContext, coachingPrompt, critical, deadlineDays, focusTask, withOwner } from "../_shared/coach.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -69,6 +70,7 @@ const HELP_TEXT =
   "• Голосовое: Джарвис расшифрует его и сделает задачу, запись приложится к задаче.\n" +
   "• После картинки или голосового Джарвис спросит, в какой проект положить задачу.\n" +
   "• Можно просто поговорить: спроси «что горит?» или «что у меня сегодня?» — Джарвис посмотрит твои задачи и подскажет, что делать дальше. Разговор он помнит до 12 часов.\n" +
+  "• «Мой ритм» — нагрузка и совет. «Итоги недели» — за 7 дней. «Мои результаты» — подтверждённая карта продуктов.\n" +
   "• «Позже» — пауза для моих инициативных сообщений на 12 часов, «молчи» — на сутки.\n" +
   "Без проекта задача попадёт в «Мои задачи», ответственный — ты.\n\n" +
   "Примеры:\nПодготовить отчёт по тарифам до 30.10 #Автооплата\nСравнить Альфу и Тбанк\n\nНадо позвонить в банк, тема такая: узнать про тарифы, завтра";
@@ -253,7 +255,7 @@ const MIME_BY_EXT: Record<string, string> = {
   oga: "audio/ogg", ogg: "audio/ogg", opus: "audio/ogg", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav",
 };
 
-type TgFile = { bytes: Uint8Array; mime: string; ext: string };
+type TgFile = { bytes: Uint8Array<ArrayBuffer>; mime: string; ext: string };
 
 async function downloadTelegramFile(fileId: string, limit: number, fallbackMime: string): Promise<TgFile | "too_big" | null> {
   const info = await (await fetch(telegramApi("getFile"), {
@@ -671,27 +673,9 @@ export function dialogSystemPrompt(projects: string[], today: string, taskContex
 
 // Компактный список задач для диалога: сначала просроченные и ближайшие,
 // потом остальные; сверху — счётчики. Только личные проекты и «Мои задачи».
-export function dialogTaskContext(state: any, today: string): string {
-  const cut = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-  const dayNum = (v: unknown): number | null => {
-    const s = String(v ?? "").trim();
-    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5;
-    m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5;
-    return null;
-  };
-  const open = (t: any) => t && !t.archived && !t.completedAt && !t.done && t.status !== "Готово" && !t.crm?.cancelled && !t.parent;
-  const t0 = dayNum(today);
-  type Row = { id: number; project: string; title: string; status: string; owner: string; end: string; days: number | null; important: boolean };
-  const rows: Row[] = [];
-  const add = (t: any, project: string) => {
-    if (!open(t)) return;
-    const d = dayNum(t.end);
-    rows.push({ id: Number(t.id), project: cut(project, 40), title: cut(t.title, 120), status: cut(t.status, 20), owner: cut(t.owner, 30), end: cut(t.end, 12), days: d !== null && t0 !== null ? d - t0 : null, important: !!(t as any).important });
-  };
-  for (const p of Array.isArray(state?.data) ? state.data : []) for (const t of Array.isArray(p?.tasks) ? p.tasks : []) add(t, String(p?.name ?? ""));
-  for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) add(t, "");
+export function dialogTaskContext(state: any, today: string, now?: Date): string {
+  const rows = dialogTaskInsights(state, today, now).all;
+  type Row = typeof rows[number];
   const rank = (r: Row) => r.days === null ? 5 : r.days < 0 ? 0 : r.days === 0 ? 1 : r.days === 1 ? 2 : r.days <= 7 ? 3 : 4;
   rows.sort((a, b) => rank(a) - rank(b) || (a.days ?? 9999) - (b.days ?? 9999));
   const count = (fn: (r: Row) => boolean) => rows.filter(fn).length;
@@ -700,25 +684,39 @@ export function dialogTaskContext(state: any, today: string): string {
   return [head, ...lines].join("\n");
 }
 
+export function coachingQuestion(text: string) {
+  const s = text.trim().toLowerCase().replace(/[.!?]+$/, "");
+  if (/^(?:покажи |разбери )?(?:мой ритм|мою нагрузку|ритм работы|как я работаю|совет на неделю)$/.test(s)) return "pace";
+  if (/^(?:покажи )?(?:итоги недели|что я сделала?(?: за неделю)?)$/.test(s)) return "week";
+  if (/^(?:покажи )?(?:мои результаты|карт[ау] (?:продуктов|проектов))$/.test(s)) return "results";
+  return "";
+}
+
+export function coachingReply(question: "pace" | "week" | "results", review: ReturnType<typeof boardReview>) {
+  if (question === "pace") return `${review.pace}\n\n${review.advice}`;
+  if (question === "week") {
+    const examples = review.weekly.length ? `Из выбранных на карте задач за эти 7 дней:\n• ${review.weekly.join("\n• ")}`
+      : "Для примеров нужны выбранные на карте задачи с исполнителем и датой завершения за эти 7 дней.";
+    return `${review.pace}\n\n${examples}`;
+  }
+  const map = review.products.length ? review.products.join("\n\n").slice(0, 3200)
+    : "Пока нет подтверждённых связей. Открой в Канбане «Карта продуктов» и уточни первый проект.";
+  return `${review.pace}\n\n${map}\n\nКакой эффект от работы стоит добавить?`;
+}
+
+export function pauseHours(text: string) {
+  const match = text.trim().match(/^(позже|напомни позже|молчи|не беспокоить|тише|отстань)(?:,?\s+пожалуйста)?[!.]*$/i);
+  return !match ? 0 : /позже/i.test(match[1]) ? 12 : 24;
+}
+
 // Структурированные факты для вопроса «что горит»: счётчики и топ по проектам.
-export function dialogTaskInsights(state: any, today: string) {
+export function dialogTaskInsights(state: any, today: string, now?: Date) {
   const cut = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-  const dayNum = (v: unknown): number | null => {
-    const s = String(v ?? "").trim();
-    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5;
-    m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5;
-    return null;
-  };
-  const open = (t: any) => t && !t.archived && !t.completedAt && !t.done && t.status !== "Готово" && !t.crm?.cancelled && !t.parent;
-  const t0 = dayNum(today);
-  type Row = { id: number; project: string; title: string; owner: string; end: string; days: number | null; important: boolean };
+  type Row = { id: number; project: string; title: string; status: string; owner: string; end: string; days: number | null; important: boolean };
   const rows: Row[] = [];
   const add = (t: any, project: string) => {
-    if (!open(t)) return;
-    const d = dayNum(t.end);
-    rows.push({ id: Number(t.id), project: cut(project, 40), title: cut(t.title, 120), owner: cut(t.owner, 30), end: cut(t.end, 12), days: d !== null && t0 !== null ? d - t0 : null, important: !!(t as any).important });
+    if (!focusTask(t, state)) return;
+    rows.push({ id: Number(t.id), project: cut(project, 40), title: cut(t.title, 120), status: cut(t.status, 20), owner: cut(t.owner, 30), end: cut(t.end, 12), days: deadlineDays(t, today, now), important: critical(t) });
   };
   for (const p of Array.isArray(state?.data) ? state.data : []) for (const t of Array.isArray(p?.tasks) ? p.tasks : []) add(t, String(p?.name ?? ""));
   for (const t of Array.isArray(state?.standaloneTasks) ? state.standaloneTasks : []) add(t, "");
@@ -747,11 +745,10 @@ export function buildAttentionReply(ins: any, excludeTitle = ""): string {
   if (ins.tomorrow.length) parts.push(`на завтра ${ins.tomorrow.length}`);
   if (ins.noProject.length) parts.push(`без проекта ${ins.noProject.length}`);
   if (ins.noOwner.length) parts.push(`без ответственного ${ins.noOwner.length}`);
-  const impIds = new Set((ins.important ?? []).map((i: any) => i.id));
   const pools = [
-    ins.overdue.filter((i: any) => impIds.has(i.id)),
+    ins.overdue.filter((i: any) => i.important),
     ins.overdue,
-    ins.today.filter((i: any) => impIds.has(i.id)),
+    ins.today.filter((i: any) => i.important),
     ins.today,
     ins.important ?? [],
     ins.tomorrow,
@@ -781,7 +778,7 @@ export function buildAttentionReply(ins: any, excludeTitle = ""): string {
 // Согласие разбирать задачу из прошлого сообщения Джарвиса («да давай», «давай разбирать»).
 export function isAgreeToReview(text: string, lastAssistant = ""): boolean {
   const t = String(text ?? "").trim();
-  if (/разбир/i.test(t)) return true;
+  if (/^(?:давай )?разбир(?:ать|аем)(?: задачу)?[!.]*$/i.test(t)) return true;
   return /^(да|давай|разбираем|погнали|окей|ок|ага|угу)(?=$|[\s!.])/i.test(t) && String(lastAssistant || "").includes("Начнём с этой");
 }
 
@@ -1029,6 +1026,8 @@ async function saveDialog(userId: string, history: DialogMsg[]) {
 }
 
 const attentionKeyboard = () => ({ reply_markup: { inline_keyboard: [[{ text: "Следующая", callback_data: "a:next" }], [{ text: "Позже", callback_data: "a:snooze" }]] } });
+const coachOffset = Number(Deno.env.get("JARVIS_TZ_OFFSET_HOURS") ?? "3") || 3;
+const coachDay = (now: Date) => new Date(+now + coachOffset * 3600000).toISOString().slice(0, 10);
 
 async function sendTyping(chatId: number) {
   try {
@@ -1061,13 +1060,26 @@ async function proxyComplete(messages: unknown[]): Promise<string> {
 // Returns true when the message was fully handled by the AI dialog; false means "use the usual parser".
 async function handleDialog(chatId: number, userId: string, text: string): Promise<boolean> {
   try {
+    if (chatId < 0) { await sendMessage(chatId, "Обсудим личный Канбан в чате со мной."); return true; }
     const history = await loadDialog(userId);
     const projects = [...new Set(await projectNamesFor(userId))];
-    const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
-    const taskContext = dialogTaskContext(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
+    const [{ data: stateRow, error: stateError }, { data: profile }] = await Promise.all([
+      db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle(),
+      db.from("kanban_profiles").select("display_name,email").eq("user_id", userId).maybeSingle(),
+    ]);
+    if (stateError) { await sendMessage(chatId, "Не получилось загрузить Канбан. Попробуем чуть позже?"); return true; }
+    const state = withOwner(stateRow?.state ?? {}, { ...profile, id: userId });
+    const now = new Date(), today = coachDay(now);
+    const question = coachingQuestion(text);
+    if (question) {
+      const reply = coachingReply(question, boardReview(state, today, coachOffset, now));
+      await saveDialog(userId, [...history, { role: "user", content: text }, { role: "assistant", content: reply }]);
+      await sendMessage(chatId, reply);
+      return true;
+    }
     // «Дай ссылку на неё» — ссылка на задачу из контекста диалога или по названию/номеру.
     if (/ссылк|линк/i.test(text)) {
-      const ins = dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10));
+      const ins = dialogTaskInsights(state, today, now);
       const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
       const lastTitle = String(lastAssistant).match(/«([^»]+)»/)?.[1] || "";
       const byId = text.match(/#(\d{2,})/)?.[1];
@@ -1088,28 +1100,28 @@ async function handleDialog(chatId: number, userId: string, text: string): Promi
     if (/(какие задачи|что горит|что требует внимания|требуют внимания|что сегодня|с чего начать|приоритет|следующ|дальше)/i.test(text) && !/покажи все|весь список|полный список/i.test(text) && !/перенес|перенос|закрой|закрыть|сделано|выполнен/i.test(text)) {
       const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
       const exclude = /следующ|дальше/i.test(text) ? (String(lastAssistant).match(/«([^»]+)»/)?.[1] || "") : "";
-      const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
+      const reply = buildAttentionReply(dialogTaskInsights(state, today, now), exclude);
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
       await sendMessage(chatId, reply, attentionKeyboard());
       return true;
     }
     const lastAssistantForAgree = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
     if (isAgreeToReview(text, String(lastAssistantForAgree))) {
-      const focused = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)));
+      const focused = buildAttentionReply(dialogTaskInsights(state, today, now));
       const reply = `Отлично, разбираем.\n\n${focused}`;
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
       await sendMessage(chatId, reply, attentionKeyboard());
       return true;
     }
     if (/^(привет|здравствуй|доброе утро|добрый день|хай|hello|hi)[\s!.]*$/i.test(text.trim())) {
-      const { data: profile } = await db.from("kanban_profiles").select("display_name").eq("user_id", userId).maybeSingle();
-      const reply = buildGreetingReply(String(profile?.display_name || ""), dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)));
+      const reply = buildGreetingReply(String(profile?.display_name || ""), dialogTaskInsights(state, today, now));
       await saveDialog(userId, [...history, { role: "user", content: text.slice(0, 3000) }, { role: "assistant", content: reply }]);
       await sendMessage(chatId, reply, attentionKeyboard());
       return true;
     }
     await sendTyping(chatId);
-    const dialogMessages = [{ role: "system", content: dialogSystemPrompt(projects, new Date().toISOString().slice(0, 10), taskContext) }, ...history, { role: "user", content: text.slice(0, 3000) }];
+    const taskContext = dialogTaskContext(state, today, now) + "\n" + coachContext(state, today, coachOffset, now);
+    const dialogMessages = [{ role: "system", content: coachingPrompt + dialogSystemPrompt(projects, today, taskContext) }, ...history, { role: "user", content: text.slice(0, 3000) }];
     let answer = await proxyComplete(dialogMessages);
     if (!answer) {
       if (!gigaKey) return false;
@@ -1172,19 +1184,19 @@ async function handleTaskMessage(chatId: number, providerUserId: string, text: s
     return;
   }
   // «Позже» / «молчи» — пауза для проактивных сообщений Джарвиса (функция jarvis-proactive).
-  const snooze = text.trim().match(/^(позже|напомни позже|молчи|не беспокоить|тише|отстань)\b[\s\S]*$/i);
+  const snooze = pauseHours(text);
   if (snooze) {
     const snoozeUser = await authorize(chatId, providerUserId);
     if (!snoozeUser) return;
-    const mute = /молчи|не беспокоить|тише|отстань/i.test(snooze[1]);
-    const until = new Date(Date.now() + (mute ? 24 : 12) * 3600_000).toISOString();
+    const mute = snooze === 24;
+    const until = new Date(Date.now() + snooze * 3600_000).toISOString();
     try {
       const { error } = await db.from("jarvis_proactive").upsert(
         { user_id: snoozeUser, snooze_until: until, updated_at: new Date().toISOString() },
         { onConflict: "user_id" },
       );
-      if (error) console.error("Jarvis snooze failed:", error.message);
-    } catch (e) { console.error("Jarvis snooze failed:", String(e).slice(0, 200)); }
+      if (error) throw error;
+    } catch { await sendMessage(chatId, "Не удалось включить паузу. Попробуй ещё раз."); return; }
     await sendMessage(chatId, mute ? "Понял, молчу сутки. Напиши что-нибудь, когда захочешь продолжить." : "Хорошо, напомню позже — не раньше чем через 12 часов.");
     return;
   }
@@ -1486,7 +1498,7 @@ async function handleAttentionChoice(query: any) {
   const chatId = query?.message?.chat?.id;
   const providerUserId = String(query?.from?.id ?? "");
   const action = String(query?.data ?? "").slice(2);
-  if (!chatId || !providerUserId || !["next", "snooze"].includes(action)) {
+  if (!chatId || chatId < 0 || !providerUserId || !["next", "snooze"].includes(action)) {
     await answerCallback(query?.id, "Кнопка устарела. Напиши «что горит».");
     return;
   }
@@ -1495,19 +1507,25 @@ async function handleAttentionChoice(query: any) {
   await answerCallback(query.id, action === "next" ? "Следующая" : "Понял, позже");
   if (action === "snooze") {
     try {
-      await db.from("jarvis_proactive").upsert(
+      const { error } = await db.from("jarvis_proactive").upsert(
         { user_id: userId, snooze_until: new Date(Date.now() + 12 * 3600_000).toISOString(), updated_at: new Date().toISOString() },
         { onConflict: "user_id" },
       );
-    } catch (e) { console.error("Jarvis snooze (button) failed:", String(e).slice(0, 200)); }
+      if (error) throw error;
+    } catch { await sendMessage(chatId, "Не удалось включить паузу. Попробуй ещё раз."); return; }
     await sendMessage(chatId, "Хорошо, напомню позже — не раньше чем через 12 часов. Когда захочешь продолжить, напиши «что горит».");
     return;
   }
   const history = await loadDialog(userId);
   const lastAssistant = [...history].reverse().find((m: any) => m.role === "assistant")?.content || "";
   const exclude = String(lastAssistant).match(/«([^»]+)»/)?.[1] || "";
-  const { data: stateRow } = await db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle();
-  const reply = buildAttentionReply(dialogTaskInsights(stateRow?.state ?? {}, new Date().toISOString().slice(0, 10)), exclude);
+  const [{ data: stateRow, error }, { data: profile }] = await Promise.all([
+    db.from("kanban_state").select("state").eq("user_id", userId).maybeSingle(),
+    db.from("kanban_profiles").select("display_name,email").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (error) { await sendMessage(chatId, "Не получилось загрузить Канбан. Попробуем чуть позже?"); return; }
+  const now = new Date();
+  const reply = buildAttentionReply(dialogTaskInsights(withOwner(stateRow?.state ?? {}, { ...profile, id: userId }), coachDay(now), now), exclude);
   await saveDialog(userId, [...history, { role: "user", content: "следующая" }, { role: "assistant", content: reply }]);
   await sendMessage(chatId, reply, attentionKeyboard());
 }

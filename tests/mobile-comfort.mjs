@@ -100,7 +100,10 @@ try {
   await page.locator('#mobileBar [data-mb="add"]').click();
   await page.locator('#standaloneTaskModal.show').waitFor();
   await page.locator('#standaloneTaskModal.show').evaluate((m) => m.classList.remove('show'));
+  await more.tap();
+  await page.locator('#mobileTools').waitFor({ state: 'visible' });
   await page.locator('#mobileBar [data-mb="day"]').tap();
+  assert(await page.locator('#mobileTools').isHidden() && await more.getAttribute('aria-expanded') === 'false', 'Switching personal sections closes More even within the same view');
   assert(await page.locator('#myDayReminders').isVisible() && await page.locator('[data-mb="day"].active').count()===1,'My Day opens from the bar');
   await page.locator('#mobileBar [data-mb="delegated"]').tap();
   assert(await page.locator('.delegated-assignee-filters').isVisible() && await page.locator('[data-mb="delegated"].active').count()===1,'Assignments open from the bar');

@@ -2,6 +2,7 @@
 // Вход в CRM — логин и пароль владельца из секретов функции; токен CRM не покидает сервер.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cleanCreds, decryptSecret, encryptSecret, MIN_KEY_LENGTH } from "./creds.ts";
+import { readCalendar } from "./calendar.ts";
 import { productTask, pullProduct, commentPages, buildChecklist, buildComment, buildCreate, buildPatch, normalizeComment, normalizeTask } from "./logic.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -132,6 +133,10 @@ Deno.serve(async (req) => {
       const result = await crm(`/api/tasks/${id}/reminder-seen`, { method: "POST", product });
       if (!Number.isSafeInteger(result?.seen) || result.seen < 0) return json({ error: "CRM не подтвердила прочтение." }, 502);
       return json({ seen: result.seen });
+    }
+    if (body?.action === "calendar") {
+      const result = await readCalendar(body, crm);
+      return json(result, "error" in result ? 400 : 200);
     }
     if (body?.action === "pull") {
       const me = await crm("/api/me");
