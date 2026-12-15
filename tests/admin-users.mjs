@@ -96,10 +96,13 @@ try {
   await a.page.locator('#cloudAdminGroup').waitFor({ state: 'visible' });
   await a.page.locator('#adminUsersButton').click();
   await a.page.locator('#adminModal.show').waitFor();
+  // Строки видны из кэша настроек до ответа на повторный запрос списка.
+  const status = a.page.locator('#adminStatus');
+  await status.filter({ hasText: 'Всего аккаунтов:' }).waitFor();
   await a.page.locator(`[data-user-row="${BANNED_ID}"]`).waitFor();
   assert(await a.page.locator('[data-user-row]').count() === 4, 'Admin panel should list all users');
   assert(await a.page.locator(`[data-user-row="${ADMIN_ID}"] [data-admin-action]`).count() === 0, 'Administrators must not have a block button');
-  assert((await a.page.locator('#adminStatus').textContent()).includes('4'), 'Status should show the number of accounts');
+  assert((await status.textContent()) === 'Всего аккаунтов: 4', 'Status should show the number of accounts');
   assert(await a.page.locator(`[data-user-row="${BANNED_ID}"] [data-admin-action="grant_admin"]`).count() === 0, 'Blocked users cannot be promoted');
   assert(await a.page.locator(`[data-user-row="${HELPER_ID}"] [data-admin-action="ban"]`).count() === 0, 'Admins cannot be blocked');
 
