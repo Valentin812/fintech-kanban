@@ -2623,13 +2623,13 @@ function openArchive(){
   $('sharedBody').querySelectorAll('[data-arch-del]').forEach(b=>b.onclick=()=>{const a=archivedProjects[Number(b.dataset.archDel)];if(!a)return;
    friendlyConfirm('Удалить проект навсегда?',`Проект «${a.name}» и его задачи будут удалены. Резервная копия сохранится в «Резервных копиях» (последние 5).`,()=>{addBackup(a,'before-delete');archivedProjects.splice(archivedProjects.indexOf(a),1);if(!data.some(p=>p.name===a.name))delete projectMeta[a.name];save();draw();toast('Проект удалён навсегда')},'Удалить навсегда')})};
  draw();el.classList.add('show')}
-var telegramImporting=false,cloudStateReady=false;
+var telegramImporting=false,cloudStateReady=false,entryProfilesPending=false;
 function myDisplayName(){const email=String(cloudSession?.user?.email||'').trim().toLocaleLowerCase();try{const linked=allParticipants().find(p=>email&&String(p.email||'').trim().toLocaleLowerCase()===email&&p.linked)||allParticipants().find(p=>email&&String(p.email||'').trim().toLocaleLowerCase()===email);if(linked?.name)return linked.name}catch(e){}const meta=cloudSession?.user?.user_metadata||{};return String(meta.full_name||meta.name||meta.display_name||email.split('@')[0]||'Я').trim()}
 function normProjectName(v){return String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,'')}
 function matchProjectName(hint,names){const h=normProjectName(hint);if(!h)return null;const unique=[...new Set(names)];const exact=unique.filter(n=>normProjectName(n)===h);if(exact.length===1)return exact[0];for(const test of [n=>normProjectName(n).startsWith(h),n=>normProjectName(n).includes(h)]){const found=unique.filter(test);if(found.length===1)return found[0];if(found.length>1)return null}return null}
 function todayRu(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 function freshTaskId(){const used=new Set([...data.flatMap(p=>(p.tasks||[]).map(t=>Number(t.id))),...(standaloneTasks||[]).map(t=>Number(t.id))]);let id=Date.now();while(used.has(id))id++;return id}
-async function importTelegramInbox(){if(telegramImporting||!cloudSession?.access_token||!cloudStateReady)return;telegramImporting=true;try{
+async function importTelegramInbox(){if(telegramImporting||entryProfilesPending||!cloudSession?.access_token||!cloudStateReady)return;telegramImporting=true;try{
  const holdUntil=new Date(Date.now()-12*3600000).toISOString();const rows=await cloudRequest(`/rest/v1/telegram_inbox?select=id,title,description,due,project_hint,created_at,attachment,status&consumed_at=is.null&or=(status.eq.ready,created_at.lt.${encodeURIComponent(holdUntil)})&order=created_at.asc&limit=50`,{method:'GET'});if(!Array.isArray(rows)||!rows.length)return;
  const owner=myDisplayName();const added=[];
  for(const row of rows){let claimed;try{claimed=await cloudRequest(`/rest/v1/telegram_inbox?id=eq.${encodeURIComponent(row.id)}&consumed_at=is.null`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({consumed_at:new Date().toISOString()})})}catch(err){console.warn('Telegram inbox claim failed',err);continue}if(!Array.isArray(claimed)||!claimed.length)continue;
@@ -2904,21 +2904,117 @@ async function handleHashAuth(){
  lockApp('Ссылка из письма подтверждена. Задай новый пароль:');
  const dialog=friendlyFormDialog({title:'Новый пароль',description:'Придумай пароль не короче 8 символов: буквы и цифры.',fields:[{label:'Новый пароль',type:'password',required:true}],submitLabel:'Сохранить пароль',onSubmit:([password],wrap)=>{const err=wrap.querySelector('.friendly-error');if(!passwordMeetsPolicy(password)){err.textContent='Пароль должен быть не короче 8 символов и содержать буквы и цифры.';return false}cloudRequest('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})}).then(async()=>{dialog.close();await enter()}).catch(e=>{err.textContent='Не удалось сохранить пароль: '+e.message});return false}});
 }
+const entryTimeout=err=>err.name==='TimeoutError'||err.name==='AbortError';
 // Повторяем только чтение при временном сбое, не отправляя пароль или изменения ещё раз.
-async function readOnEntry(path){
- const read=()=>cloudRequest(path,{method:'GET',signal:AbortSignal.timeout(30000)});
+async function readOnEntry(path,split){
+ const read=async()=>{
+  const signal=AbortSignal.timeout(10000);
+  try{return await cloudRequest(path,{method:'GET',priority:'high',cache:'no-store',signal})}
+  catch(err){
+   // При обрыве во время response.text() Chrome может заменить TimeoutError на TypeError.
+   if(err instanceof TypeError&&signal.aborted)throw signal.reason;
+   throw err;
+  }
+ };
  const epoch=cloudEpoch;
  try{return await read()}catch(err){
-  if(err.reauth||!(err instanceof TypeError||err.name==='TimeoutError'||err.status===408||err.status>=500))throw err;
+  if(epoch!==cloudEpoch||err.reauth||!(err instanceof TypeError||entryTimeout(err)||err.status===408||err.status>=500))throw err;
+  if(split&&entryTimeout(err))return split();
+  authMessage(split?'Связь прервалась. Повторяем загрузку доски…':'Повторяем проверку входа…');
   await new Promise(resolve=>setTimeout(resolve,600));
   if(epoch!==cloudEpoch)throw err;
-  return read();
+  try{return await read()}catch(retry){
+   if(split&&epoch===cloudEpoch&&(retry instanceof TypeError||entryTimeout(retry)))return split();
+   throw retry;
+  }
  }
+}
+function validBoard(s){
+ const tasks=list=>Array.isArray(list)&&list.every(t=>t&&typeof t==='object'&&!Array.isArray(t));
+ return Array.isArray(s?.data)&&s.data.every(p=>typeof p?.name==='string'&&tasks(p.tasks))&&
+  (s.standaloneTasks==null||tasks(s.standaloneTasks))&&(s.projectMeta==null||typeof s.projectMeta==='object'&&!Array.isArray(s.projectMeta))&&
+  ['members','pins','quickNotes','projectOrder','backups','archived'].every(k=>s[k]==null||Array.isArray(s[k]));
+}
+const invalidBoard=()=>Object.assign(new Error('Получены неполные данные доски.'),{invalidBoard:true});
+// Метка и полная версия записываются одним setItem. Обычная локальная правка в save() снимает метку.
+function cacheConfirmedBoard(state,stamp){
+ try{localStorage.setItem('fintech-kanban-v6',JSON.stringify({...state,_confirmed:{user:cloudSession.user.id,stamp}}))}catch{}
+}
+function cachedBoard(user){
+ try{
+  const cached=JSON.parse(localStorage.getItem('fintech-kanban-v6'));
+  if(cached?._confirmed?.user===user&&cached._confirmed.stamp&&validBoard(cached))return cached;
+ }catch{}
+}
+// PostgREST возвращает UTC как +00:00 и отбрасывает хвостовые нули, в том числе у дат из toISOString().
+const boardStamp=s=>String(s||'').replace(/\+00:00$/,'Z').replace(/(\.\d*?)0+Z$/,'$1Z').replace(/\.Z$/,'Z');
+async function readBoardOnEntry(user,retrying){
+ const url='/rest/v1/kanban_state?user_id=eq.'+encodeURIComponent(user)+'&select=';
+ const cached=cachedBoard(user),epoch=cloudEpoch;
+ if(cached&&!retrying){
+  const versions=await cloudRequest(url+'user_id,updated_at',{method:'GET',priority:'high',cache:'no-store',signal:AbortSignal.timeout(6000)})
+   .catch(err=>{if(err.reauth||epoch!==cloudEpoch||err.status&&err.status<500)throw err});
+  const row=versions?.[0];
+  if(Array.isArray(versions)&&versions.length===1&&row?.user_id===user&&row.updated_at&&boardStamp(row.updated_at)===boardStamp(cached._confirmed.stamp)){
+   return [{state:cached,updated_at:row.updated_at,fromCache:true}];
+  }
+ }
+ const split=()=>readBoardInParts(url,user);
+ let rows=await readOnEntry(url+'user_id,state,updated_at',split);
+ // Некоторые прокси завершают оборванный JSON с HTTP 200, без сетевой ошибки.
+ if(rows===null&&retrying&&epoch===cloudEpoch)rows=await split();
+ // Только явный [] у нового аккаунта разрешает создать доску. Чужой или повреждённый ответ не применяем.
+ if(!Array.isArray(rows)||rows.length>1||(!rows.length&&cached)||rows.length&&
+    (!validBoard(rows[0]?.state)||rows[0].user_id!=null&&rows[0].user_id!==user))throw invalidBoard();
+ return rows;
+}
+// При обрыве большого ответа читаем JSON-поля и массивы порциями. Все части должны относиться
+// к одной версии. До проверки обеих границ не меняем ни рабочие данные, ни локальную копию.
+async function readBoardInParts(url,user){
+ authMessage('Загружаем доску по частям…');
+ const epoch=cloudEpoch,controller=new AbortController();
+ const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
+ let stamp;
+ const part=async(fields,filter='')=>{
+  if(epoch!==cloudEpoch)throw sessionEnded();
+  const rows=await cloudRequest(url+['user_id','updated_at',...fields].join(',')+filter,{method:'GET',signal,cache:'no-store',priority:'high'});
+  const row=rows?.[0];
+  if(!Array.isArray(rows)||rows.length!==1||row?.user_id!==user||!row.updated_at)throw invalidBoard();
+  if(stamp&&row.updated_at!==stamp)throw invalidBoard();
+  stamp=row.updated_at;
+  return row;
+ };
+ const keys=['projectMeta','pins','quickNotes','projectOrder','members','backups','archived'];
+ const head=await part(keys.map(k=>k+':state->'+k));
+ if(keys.some(k=>!Object.hasOwn(head,k)))throw invalidBoard();
+ const state=Object.fromEntries(keys.map(k=>[k,head[k]]));
+ const array=async(key,size,parallel)=>{
+  const list=[];
+  for(;;){
+   const pages=await Promise.all(Array.from({length:parallel},(_,n)=>{
+    const start=list.length+n*size;
+    return part(Array.from({length:size},(_,i)=>`v${i}:state->${key}->${start+i}`));
+   }));
+   for(const row of pages)for(let i=0;i<size;i++){
+    const item=row['v'+i];
+    if(item===null)return list;
+    if(!item||typeof item!=='object'||Array.isArray(item))throw invalidBoard();
+    list.push(item);
+   }
+  }
+ };
+ try{
+  [state.data,state.standaloneTasks]=await Promise.all([array('data',2,1),array('standaloneTasks',16,2)]);
+ }catch(err){controller.abort();throw err}
+ const end=k=>state[k].length?`&state->${k}->${state[k].length}=is.null`:`&state->${k}=eq.[]`;
+ await part([],end('data')+end('standaloneTasks'));
+ return [{state,updated_at:stamp,user_id:user}];
 }
 async function cloudAutoRestore(verify=true){
  const user=cloudSession?.user?.id,epoch=cloudEpoch;
  if(!user||!cloudSession.access_token)return;
- const screen=$('authScreen');
+ const screen=$('authScreen'),retrying=!$('authResume').hidden;
+ let stage=verify?'проверить вход':'загрузить доску';
  screen.classList.add('loading-board');$('authResume').hidden=true;
  lockApp(verify?'Проверяем вход…':'Вход выполнен. Загружаем доску…');
  try{
@@ -2928,9 +3024,11 @@ async function cloudAutoRestore(verify=true){
    if(!account?.id)throw new Error('Нет подтверждения сеанса');
    if(account.id!==user)throw sessionEnded();
   }
-  authMessage('Загружаем доску…');
-  renderAccountChip();
-  await cloudSyncOnLogin();
+  stage='загрузить доску';authMessage('Загружаем доску…');
+  const rows=await readBoardOnEntry(user,retrying);
+  if(epoch!==cloudEpoch)return;
+  stage='открыть загруженную доску';
+  await cloudSyncOnLogin(rows);
   if(epoch!==cloudEpoch)return;
   $('cloudLogout').hidden=false;$('telegramLinkButton').hidden=false;
   document.querySelector('.app').hidden=false;screen.classList.remove('show','loading-board');
@@ -2939,17 +3037,15 @@ async function cloudAutoRestore(verify=true){
   if(epoch!==cloudEpoch)return;
   cloudStateReady=false;
   if(err.reauth){await clearLocalCloudSession(err.message);return}
-  authMessage('Не удалось загрузить доску. Проверь подключение и повтори загрузку без пароля.');
+  const reason=err.invalidBoard?err.message:entryTimeout(err)?'Время ожидания истекло.':
+   err.status?'Сервер ответил кодом '+err.status+'.':err instanceof TypeError&&stage!=='открыть загруженную доску'?'Связь прервалась.':'';
+  authMessage(`Не удалось ${stage}. ${reason} Повтори загрузку без пароля.`);
   $('authResume').hidden=false;
  }
 }
 function cloudChooseVersion(hasRemote=true){return new Promise(resolve=>{const modal=$('cloudChoiceModal');$('cloudChoiceTitle').textContent=hasRemote?'Данные уже есть в облаке':'С чего начнём?';$('cloudChoiceDescription').textContent=hasRemote?'Выбери, какую версию проектов и задач использовать.':'Это твой личный Kanban. Можно начать с пустой доски или перенести данные из этого браузера.';$('cloudUseRemote').hidden=!hasRemote;$('cloudStartClean').hidden=hasRemote;const finish=value=>{modal.classList.remove('show');$('cloudUseRemote').onclick=null;$('cloudUseLocal').onclick=null;$('cloudStartClean').onclick=null;$('cloudChoiceCancel').onclick=null;resolve(value)};$('cloudUseRemote').onclick=()=>finish('remote');$('cloudUseLocal').onclick=()=>finish('local');$('cloudStartClean').onclick=()=>finish('clean');$('cloudChoiceCancel').onclick=()=>finish('cancel');modal.classList.add('show')})}
-async function cloudSyncOnLogin(){
+async function cloudSyncOnLogin(rows){
  const userId=cloudSession.user?.id,epoch=cloudEpoch;if(!userId)throw new Error('Не удалось определить пользователя.');
- const [rows]=await Promise.all([readOnEntry('/rest/v1/kanban_state?select=state,updated_at&user_id=eq.'+encodeURIComponent(userId)),loadRegisteredParticipants()]);
- if(epoch!==cloudEpoch)return;
- // Только явный [] означает новый аккаунт. Повреждённый ответ не должен создать пустую доску поверх существующей.
- if(!Array.isArray(rows)||rows.length>1||rows.length&&!Array.isArray(rows[0]?.state?.data))throw new Error('Некорректный ответ при загрузке доски');
  const s=rows[0]?.state||{};
  cloudStateStamp=rows[0]?.updated_at||null;
  data=s.data?.length?s.data:[{name:'Мой Kanban',tasks:[]}];
@@ -2958,13 +3054,26 @@ async function cloudSyncOnLogin(){
  members=Array.isArray(s.members)?s.members:[];archivedProjects=Array.isArray(s.archived)?s.archived:[];projectBackups=Array.isArray(s.backups)?s.backups:[];
  if(!data.some(p=>p.name===activeProject))activeProject=data[0].name;
  selectedId=null;selectedStandaloneId=null;
- try{localStorage.setItem('fintech-kanban-v6',JSON.stringify(currentCloudState()))}catch{}
+ // Для входящих задач Telegram нужно дождаться имени исполнителя, для открытия доски — нет.
+ entryProfilesPending=true;
+ const names=myOwnerNames();
+ loadRegisteredParticipants().then(()=>{
+  if(epoch!==cloudEpoch)return;
+  entryProfilesPending=false;
+  if(!cloudStateReady)return;
+  setTimeout(importTelegramInbox,300);
+  if(JSON.stringify(names)===JSON.stringify(myOwnerNames()))return;
+  renderNotifBadge();
+  if(activeView==='mytasks')renderMyTasks();
+  if(activeView==='tasks'&&quickFilters.mine)renderBoard();
+ });
+ renderAccountChip();
  cloudWritten=cloudRevision;cloudEditedAt=0;cloudStateReady=true;
  renderAll();
+ if(rows.length&&!rows[0].fromCache&&cloudWritten===cloudRevision)cacheConfirmedBoard(currentCloudState(),cloudStateStamp);
  if(!rows.length)await cloudWriteNow();
  if(epoch!==cloudEpoch)return;
  window.__undoRebase?.();
- setTimeout(importTelegramInbox,300);
 }
 function scheduleCloudSave(){
   if(!cloudSession?.access_token)return;
@@ -2982,8 +3091,10 @@ async function cloudWriteNow(){
  cloudBusy=true;
  try{
   const updated_at=new Date().toISOString(),sent=cloudRevision;
-  await cloudRequest('/rest/v1/kanban_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:cloudSession.user.id,state:currentCloudState(),updated_at})});
+  const body=JSON.stringify({user_id:cloudSession.user.id,state:currentCloudState(),updated_at});
+  await cloudRequest('/rest/v1/kanban_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body});
   cloudWritten=sent;cloudStateStamp=updated_at;
+  if(sent===cloudRevision)cacheConfirmedBoard(JSON.parse(body).state,updated_at);
  }finally{cloudBusy=false}
 }
 function ownerSearchContext(value){value=String(value||'');const separator=Math.max(value.lastIndexOf(','),value.lastIndexOf(';'),value.lastIndexOf('\n'));const marker=value.lastIndexOf('@');const mentionMarker=marker>separator?marker:-1;return{separator,marker:mentionMarker,query:value.slice(mentionMarker>=0?mentionMarker+1:separator+1).trim()}}
@@ -3017,7 +3128,7 @@ async function clearLocalCloudSession(message){
  const current=cloudSession;
  cloudEpoch++;cloudRemembered=false;
  clearTimeout(cloudSaveTimer);cloudSaveTimer=null;clearTimeout(sharedPushTimer);
- window.__crm?.reset();cloudSession=null;cloudStateReady=false;cloudStateStamp=null;adminUsersCache=[];
+ window.__crm?.reset();cloudSession=null;cloudStateReady=false;cloudStateStamp=null;adminUsersCache=[];registeredParticipants=[];avatarsByUser={};entryProfilesPending=false;
  if($('cloudAdminGroup'))$('cloudAdminGroup').hidden=true;if($('adminModal'))closeAdminUsers();
  const saved=storedCloudSession();
  try{if(saved&&saved.access_token===current?.access_token&&saved.user?.id===current.user?.id)localStorage.removeItem(cloudSessionKey)}catch{}
@@ -4639,6 +4750,7 @@ try{
   if(!raw)continue;
   try{
    const parsed=JSON.parse(raw);
+   if(parsed?._confirmed)break; // Эту копию применяем только после проверки аккаунта и версии.
    const candidate=Array.isArray(parsed)?parsed:parsed?.data;
    if(Array.isArray(candidate)&&candidate.length>0){saved=parsed;break;}
   }catch(e){}
@@ -4725,6 +4837,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.16-05',date:'16.12.2026',title:'Быстрее открываются «Мои задачи»',items:['При повторном входе Канбан проверяет аккаунт и версию доски. Если данные не изменились, повторно скачивать задачи не нужно.','При обрыве большой загрузки Канбан может получить доску по частям. Справочник сотрудников загружается в фоне.']},
  {v:'2026.12.16-04',date:'16.12.2026',title:'Восстановление входа и загрузка доски',items:['Если связь прервалась, загрузку доски можно повторить без ввода пароля. Доска открывается, когда задачи готовы к работе.','Вкладки используют одно обновление сеанса. Выход на этом устройстве больше не завершает сеансы на других устройствах.','Длинные списки открываются быстрее. При фоновой проверке Канбан получает доску только при изменениях.']},
  {v:'2026.12.16-03',date:'16.12.2026',title:'HTML-отчёты во вложениях',items:['В новую или существующую задачу можно добавить .html и .htm до 20 МБ. Нажмите на имя файла или «Скачать», чтобы получить оригинал. Скрипты отчёта внутри Канбана не запускаются.']},
  {v:'2026.12.16-02',date:'16.12.2026',title:'Приоритеты задач от 1 до 5',items:['Нажмите на шкалу из пяти столбиков рядом со сроком, чтобы выбрать приоритет задачи Канбана. Для связанных задач показан приоритет из CRM.','Фильтр «Приоритет 4–5» собирает открытые задачи: сначала критические, затем с высоким приоритетом.']},
@@ -6062,7 +6175,7 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':doneDateFormat.fo
       const rows=await cloudRequest('/rest/v1/kanban_state?select=state,updated_at&user_id=eq.'+encodeURIComponent(user)+changed,{method:'GET',signal:AbortSignal.timeout(30000)});
       if(user!==cloudSession?.user?.id||before!==cloudRevision||stamp!==cloudStateStamp||cloudBusy||!cloudStateReady||window.__crm?.state.busy)return;
       const row=rows&&rows[0];if(!row||!row.state)return;
-      if(!row.updated_at||row.updated_at===cloudStateStamp||!Array.isArray(row.state.data))return;
+      if(!row.updated_at||row.updated_at===cloudStateStamp||!validBoard(row.state))return;
       if(Date.now()-cloudEditedAt<4000)return;
       const remote=row.state;
       if(sig(remote)===sig(currentCloudState())){cloudStateStamp=row.updated_at;return}
@@ -6074,7 +6187,7 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':doneDateFormat.fo
       projectOrder=Array.isArray(remote.projectOrder)?remote.projectOrder.map(String):[];members=Array.isArray(remote.members)?remote.members:members;archivedProjects=Array.isArray(remote.archived)?remote.archived:archivedProjects;
       if(!data.some(x=>x.name===activeProject))activeProject=data[0]?.name||'Мой Kanban';
       cloudStateStamp=row.updated_at;
-      try{localStorage.setItem('fintech-kanban-v6',JSON.stringify({data:personalProjects(),projectMeta:personalMeta(),standaloneTasks,pins:pinnedTasks,quickNotes,projectOrder}))}catch(e){}
+      cacheConfirmedBoard(remote,row.updated_at);
       renderAll();try{window.renderQuickNotes&&window.renderQuickNotes()}catch(e){}
       try{window.__undoRebase&&window.__undoRebase()}catch(e){}
     }catch(e){console.warn('Pull failed',e)}finally{busy=false}
