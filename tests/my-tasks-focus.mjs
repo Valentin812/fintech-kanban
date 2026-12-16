@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+const { expect } = require('playwright/test');
 
 const html = await readFile('index.html');
 const server = createServer((request, response) => {
@@ -399,6 +400,27 @@ try {
   await page.getByRole('button',{name:'Перенести: Быстрая без проекта',exact:true}).click();
   assert(await page.evaluate(()=>!standaloneTasks.some(t=>t.id===50)&&standaloneTasks.some(t=>t.id===51)&&data.find(p=>p.name==='Alpha').tasks.some(t=>t.title==='Быстрая без проекта')), 'Only the confirmed suggestion moves its task');
   assert(scans===1, 'Automatic analysis is not repeated on reload or view changes on the same day');
+  // В длинном списке одинаковые локальные id в разных проектах не смешивают метки CRM.
+  await page.evaluate(() => {
+    const tasks = Array.from({length: 100}, (_, i) => ({
+      id: 9000+i, title: `Выполнено ${i}`, status: 'Готово', archived: true, owner: 'owner@example.test',
+      completedAt: new Date(Date.UTC(2025,0,1)-i*86400000).toISOString(),
+    }));
+    data.push({name:'История',tasks}, {name:'Из CRM',tasks:[{...tasks[99],title:'Итог из CRM',crm:{id:135,personal:true,st:'done',priority:4}}]});
+    window.myTasksProject='';window.myTasksFilter='done';renderMyTasks();
+  });
+  const history = page.locator('#taskStream [data-my-project="История"][data-my-open="9099"]');
+  const linked = page.locator('#taskStream [data-my-project="Из CRM"][data-my-open="9099"]');
+  const badge = linked.locator('.crm-badge');
+  await linked.scrollIntoViewIfNeeded();
+  await expect(badge).toBeInViewport();
+  await expect(badge).toBeVisible();
+  // content-visibility:auto может отрисовать текст через несколько кадров после прокрутки.
+  await expect(badge).toHaveText(/^CRM №135$/u, { useInnerText: true });
+  await expect(history.locator('.crm-badge')).toHaveCount(0);
+  await history.locator('[data-my-grip]').click({timeout:4000});
+  await history.locator('.mytask-title').click();
+  assert(await page.locator('#dTitle').textContent() === 'Выполнено 99', 'A task out of the initial viewport opens the right card');
   assert(!unexpected.length, `Unexpected requests: ${unexpected.join('; ')}`);
   assert(!errors.length, `Browser page errors: ${errors.join('; ')}`);
   console.log('My tasks focus OK: deadlines, no-project, pinned, important, rest; pin + important saved; subtask form');

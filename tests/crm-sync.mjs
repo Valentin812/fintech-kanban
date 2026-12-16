@@ -34,6 +34,14 @@ async function until(fn, ms = 8000) { const t0 = Date.now(); while (Date.now() -
 try {
   const page = await browser.newPage({ timezoneId:'Asia/Yekaterinburg' });
   const pageErrors = [];
+  const account = {
+    id: '00000000-0000-4000-8000-000000000001',
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: 'smoke@example.test',
+    app_metadata: {},
+    user_metadata: {},
+  };
   page.on('dialog', (d) => d.accept());
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -51,17 +59,14 @@ try {
           refresh_token: 'mock-refresh-token',
           token_type: 'bearer',
           expires_in: 3600,
-          user: {
-            id: '00000000-0000-4000-8000-000000000001',
-            aud: 'authenticated',
-            role: 'authenticated',
-            email: 'smoke@example.test',
-            app_metadata: {},
-            user_metadata: {},
-          },
+          user: account,
         }),
       });
       return;
+    }
+    if (url.pathname === '/auth/v1/user' && request.method() === 'GET') {
+      assert.ok(request.headers().authorization === 'Bearer mock-access-token', 'Restore the signed-in account after reload');
+      return route.fulfill({ json: account });
     }
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(crm.restore?[{state:crm.restore}]:[]) });
