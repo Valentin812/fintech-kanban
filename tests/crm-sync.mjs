@@ -230,11 +230,18 @@ try {
   await syncNow();
   await page.locator('[data-my-delegated]').click();
   if (await page.locator('#myTasksView .mytask-row').count() !== 1 || !(await page.locator('#myTasksView .mytask-row').textContent()).includes(t221.title)) throw new Error('Delegated membership must use CRM selection');
+  const crmPriority=page.locator('.mytask-row .priority-button');
+  assert.equal(await crmPriority.getAttribute('aria-label'),'Приоритет в CRM: 3 из 5 · Обычный');
+  await crmPriority.click();
+  assert.equal(await page.locator('#workspaceMenu [data-priority]').count(),0,'CRM priority is read-only');
+  assert.equal(await page.locator('#workspaceMenu a').getAttribute('href'),'https://crm.example.test/?task=221&product=7');
+  await page.keyboard.press('Escape');
   await page.locator('.mytask-row .ws-more').click();
   assert.equal(await page.locator('#workspaceMenu a').getAttribute('href'),'https://crm.example.test/?task=221&product=7');
   await page.keyboard.press('Escape');
   await page.locator('.mytask-row .ws-quick').click();
   assert.deepEqual(await page.evaluate(()=>[currentDrawerTask().crm.id,document.activeElement.id]),['221','newComment']);
+  assert.ok(await page.locator('#dPriority').isDisabled()&&await page.locator('#dPriority').inputValue()==='3','The drawer preserves priority from CRM');
   await page.locator('#closeDrawer').click();
   assert.match(await page.locator('#workspaceFocus p').textContent(),/Сергей.*220/);
   await page.locator('#workspaceFocus button').first().click();
@@ -487,6 +494,7 @@ try {
   await page.locator('#standaloneCrm').waitFor({ state: 'visible' });
   await page.fill('#standaloneTitle', 'Из окна создания');
   await page.locator('#standaloneCrm').check();
+  assert.ok(await page.locator('#standalonePriority').isHidden(),'CRM assigns the priority on creation');
   await page.click('#confirmStandaloneTask');
   await until(() => page.locator('.friendly-dialog').count());
   await page.keyboard.press('Escape');
@@ -895,6 +903,7 @@ try {
   await page.locator('#standaloneCrm').check();
   await page.locator('#standaloneProject').selectOption('Общий');
   assert.ok(await page.locator('#standaloneCrm').isHidden()&&!(await page.locator('#standaloneCrm').isChecked()),'A shared task cannot be sent to a personal CRM account');
+  assert.ok(await page.locator('#standalonePriority').isVisible(),'Switching to a shared project restores the local priority selector');
   await page.locator('#cancelStandaloneTask').click();
   const moveRow=page.locator('#taskStream .mytask-row',{hasText:'Карточка 379'});
   await moveRow.locator('.ws-more').click();

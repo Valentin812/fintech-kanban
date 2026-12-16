@@ -155,6 +155,7 @@ try {
   assert(await page.locator('#pinTask').isVisible() && await page.locator('#importantTask').isVisible(), 'Drawer offers pin and important');
   await page.locator('#importantTask').click();
   assert(await page.locator('#importantTask').getAttribute('aria-pressed') === 'true', 'Important should be toggled on');
+  assert(await page.locator('#dPriority').inputValue()==='5','Marking a local task as important selects critical priority');
   await page.keyboard.press('Escape');
 
   // «Мои задачи»: сроки, задачи без проекта, закреплённые, важные и остальные.
@@ -188,7 +189,7 @@ try {
   await page.locator('[data-my-day="no"]').click();
 
   const chips = await page.locator('.mytask-filters [data-my-filter]').evaluateAll((els) => els.map((e) => e.dataset.myFilter));
-  assert(chips.join() === 'focus,overdue,today,active,noproject,pinned,hot,done,all', `Chip order: ${chips}`);
+  assert(chips.join() === 'focus,overdue,today,active,priority,noproject,pinned,hot,done,all', `Chip order: ${chips}`);
   assert(await page.locator('[data-my-filter="focus"]').getAttribute('aria-pressed') === 'true', '«Главное» is the default');
   const titles = await page.locator('#myTasksView .mytask-group h4').allTextContents();
   assert(titles.map((t) => t.replace(/\s*\d+$/, '')).join('|') === 'Просрочено|Без проекта|Закреплённые|Важные и на завтра|Остальные активные', `Section order: ${titles}`);
@@ -232,6 +233,34 @@ try {
   assert(last && last.state && JSON.stringify(last.state.pins) === JSON.stringify(['Alpha\u00015']), `Pins are saved with the state: ${JSON.stringify(last?.state?.pins)}`);
   assert(last.state.data[0].tasks.find((t) => t.id === 3).important === true, 'Important flag is saved on the task');
 
+  await page.locator('[data-my-filter=active]').click();
+  const priority=title=>page.locator('#taskStream .mytask-row',{hasText:title}).locator('.priority-button');
+  const scale=button=>button.locator('.priority-mark rect:visible').evaluateAll(bars=>bars.map(bar=>{
+    const style=getComputedStyle(bar);
+    return style.fill===style.color?'1':'0';
+  }).join(''));
+  assert(await scale(priority('Обычная'))==='11100'&&await priority('Обычная').getAttribute('aria-label')==='Приоритет: 3 из 5 · Обычный','Existing tasks start at normal priority');
+  await priority('Обычная').click();
+  const choices=page.locator('#workspaceMenu [data-priority]');
+  assert((await choices.allTextContents()).join('|')==='Критический|Высокий|Обычный|Ниже среднего|Низкий','The chooser explains all five levels');
+  assert((await Promise.all((await choices.all()).map(scale))).join()==='11111,11110,11100,11000,10000','Each priority has the correct number of filled bars');
+  await page.locator('#workspaceMenu [data-priority="4"]').click();
+  assert(!(await page.locator('#drawer').evaluate(el=>el.classList.contains('open'))),'The priority menu does not open the task');
+  await page.locator('[data-my-filter=priority]').click();
+  assert((await visibleTasks()).join('|')==='Помечу важной|Обычная','Critical is above high, even without a due date');
+  assert(await scale(priority('Обычная'))==='11110','The updated priority appears in the list');
+  const desktop=page.viewportSize();
+  await page.setViewportSize({width:320,height:780});
+  assert(await scale(priority('Обычная'))==='11110'&&(await priority('Обычная').boundingBox()).width<=36,'On a phone the scale leaves room for the title');
+  await priority('Помечу важной').click();
+  assert(await scale(choices.first())==='11111','The full scale is available in the mobile picker');
+  await page.locator('#workspaceMenu [data-priority="2"]').click();
+  assert((await visibleTasks()).join()==='Обычная','Lowering priority removes the task from the 4–5 filter');
+  await page.setViewportSize(desktop);
+  await page.evaluate(()=>cloudWriteNow());
+  const updated=saves.at(-1).state.data[0].tasks;
+  assert(updated.find(t=>t.id===5).priority===4&&!updated.find(t=>t.id===3).important,'Priorities are saved and lowering the level clears the old important flag');
+
   // The inline «add subtask» form works (Enter creates, Escape cancels) and never throws.
   await page.evaluate(() => { activeProject = 'Alpha'; switchView('tasks'); renderAll(); });
   await page.locator('article.task[data-id="5"] .subtask-add').click();
@@ -248,14 +277,17 @@ try {
   await page.locator('#addInboxTask').click();
   await page.locator('#standaloneTaskModal.show').waitFor();
   await page.locator('#standaloneTitle').fill('Создана из списка');
+  await page.locator('#standalonePriority').selectOption('4');
   await page.locator('#confirmStandaloneTask').click();
   await page.locator('#myTasksView .mytask-row', { hasText: 'Создана из списка' }).waitFor({ timeout: 3000 });
+  assert(await scale(priority('Создана из списка'))==='11110','The new inbox task shows its priority');
   // Перенос в новый проект: создаётся проект, задача переезжает в него.
   await page.evaluate(() => openMoveTaskModal(standaloneTasks.find((x) => x.title === 'Создана из списка').id));
   await page.locator('.move-new-project').click();
   await page.locator('.move-modal-search').fill('Проект из переноса');
   await page.locator('.move-new-project').click();
   await page.waitForFunction(() => data.some((p) => p.name === 'Проект из переноса' && p.tasks.some((t) => t.title === 'Создана из списка')) && !standaloneTasks.some((x) => x.title === 'Создана из списка'), null, { timeout: 3000 });
+  assert(await page.evaluate(()=>data.find(p=>p.name==='Проект из переноса').tasks.find(t=>t.title==='Создана из списка').priority===4),'Priority follows the task to its new project');
   // В правой панели заметки не сдвигаются при изменении ширины списка.
   for (const f of ['focus', 'noproject']) {
     await page.evaluate((f) => { window.myTasksFilter = f; switchView('mytasks'); }, f);
@@ -301,6 +333,8 @@ try {
   assert(await incomingRows.filter({hasText:'Создана из списка'}).count()===1,'A task created via + without an owner stays in the queue after moving to a project');
   assert(Number(await page.locator('.myday-new h4 span').textContent())===incomingIds.length,'Count includes rows beyond the preview');
   assert(await page.locator('.myday-new [data-day-task="84"] .crm-fresh').isVisible(),'Fresh project tasks appear above the fold in the group');
+  assert(await scale(page.locator('.myday-new [data-day-task="84"] .priority-button'))==='00000','Missing CRM priority is distinct from a normal task');
+  assert(await scale(page.locator('.myday-new [data-day-task="83"] .priority-button'))==='11111','My Day displays the critical CRM priority');
   await page.locator('.myday-new [data-day-task="83"] .mytask-title').click();
   await page.locator('#closeDrawer').click();
   assert(await page.locator('.myday-new [data-day-task="83"]').count()===1,'An opened CRM task in the new status stays in the queue');
