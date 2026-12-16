@@ -2995,19 +2995,22 @@ function cachedBoard(user){
 }
 // PostgREST возвращает UTC как +00:00 и отбрасывает хвостовые нули, в том числе у дат из toISOString().
 const boardStamp=s=>String(s||'').replace(/\+00:00$/,'Z').replace(/(\.\d*?)0+Z$/,'$1Z').replace(/\.Z$/,'Z');
+const packetsOnly=new URLSearchParams(location.search).get('load')==='parts';
+let retryWithParts=false;
 // Начинаем только первое чтение параллельно с проверкой сеанса. До подтверждения пользователя
 // не показываем результат, не запускаем повторов и не меняем локальные данные.
 function startBoardRead(user,signal,retrying){
  const url='/rest/v1/kanban_state?user_id=eq.'+encodeURIComponent(user)+'&select=';
  const cached=cachedBoard(user);
+ const partsFirst=packetsOnly||retrying&&retryWithParts;
  // После ошибки повторяем чтение с сервера, даже если локальная версия совпала.
  const versionOnly=cached&&!retrying;
  const first=versionOnly?cloudRequest(url+'user_id,updated_at',{method:'GET',priority:'high',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])})
-  :downloadBoard(url+'user_id,state,updated_at',AbortSignal.any([signal,AbortSignal.timeout(90000)]),true);
- first.catch(()=>{}); // Если проверка сеанса не пройдёт, ожидающий запрос будет отменён.
- return {user,url,cached,first,versionOnly,retrying};
+  :partsFirst?null:downloadBoard(url+'user_id,state,updated_at',AbortSignal.any([signal,AbortSignal.timeout(90000)]),true);
+ first?.catch(()=>{}); // Если проверка сеанса не пройдёт, ожидающий запрос будет отменён.
+ return {user,url,cached,first,versionOnly,retrying,partsFirst};
 }
-async function readBoardOnEntry({user,url,cached,first,versionOnly,retrying}){
+async function readBoardOnEntry({user,url,cached,first,versionOnly,retrying,partsFirst}){
  const epoch=cloudEpoch;
  if(versionOnly){
   const versions=await first
@@ -3018,7 +3021,7 @@ async function readBoardOnEntry({user,url,cached,first,versionOnly,retrying}){
   }
  }
  const split=()=>readBoardInParts(url,user,!cached);
- let rows=await readOnEntry(url+'user_id,state,updated_at',split,versionOnly?null:first);
+ let rows=partsFirst?await split():await readOnEntry(url+'user_id,state,updated_at',split,versionOnly?null:first);
  // Некоторые прокси завершают оборванный JSON с HTTP 200, без сетевой ошибки.
  if(rows===null&&retrying&&epoch===cloudEpoch)rows=await split();
  // Только явный [] у нового аккаунта разрешает создать доску. Чужой или повреждённый ответ не применяем.
@@ -3030,22 +3033,21 @@ async function readBoardOnEntry({user,url,cached,first,versionOnly,retrying}){
 async function readBoardPackets(user,signal){
  const epoch=cloudEpoch,size=8192;
  const get=async index=>{
-  // Если серверная загрузка недоступна, не ждём двух полных тайм-аутов до чтения полей.
-  const limit=index===0?AbortSignal.any([signal,AbortSignal.timeout(2000)]):signal;
+  // Первая часть включает запуск функции и проверку доступа. Для неё тоже ждём до 10 с без данных.
   for(let attempt=0;;attempt++){
-   limit.throwIfAborted();
+   signal.throwIfAborted();
    if(epoch!==cloudEpoch)throw sessionEnded();
-   try{return await downloadBoard('/functions/v1/board-read?part='+index,limit)}
+   try{return await downloadBoard('/functions/v1/board-read?part='+index,signal)}
    catch(err){
-    if(attempt||limit.aborted||epoch!==cloudEpoch||err.reauth||!temporaryReadError(err))throw err;
+    if(attempt||signal.aborted||epoch!==cloudEpoch||err.reauth||!temporaryReadError(err))throw err;
     await new Promise(resolve=>setTimeout(resolve,500));
    }
   }
  };
  let first;
  try{first=await get(0)}catch(err){
-  // Пока функция не опубликована или временно недоступна, можно читать поля через PostgREST.
-  if(epoch===cloudEpoch&&!signal.aborted&&!err.reauth&&([404,405,413].includes(err.status)||temporaryReadError(err)))return null;
+  // По прямой ссылке не возвращаемся к большому ответу с данными проектов.
+  if(!packetsOnly&&epoch===cloudEpoch&&!signal.aborted&&!err.reauth&&([404,405,413].includes(err.status)||temporaryReadError(err)))return null;
   throw err;
  }
  if(!Number.isSafeInteger(first?.bytes)||first.bytes<1||first.bytes>size*1024||
@@ -3089,7 +3091,7 @@ async function readBoardInParts(url,user,preview){
   if(typeof DecompressionStream==='function'&&globalThis.crypto?.subtle){
    const row=await readBoardPackets(user,signal);
    if(row)return [row];
-  }
+  }else if(packetsOnly)throw Object.assign(new Error('Для загрузки по частям обнови браузер.'),{unsupported:true});
   return await readBoardFields(url,user,epoch,signal,preview);
  }finally{controller.abort()}
 }
@@ -3221,7 +3223,7 @@ async function cloudAutoRestore(verify=true){
     const label=Number.isNaN(date.getTime())?'Последняя сохранённая версия':'Версия от '+date.toLocaleString('ru-RU');
     showEntryTasks(entry.cached,label);
    },250);
-  }else{
+  }else if(entry.first){
    previewTimer=setTimeout(()=>{
     if(epoch===cloudEpoch)readEntryTasks(entry,controller.signal).catch(()=>{});
    },1000);
@@ -3242,7 +3244,8 @@ async function cloudAutoRestore(verify=true){
   cloudStateReady=false;
   if(err.reauth){await clearLocalCloudSession(err.message);return}
   if(!temporaryReadError(err))clearEntryTasks();
-  const reason=err.invalidBoard?err.message:entryTimeout(err)?'Время ожидания истекло.':
+  retryWithParts=stage==='загрузить доску'&&(!!err.section||entryTimeout(err));
+  const reason=err.invalidBoard||err.unsupported?err.message:entryTimeout(err)?'Время ожидания истекло.':
    err.status?'Сервер ответил кодом '+err.status+'.':err instanceof TypeError&&stage!=='открыть загруженную доску'?'Связь прервалась.':'';
   authMessage(`Не удалось ${stage}. ${reason}${err.section?' Раздел: '+err.section+'.':''} Повтори загрузку без пароля.`);
   $('authResume').hidden=false;
@@ -5043,6 +5046,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.16-08',date:'16.12.2026',title:'Вход по частям при обрыве связи',items:['Если загрузка данных проекта зависла, «Повторить загрузку» сразу запрашивает доску маленькими частями.','По ссылке с ?load=parts Канбан сразу использует сжатые части. Первая часть может загружаться дольше двух секунд.']},
  {v:'2026.12.16-07',date:'16.12.2026',title:'Быстрый вход в «Мои задачи»',items:['Проверка входа и загрузка доски идут одновременно. При повторном входе Канбан может открыть неизменившуюся доску без повторной загрузки, даже если в браузере остался старый черновик.','При медленной связи можно читать сохранённые задачи своего аккаунта, пока загружается актуальная версия. Редактирование доступно после проверки доски.']},
  {v:'2026.12.16-06',date:'16.12.2026',title:'Загрузка доски при медленном соединении',items:['Пока данные поступают, Канбан показывает ход загрузки и не прерывает её через 10 секунд.','При обрыве связи даже крупный проект можно загрузить небольшими частями. Канбан проверяет, что все части получены и относятся к одной версии доски.']},
  {v:'2026.12.16-05',date:'16.12.2026',title:'Быстрее открываются «Мои задачи»',items:['При повторном входе Канбан проверяет аккаунт и версию доски. Если данные не изменились, повторно скачивать задачи не нужно.','При обрыве большой загрузки Канбан может получить доску по частям. Справочник сотрудников загружается в фоне.']},

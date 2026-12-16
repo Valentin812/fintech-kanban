@@ -35,7 +35,7 @@ try {
   const account = new Promise(resolve => { releaseAccount = resolve; });
   const rest = new Promise(resolve => { releaseRest = resolve; });
   const delayedFull = new Promise(resolve => { releaseFull = resolve; });
-  let mode = 'partial', fullReads = 0, versionReads = 0, pages = 0, telegramReads = 0, largePackets = 0;
+  let mode = 'partial', fullReads = 0, versionReads = 0, pages = 0, telegramReads = 0, largePackets = 0, packetReads = 0;
   let stamp = '2026-12-16T08:13:00.123456+00:00', board = structuredClone(initial);
   await page.addInitScript(s => {
     if (!localStorage.getItem('fintech-kanban-session')) localStorage.setItem('fintech-kanban-session', JSON.stringify(s));
@@ -51,7 +51,7 @@ try {
       if (mode === 'wrong-account') return ok({ ...session.user, id: crypto.randomUUID() });
       return ok(session.user);
     }
-    if (url.pathname === '/functions/v1/board-read') return route.fulfill({ status: 404 });
+    if (url.pathname === '/functions/v1/board-read') { packetReads++; return route.fulfill({ status: 404 }); }
     if (url.pathname === '/rest/v1/telegram_inbox') { telegramReads++; return ok([]); }
     if (url.pathname === '/rest/v1/kanban_profiles') {
       await profiles;
@@ -83,6 +83,7 @@ try {
       if (mode === 'slow-first') row.updated_at = '2026-12-16T08:12:00Z';
       for (const f of selections) {
         const [alias, path] = f.split(':');
+        if (mode === 'meta-block' && path === 'state->projectMeta') return route.abort('connectionreset');
         if (mode === 'partial' && path === 'state->standaloneTasks->16') await rest;
         row[alias] = value(path) ?? null;
         if (mode === 'mixed' && path === 'state->standaloneTasks->16') row.updated_at = '2026-12-16T09:00:00Z';
@@ -176,6 +177,20 @@ try {
   await page.locator('#taskStream .mytask-title', { hasText: 'Изменено в облаке' }).waitFor();
   assert.ok(pages > beforeRetry);
   assert.equal(versionReads, checksBeforeRetry, 'Retry bypasses the rejected cached version');
+  // После отказа на данных проектов повтор не должен снова скачивать всю доску.
+  stamp = '2026-12-16T08:18:00Z';
+  mode = 'meta-block';
+  await page.reload();
+  await retry.waitFor();
+  assert.match(await page.locator('#authStatus').textContent(), /Раздел: данные проектов/);
+  const blockedReads = fullReads, blockedPackets = packetReads;
+  mode = 'online';
+  await retry.click();
+  await app.waitFor();
+  assert.equal(fullReads, blockedReads, 'Do not repeat the large request after a failed section');
+  assert.equal(packetReads, blockedPackets + 1, 'Try the compressed transfer first');
+  assert.equal((await state()).projectMeta.Проект.mapId, 'local:id');
+  assert.deepEqual(writes, []);
   const reads = fullReads;
   mode = 'no-version';
   await page.reload();
