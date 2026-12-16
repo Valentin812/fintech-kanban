@@ -17,7 +17,8 @@ function assert(c, m) { if (!c) throw new Error(m); }
 const ME = '00000000-0000-4000-8000-000000000001';
 const session = { access_token: 'm', refresh_token: 'r', user: { id: ME, email: 'o@example.test', user_metadata: {} } };
 const proj = (name) => ({ name, tasks: [{ id: name.length * 100 + 1, title: 'T ' + name, status: 'Очередь', owner: '', end: '', description: '', comment: '' }] });
-let remoteStamp = '2026-10-27T05:00:00Z';
+let remoteStamp = '2026-10-27T05:00:00.123+00:00';
+let boardDownloads = 0, unchangedPolls = 0;
 const remoteState = { data: [proj('Альфа'), proj('Бета'), proj('Гамма')], projectMeta: {}, standaloneTasks: [], members: [] };
 let lastState = null, holdSave;
 try {
@@ -30,10 +31,16 @@ try {
     const ok = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.origin !== 'https://vdlfdnhfiiltdyrucdtn.supabase.co') return route.abort();
     if (url.pathname === '/auth/v1/user') return ok(session.user);
-    if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') return ok([{ user_id: ME, updated_at: remoteStamp, state: remoteState }]);
+    if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') {
+      if (url.searchParams.get('updated_at') === 'neq.' + remoteStamp) { unchangedPolls++; return ok([]); }
+      boardDownloads++;
+      const stamp = url.searchParams.get('select')?.split(',').includes('updated_at') ? remoteStamp : undefined;
+      return ok([{ user_id: ME, updated_at: stamp, state: remoteState }]);
+    }
     if (url.pathname === '/rest/v1/kanban_state') {
       lastState = request.postDataJSON().state;
       if (holdSave) await holdSave;
+      remoteStamp = request.postDataJSON().updated_at;
       return route.fulfill({ status: 201, body: '' });
     }
     if (url.pathname === '/functions/v1/admin-users') return ok({ error: 'F' }, 403);
@@ -48,6 +55,7 @@ try {
   assert((await notes()).length === 0, 'No notes at start');
   await page.evaluate(() => window.__pullPersonal());
   await page.waitForTimeout(200);
+  assert(unchangedPolls === 1 && boardDownloads === 1, 'Unchanged poll must not download the full board');
   // Другое устройство добавило заметку и обновило облако
   remoteState.quickNotes = [{ id: 'nm1', text: 'С телефона', created: Date.now(), done: false }];
   remoteStamp = '2026-10-27T05:05:00Z';
@@ -55,6 +63,8 @@ try {
   await page.evaluate(() => window.__pullPersonal());
   await page.waitForTimeout(300);
   assert((await notes()).join() === 'С телефона', 'Note from other device arrives: ' + (await notes()));
+  await page.evaluate(() => window.__pullPersonal());
+  assert(unchangedPolls === 2 && boardDownloads === 2, 'Next poll uses the version just applied');
   assert(await page.locator('.qn-panel').first().innerText().then((x) => x.includes('С телефона')).catch(() => true), 'Note is rendered');
   // Несохранённые локальные правки не затираются
   await page.evaluate(() => { quickNotes.unshift({ id: 'loc', text: 'Локальная', created: Date.now(), done: false }); save(); });
@@ -75,6 +85,9 @@ try {
   } finally { release(); holdSave=null; }
   await page.waitForResponse(r=>isSave(r.request())&&r.request().postDataJSON().state.data[0].tasks[0].status==='Очередь',{timeout:5000});
   assert(!lastState.data[0].tasks[0].archived&&lastState.quickNotes[0].text==='Локальная','Follow-up save includes the undo and local notes');
+  await page.waitForFunction(() => !cloudBusy);
+  await page.evaluate(() => window.__pullPersonal());
+  assert(unchangedPolls === 3 && boardDownloads === 2, 'The next poll also skips a confirmed write from this tab');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Cloud pull OK: remote notes arrive, local edits kept');
 } finally {

@@ -399,6 +399,23 @@ try {
   await page.getByRole('button',{name:'Перенести: Быстрая без проекта',exact:true}).click();
   assert(await page.evaluate(()=>!standaloneTasks.some(t=>t.id===50)&&standaloneTasks.some(t=>t.id===51)&&data.find(p=>p.name==='Alpha').tasks.some(t=>t.title==='Быстрая без проекта')), 'Only the confirmed suggestion moves its task');
   assert(scans===1, 'Automatic analysis is not repeated on reload or view changes on the same day');
+  // В длинном списке одинаковые локальные id в разных проектах не смешивают метки CRM.
+  await page.evaluate(() => {
+    const tasks = Array.from({length: 100}, (_, i) => ({
+      id: 9000+i, title: `Выполнено ${i}`, status: 'Готово', archived: true, owner: 'owner@example.test',
+      completedAt: new Date(Date.UTC(2025,0,1)-i*86400000).toISOString(),
+    }));
+    data.push({name:'История',tasks}, {name:'Из CRM',tasks:[{...tasks[99],title:'Итог из CRM',crm:{id:135,personal:true,st:'done',priority:4}}]});
+    window.myTasksProject='';window.myTasksFilter='done';renderMyTasks();
+  });
+  const history = page.locator('#taskStream [data-my-project="История"][data-my-open="9099"]');
+  const linked = page.locator('#taskStream [data-my-project="Из CRM"][data-my-open="9099"]');
+  await linked.scrollIntoViewIfNeeded();
+  await linked.locator('.crm-badge').waitFor({state:'visible'});
+  assert(await history.locator('.crm-badge').count() === 0 && await linked.locator('.crm-badge').innerText() === 'CRM №135', 'Correct CRM badge far below the fold');
+  await history.locator('[data-my-grip]').click({timeout:4000});
+  await history.locator('.mytask-title').click();
+  assert(await page.locator('#dTitle').textContent() === 'Выполнено 99', 'A task out of the initial viewport opens the right card');
   assert(!unexpected.length, `Unexpected requests: ${unexpected.join('; ')}`);
   assert(!errors.length, `Browser page errors: ${errors.join('; ')}`);
   console.log('My tasks focus OK: deadlines, no-project, pinned, important, rest; pin + important saved; subtask form');

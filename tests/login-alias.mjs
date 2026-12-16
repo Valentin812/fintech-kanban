@@ -74,6 +74,8 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 800 }, offline: true });
     page.setDefaultTimeout(7500);
     page.on('pageerror', e => errors.push(e.name));
+    let release, boardReads = 0;
+    const firstRead = new Promise(resolve => { release = resolve; });
     await page.route('**/*', async route => {
       const req = route.request(), url = new URL(req.url());
       if (url.href === site) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
@@ -81,13 +83,20 @@ try {
       if (url.pathname === '/functions/v1/login-alias' && req.method() === 'POST') {
         const body = req.postDataJSON();
         logins.push(body.login);
+        if (failure === 'offline') return route.abort('internetdisconnected');
         const response = await invoke(body);
         return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
       }
       if (url.pathname === '/rest/v1/kanban_state' && req.method() === 'GET') {
         if (url.searchParams.get('user_id') !== 'eq.' + user.id || req.headers().authorization !== 'Bearer ' + session.access_token) errors.push('Wrong board');
+        if (++boardReads === 1) {
+          await firstRead;
+          if (width === 1280) return route.abort('connectionreset');
+          return route.fulfill({ contentType: 'application/json', body: '[{"state":' });
+        }
         return route.fulfill({ json: [{ state: { data: [{ name: 'Existing', tasks: [{ id: 901, title: 'Сохранённая задача', owner: user.email, status: 'Очередь' }] }] } }] });
       }
+      if (url.pathname === '/auth/v1/user' && req.method() === 'GET' && req.headers().authorization === 'Bearer ' + session.access_token) return route.fulfill({ json: user });
       if (url.pathname === '/auth/v1/recover' && req.method() === 'POST') {
         resets.push([req.postDataJSON(), url.searchParams.get('redirect_to')]);
         return route.fulfill({ json: {} });
@@ -114,12 +123,33 @@ try {
       await pass.fill('incorrect');
       await page.locator('#authSubmit').click();
       await page.locator('#authStatus').filter({ hasText: 'Неверный логин или пароль' }).waitFor();
+      for (const [mode, text] of [['offline','Проверь подключение'], ['unavailable','временно недоступен']]) {
+        failure = mode;
+        await pass.fill(password);
+        await page.locator('#authSubmit').click();
+        await page.locator('#authStatus').filter({ hasText: text }).waitFor();
+      }
+      failure = null;
       assert.ok(await page.locator('.app').isHidden());
       assert.equal(await page.evaluate(() => localStorage.getItem('fintech-kanban-session')), null);
     }
     await pass.fill(password);
+    const loading = page.waitForRequest(r => new URL(r.url()).pathname === '/rest/v1/kanban_state');
     await pass.press('Enter');
+    await loading;
+    try {
+      assert.ok(await page.locator('.app').isHidden(), 'Do not expose a stale board while login is still loading');
+      assert.ok(await pass.isHidden(), 'Do not ask for credentials again while loading');
+    } finally { release(); }
+    if (width === 360) {
+      await page.locator('#authRetry').waitFor();
+      assert.ok(await page.locator('.app').isHidden() && await pass.isHidden());
+      assert.ok(await page.evaluate(() => !!localStorage.getItem('fintech-kanban-session')));
+      assert.deepEqual(errors, [], 'An invalid response must not trigger an empty-board write');
+      await page.locator('#authRetry').click();
+    }
     await page.locator('#taskStream .mytask-title', { hasText: 'Сохранённая задача' }).waitFor();
+    assert.equal(boardReads, 2, 'Only the failed read is retried');
     assert.equal(await pass.inputValue(), '');
     assert.ok(await page.evaluate(secret => !JSON.stringify([localStorage, sessionStorage]).includes(secret), password));
     if (width === 1280) {
@@ -132,7 +162,7 @@ try {
     }
     await page.close();
   }
-  assert.equal(logins.length, 3);
+  assert.equal(logins.length, 5, 'Only explicit button clicks and Enter submit credentials');
   assert.deepEqual(errors, []);
   console.log('Login alias OK: owner, error handling, two devices, password reset and existing board');
 } finally {
