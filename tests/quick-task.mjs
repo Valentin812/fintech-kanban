@@ -45,8 +45,23 @@ try {
   await page.locator('#projectQuickTask').click();
   assert(await page.locator('#modal.show').count() === 1, 'Quick task dialog opens');
   await page.locator('#newTitle').fill('Быстрая задача');
+  await page.locator('#newPriority').selectOption('4');
   await page.locator('#createTask').click();
   assert(await page.evaluate(() => active().tasks.some((t) => t.title === 'Быстрая задача')), 'Task is created in the current project');
+  const card=page.locator('#board .task',{hasText:'Быстрая задача'});
+  const priority=card.locator('.priority-button');
+  assert(await priority.getAttribute('aria-label')==='Приоритет: 4 из 5 · Высокий'&&await priority.locator('rect:visible').count()===5,'The project board displays the chosen priority on a five-bar scale');
+  await priority.click();
+  await page.locator('#workspaceMenu [data-priority="5"]').click();
+  assert(await page.locator('#drawer.open').count()===0,'Changing the priority on the board does not open the drawer');
+  await card.locator('.tasktitle').click();
+  assert(await page.locator('#dPriority').inputValue()==='5'&&await page.locator('#importantTask').getAttribute('aria-pressed')==='true','A critical task is marked important');
+  await page.locator('#dPriority').selectOption('1');
+  await page.locator('#closeDrawer').click();
+  assert(await priority.getAttribute('aria-label')==='Приоритет: 1 из 5 · Низкий','The board reflects the drawer choice');
+  await page.locator('#projectQuickTask').click();
+  assert(await page.locator('#newPriority').inputValue()==='3','A new task does not inherit the previous priority');
+  await page.locator('#cancelNew').click();
   // Note straight to a project
   await page.evaluate(() => switchView('mytasks'));
   await page.locator('[data-my-filter=all]').click();
@@ -66,6 +81,11 @@ try {
   assert(back.note === 1 && !back.task, 'Undo restores the note: ' + JSON.stringify(back));
   assert(await page.evaluate(()=>quickNotes[0].text.endsWith('Подготовить расчёт')), 'Undo restores the latest edited text');
   assert(await converted.count()===0, 'Undo removes the task from the current list');
+  await page.evaluate(()=>cloudWriteNow());
+  await page.reload();
+  await page.locator('.app').waitFor({state:'visible'});
+  await page.evaluate(()=>{activeProject='Альфа';switchView('tasks')});
+  assert(await priority.getAttribute('aria-label')==='Приоритет: 1 из 5 · Низкий','The last priority selected in the drawer survives reload');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Quick task OK: button by project name, note to project, undo');
 } finally {
