@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+const { expect } = require('playwright/test');
 
 const html = await readFile('index.html');
 const server = createServer((request, response) => {
@@ -410,9 +411,13 @@ try {
   });
   const history = page.locator('#taskStream [data-my-project="История"][data-my-open="9099"]');
   const linked = page.locator('#taskStream [data-my-project="Из CRM"][data-my-open="9099"]');
+  const badge = linked.locator('.crm-badge');
   await linked.scrollIntoViewIfNeeded();
-  await linked.locator('.crm-badge').waitFor({state:'visible'});
-  assert(await history.locator('.crm-badge').count() === 0 && await linked.locator('.crm-badge').innerText() === 'CRM №135', 'Correct CRM badge far below the fold');
+  await expect(badge).toBeInViewport();
+  await expect(badge).toBeVisible();
+  // content-visibility:auto может отрисовать текст через несколько кадров после прокрутки.
+  await expect(badge).toHaveText(/^CRM №135$/u, { useInnerText: true });
+  await expect(history.locator('.crm-badge')).toHaveCount(0);
   await history.locator('[data-my-grip]').click({timeout:4000});
   await history.locator('.mytask-title').click();
   assert(await page.locator('#dTitle').textContent() === 'Выполнено 99', 'A task out of the initial viewport opens the right card');
