@@ -18,7 +18,7 @@ const ME = '00000000-0000-4000-8000-000000000001';
 const session = { access_token: 'm', refresh_token: 'r', user: { id: ME, email: 'o@example.test', user_metadata: {} } };
 const proj = (name) => ({ name, tasks: [{ id: name.length * 100 + 1, title: 'T ' + name, status: 'Очередь', owner: '', end: '', description: '', comment: '' }] });
 let remoteStamp = '2026-10-27T05:00:00.123+00:00';
-let boardDownloads = 0, unchangedPolls = 0;
+let boardDownloads = 0, unchangedPolls = 0, versionChecks = 0;
 const remoteState = { data: [proj('Альфа'), proj('Бета'), proj('Гамма')], projectMeta: {}, standaloneTasks: [], members: [] };
 let lastState = null, holdSave;
 try {
@@ -33,6 +33,10 @@ try {
     if (url.pathname === '/auth/v1/user') return ok(session.user);
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') {
       if (url.searchParams.get('updated_at') === 'neq.' + remoteStamp) { unchangedPolls++; return ok([]); }
+      if (url.searchParams.get('select') === 'user_id,updated_at') {
+        versionChecks++;
+        return ok([{ user_id: ME, updated_at: remoteStamp.replace(/Z$/, '+00:00') }]);
+      }
       boardDownloads++;
       const stamp = url.searchParams.get('select')?.split(',').includes('updated_at') ? remoteStamp : undefined;
       return ok([{ user_id: ME, updated_at: stamp, state: remoteState }]);
@@ -66,6 +70,9 @@ try {
   await page.evaluate(() => window.__pullPersonal());
   assert(unchangedPolls === 2 && boardDownloads === 2, 'Next poll uses the version just applied');
   assert(await page.locator('.qn-panel').first().innerText().then((x) => x.includes('С телефона')).catch(() => true), 'Note is rendered');
+  await page.reload();
+  await page.locator('.app').waitFor();
+  assert(versionChecks === 1 && boardDownloads === 2 && (await notes()).join() === 'С телефона', 'Reload uses the version from the last successful pull');
   // Несохранённые локальные правки не затираются
   await page.evaluate(() => { quickNotes.unshift({ id: 'loc', text: 'Локальная', created: Date.now(), done: false }); save(); });
   remoteState.quickNotes = [];
@@ -82,12 +89,17 @@ try {
     await page.locator('[data-my-project="Альфа"] .ws-quick').click();
     await first;
     await page.locator('#undoToast button').click();
+    assert(!await page.evaluate(() => cachedBoard(cloudSession.user.id)), 'The pending undo must not be used as a confirmed snapshot');
   } finally { release(); holdSave=null; }
   await page.waitForResponse(r=>isSave(r.request())&&r.request().postDataJSON().state.data[0].tasks[0].status==='Очередь',{timeout:5000});
   assert(!lastState.data[0].tasks[0].archived&&lastState.quickNotes[0].text==='Локальная','Follow-up save includes the undo and local notes');
   await page.waitForFunction(() => !cloudBusy);
   await page.evaluate(() => window.__pullPersonal());
   assert(unchangedPolls === 3 && boardDownloads === 2, 'The next poll also skips a confirmed write from this tab');
+  await page.reload();
+  await page.locator('.app').waitFor();
+  assert(versionChecks === 2 && boardDownloads === 2, 'A verified write is reused after reload even when the server formats UTC as +00:00');
+  assert((await notes())[0] === 'Локальная' && await page.evaluate(() => !data[0].tasks[0].archived), 'Reload restores the acknowledged edit and undo');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Cloud pull OK: remote notes arrive, local edits kept');
 } finally {

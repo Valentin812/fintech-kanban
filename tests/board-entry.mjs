@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const html = await readFile('index.html');
+const site = 'https://kanban.test/';
+const api = 'https://vdlfdnhfiiltdyrucdtn.supabase.co';
+const session = { access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID(),
+  user: { id: crypto.randomUUID(), email: 'owner@example.test', user_metadata: {} } };
+const task = (id, owner) => ({ id, title: 'Задача ' + id, owner, status: 'Очередь', end: '' });
+const initial = {
+  data: [{ name: 'Проект', tasks: [task(1, 'Тестов Т.')] }, { name: 'Второй', tasks: [] }, { name: 'Третий', tasks: [] }],
+  standaloneTasks: Array.from({ length: 37 }, (_, i) => task(100 + i, session.user.email)),
+  projectMeta: { Проект: { milestones: [], docs: [], links: [], mapId: 'local:id' } },
+  pins: ['\u0001100'], projectOrder: ['Второй', 'Проект'], members: [{ name: 'Участник' }],
+  quickNotes: [{ id: 'n', text: 'Заметка' }], backups: [{ name: 'Копия', tasks: [] }], archived: [{ name: 'Архив', tasks: [] }],
+};
+initial.standaloneTasks[17].crm = { id: '92', productId: '3', personal: true, drafts: { title: 'Черновик' } };
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined });
+try {
+  const page = await browser.newPage({ offline: true });
+  page.setDefaultTimeout(7500);
+  const errors = [], writes = [];
+  page.on('pageerror', e => errors.push(e.name));
+  let releaseProfiles, releaseVersion;
+  const profiles = new Promise(resolve => { releaseProfiles = resolve; });
+  const version = new Promise(resolve => { releaseVersion = resolve; });
+  let mode = 'partial', fullReads = 0, versionReads = 0, pages = 0, telegramReads = 0;
+  let stamp = '2026-12-16T08:13:00.123456+00:00', board = structuredClone(initial);
+  await page.addInitScript(s => {
+    if (!localStorage.getItem('fintech-kanban-session')) localStorage.setItem('fintech-kanban-session', JSON.stringify(s));
+    localStorage.setItem('fintech-kanban-jarvis-popup-snooze', String(Date.now() + 600000));
+  }, session);
+  await page.route('**/*', async route => {
+    const req = route.request(), url = new URL(req.url()), q = url.searchParams;
+    if (url.href === site) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    if (url.origin !== api) return route.abort();
+    const ok = json => route.fulfill({ json });
+    if (url.pathname === '/auth/v1/user') return ok(session.user);
+    if (url.pathname === '/rest/v1/telegram_inbox') { telegramReads++; return ok([]); }
+    if (url.pathname === '/rest/v1/kanban_profiles') {
+      await profiles;
+      return ok([{ user_id: session.user.id, email: session.user.email, display_name: 'Тестов Т.' }]);
+    }
+    if (url.pathname !== '/rest/v1/kanban_state') return ok([]);
+    if (req.method() !== 'GET') { writes.push(req.method()); return ok([]); }
+    if (q.get('user_id') !== 'eq.' + session.user.id) errors.push('Wrong user filter');
+    const fields = q.get('select').split(','), row = { user_id: session.user.id, updated_at: stamp };
+    if (fields.includes('state')) {
+      fullReads++;
+      if (mode === 'broken') return route.fulfill({ contentType: 'application/json', body: '[{"state":' });
+      if (mode !== 'online' && mode !== 'no-version') return route.abort('connectionreset');
+      return ok([{ ...row, state: board }]);
+    }
+    // Поддерживаем выборку JSON-полей PostgREST, включая проверку конца массивов на сервере.
+    const value = path => path.split('->').slice(1).reduce((obj, key) => obj?.[key], board);
+    for (const [path, filter] of q) {
+      if (!path.startsWith('state->')) continue;
+      if (filter === 'is.null' ? value(path) !== undefined : filter !== 'eq.' + JSON.stringify(value(path))) return ok([]);
+    }
+    const selections = fields.filter(f => f.includes(':state->'));
+    if (selections.length) {
+      pages++;
+      for (const f of selections) {
+        const [alias, path] = f.split(':');
+        row[alias] = value(path) ?? null;
+        if (mode === 'mixed' && path === 'state->standaloneTasks->16') row.updated_at = '2026-12-16T09:00:00Z';
+        if (mode === 'short' && path === 'state->standaloneTasks->16') row[alias] = null;
+      }
+    } else if (![...q.keys()].some(k => k.startsWith('state->'))) {
+      versionReads++;
+      if (mode === 'hold') await version;
+      if (mode === 'no-version') return ok([]);
+    }
+    return ok([row]);
+  });
+  const app = page.locator('.app'), retry = page.locator('#authRetry');
+  const state = () => page.evaluate(() => currentCloudState());
+  const cache = () => page.evaluate(() => localStorage.getItem('fintech-kanban-v6'));
+  await page.goto(site);
+  const inbox = page.waitForRequest(r => new URL(r.url()).pathname === '/rest/v1/telegram_inbox');
+  try {
+    await app.waitFor();
+    assert.ok(fullReads === 2 && pages > 3, 'A broken full response falls back to multiple small reads');
+    const loaded = await state();
+    const expected = { ...initial, data: [initial.data[1], initial.data[0], initial.data[2]] };
+    for (const key of Object.keys(expected).filter(k => k !== 'projectMeta')) assert.deepEqual(loaded[key], expected[key], key);
+    assert.equal(loaded.projectMeta.Проект.mapId, 'local:id');
+    assert.equal(await page.locator('#taskStream [data-my-open="1"]').count(), 0, 'Directory is still loading');
+    await page.evaluate(() => importTelegramInbox());
+    assert.equal(telegramReads, 0, 'Do not claim incoming tasks before the owner can be resolved');
+  } finally { releaseProfiles(); }
+  await page.locator('#taskStream [data-my-open="1"]').waitFor();
+  await inbox;
+  const saved = await cache();
+  assert.ok(saved && !saved.includes(session.access_token));
+  mode = 'hold';
+  const check = page.waitForRequest(r => new URL(r.url()).searchParams.get('select') === 'user_id,updated_at');
+  await page.reload();
+  try {
+    await check;
+    assert.ok(await app.isHidden(), 'Keep cached tasks locked until the version is verified');
+  } finally { releaseVersion(); }
+  await app.waitFor();
+  assert.equal(versionReads, 1);
+  assert.equal(fullReads, 2, 'An unchanged board needs no second full transfer');
+  assert.deepEqual((await state()).standaloneTasks, initial.standaloneTasks);
+
+  stamp = '2026-12-16T08:13:00.123457+00:00';
+  board.standaloneTasks[0].title = 'Изменено в облаке';
+  for (const failure of ['mixed','short','broken']) {
+    mode = failure;
+    await page.reload();
+    await retry.waitFor();
+    assert.ok(await app.isHidden(), failure + ': never unlock a stale or partial board');
+    assert.match(await page.locator('#authStatus').textContent(), /неполные данные доски/i);
+    assert.equal(await cache(), saved);
+    assert.deepEqual(writes, []);
+  }
+  // Полный ответ по-прежнему обрывается на HTTP 200: при ручном повторе читаем по частям.
+  const beforeRetry = pages;
+  await retry.click();
+  await page.locator('#taskStream .mytask-title', { hasText: 'Изменено в облаке' }).waitFor();
+  assert.ok(pages > beforeRetry);
+  const reads = fullReads;
+  mode = 'no-version';
+  await page.reload();
+  await app.waitFor();
+  assert.equal(fullReads, reads + 1, 'An empty version response requires a full read');
+  mode = 'online';
+  session.user.id = crypto.randomUUID();
+  board = { ...initial, data: [{ name: 'Другой аккаунт', tasks: [] }], standaloneTasks: [] };
+  await page.evaluate(s => localStorage.setItem('fintech-kanban-session', JSON.stringify(s)), session);
+  await page.reload();
+  await page.locator('#projects [data-project="Другой аккаунт"]').waitFor();
+  assert.deepEqual((await state()).standaloneTasks, []);
+  assert.equal(fullReads, reads + 2, 'Identical timestamps in two accounts cannot share a board');
+
+  // Заголовки уже получены, а тело ответа зависло. Chrome возвращает TypeError при чтении потока.
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.stalledReads = 0;
+    window.fetch = (input, options) => {
+      const url = new URL(input, location.href);
+      if (url.pathname !== '/rest/v1/kanban_state' || !url.searchParams.get('select')?.split(',').includes('state')) {
+        return fetch(input, options);
+      }
+      window.stalledReads++;
+      return Promise.resolve(new Response(new ReadableStream({ start(stream) {
+        stream.enqueue(new TextEncoder().encode('[{"state":'));
+        options.signal.addEventListener('abort', () => stream.error(options.signal.reason), { once: true });
+      } })));
+    };
+  });
+  stamp = '2026-12-16T08:30:00Z';
+  board.standaloneTasks = [task(888, session.user.email)];
+  await page.reload();
+  await page.locator('#taskStream [data-my-open="888"]').waitFor({ timeout: 18000 });
+  assert.equal(await page.evaluate(() => window.stalledReads), 1, 'On timeout go directly to smaller requests');
+  assert.deepEqual(writes, []);
+  assert.deepEqual(errors, []);
+  console.log('Board entry OK: partial reads, version check, account isolation, background directory');
+} finally {
+  await browser.close();
+}
