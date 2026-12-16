@@ -164,6 +164,12 @@ try {
   await app.waitFor();
   assert.ok(await cache() === pending, 'Reading the server snapshot must preserve the unsent draft');
   assert.deepEqual(await page.evaluate(() => quickNotes), board.quickNotes);
+  const before = parts.length;
+  await page.reload();
+  await app.waitFor();
+  assert.equal(parts.length, before, 'An existing local draft must not force another large download');
+  assert.equal(await cache(), pending);
+  assert.deepEqual(await page.evaluate(() => quickNotes), board.quickNotes, 'Reuse only the confirmed snapshot');
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
   console.log('Board read OK:', Buffer.byteLength(JSON.stringify(row)), 'bytes,', partCount, 'parts, max', maxBytes);
