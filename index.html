@@ -2840,7 +2840,9 @@ const isSendLine=e=>isSend(e)||(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&ma
 async function cloudRequest(path,options={},retried=false){
  const session=cloudSession,epoch=cloudEpoch,headers=cloudHeaders(options.headers);
  if(retried)headers.Authorization='Bearer '+session.access_token;
- const response=await fetch(CLOUD_URL+path,{...options,headers}),body=await response.text();
+ const {onChunk,...init}=options;
+ const response=await fetch(CLOUD_URL+path,{...init,headers});
+ const body=onChunk&&response.ok&&response.body?await readBoardBody(response.body,onChunk):await response.text();
  if(epoch!==cloudEpoch)throw new Error('Сеанс изменился.');
  let parsed=null;try{parsed=body?JSON.parse(body):null}catch{}
  if(response.ok)return parsed;
@@ -2905,20 +2907,47 @@ async function handleHashAuth(){
  const dialog=friendlyFormDialog({title:'Новый пароль',description:'Придумай пароль не короче 8 символов: буквы и цифры.',fields:[{label:'Новый пароль',type:'password',required:true}],submitLabel:'Сохранить пароль',onSubmit:([password],wrap)=>{const err=wrap.querySelector('.friendly-error');if(!passwordMeetsPolicy(password)){err.textContent='Пароль должен быть не короче 8 символов и содержать буквы и цифры.';return false}cloudRequest('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})}).then(async()=>{dialog.close();await enter()}).catch(e=>{err.textContent='Не удалось сохранить пароль: '+e.message});return false}});
 }
 const entryTimeout=err=>err.name==='TimeoutError'||err.name==='AbortError';
-// Повторяем только чтение при временном сбое, не отправляя пароль или изменения ещё раз.
-async function readOnEntry(path,split){
- const read=async()=>{
-  const signal=AbortSignal.timeout(10000);
-  try{return await cloudRequest(path,{method:'GET',priority:'high',cache:'no-store',signal})}
-  catch(err){
-   // При обрыве во время response.text() Chrome может заменить TimeoutError на TypeError.
-   if(err instanceof TypeError&&signal.aborted)throw signal.reason;
-   throw err;
+const temporaryReadError=err=>err instanceof TypeError||entryTimeout(err)||err.status===408||err.status>=500;
+async function readBoardBody(stream,onChunk){
+ const reader=stream.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+ let text='';
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)return text+decoder.decode();
+   text+=decoder.decode(value,{stream:true});
+   if(value.length)onChunk(value.length);
+  }
+ }finally{reader.releaseLock()}
+}
+// Таймер простоя сбрасываем только при получении данных. Общий предел защищает от бесконечного ответа.
+async function downloadBoard(path,stop){
+ const epoch=cloudEpoch,idle=new AbortController();
+ const signal=AbortSignal.any([idle.signal,stop||AbortSignal.timeout(90000)]);
+ let timer,bytes=0,last=performance.now();
+ const onChunk=n=>{
+  clearTimeout(timer);
+  timer=setTimeout(()=>idle.abort(new DOMException('Нет данных','TimeoutError')),10000);
+  bytes+=n;
+  if(!stop&&epoch===cloudEpoch&&bytes&&performance.now()-last>500){
+   last=performance.now();
+   authMessage(`Загружаем доску… Получено ${Math.ceil(bytes/1024)} КБ.`);
   }
  };
+ onChunk(0);
+ try{
+  return await cloudRequest(path,{method:'GET',priority:'high',cache:'no-store',signal,onChunk});
+ }catch(err){
+  if(signal.aborted)throw signal.reason;
+  throw err;
+ }finally{clearTimeout(timer)}
+}
+// Повторяем только чтение при временном сбое, не отправляя пароль или изменения ещё раз.
+async function readOnEntry(path,split){
+ const read=()=>split?downloadBoard(path):cloudRequest(path,{method:'GET',priority:'high',cache:'no-store',signal:AbortSignal.timeout(10000)});
  const epoch=cloudEpoch;
  try{return await read()}catch(err){
-  if(epoch!==cloudEpoch||err.reauth||!(err instanceof TypeError||entryTimeout(err)||err.status===408||err.status>=500))throw err;
+  if(epoch!==cloudEpoch||err.reauth||!temporaryReadError(err))throw err;
   if(split&&entryTimeout(err))return split();
   authMessage(split?'Связь прервалась. Повторяем загрузку доски…':'Повторяем проверку входа…');
   await new Promise(resolve=>setTimeout(resolve,600));
@@ -2937,8 +2966,13 @@ function validBoard(s){
 }
 const invalidBoard=()=>Object.assign(new Error('Получены неполные данные доски.'),{invalidBoard:true});
 // Метка и полная версия записываются одним setItem. Обычная локальная правка в save() снимает метку.
-function cacheConfirmedBoard(state,stamp){
- try{localStorage.setItem('fintech-kanban-v6',JSON.stringify({...state,_confirmed:{user:cloudSession.user.id,stamp}}))}catch{}
+function cacheConfirmedBoard(state,stamp,afterWrite=false){
+ try{
+  const key='fintech-kanban-v6',previous=localStorage.getItem(key);
+  // После обрыва здесь могут остаться неотправленные правки. Простое чтение их не подтверждает.
+  if(!afterWrite&&previous&&!JSON.parse(previous)?._confirmed)return;
+  localStorage.setItem(key,JSON.stringify({...state,_confirmed:{user:cloudSession.user.id,stamp}}));
+ }catch{}
 }
 function cachedBoard(user){
  try{
@@ -2968,25 +3002,101 @@ async function readBoardOnEntry(user,retrying){
     (!validBoard(rows[0]?.state)||rows[0].user_id!=null&&rows[0].user_id!==user))throw invalidBoard();
  return rows;
 }
-// При обрыве большого ответа читаем JSON-поля и массивы порциями. Все части должны относиться
-// к одной версии. До проверки обеих границ не меняем ни рабочие данные, ни локальную копию.
+// Разделение по байтам работает и для одного большого проекта или расшифровки встречи.
+async function readBoardPackets(user,signal){
+ const epoch=cloudEpoch,size=8192;
+ const get=async index=>{
+  for(let attempt=0;;attempt++){
+   signal.throwIfAborted();
+   if(epoch!==cloudEpoch)throw sessionEnded();
+   try{return await downloadBoard('/functions/v1/board-read?part='+index,signal)}
+   catch(err){
+    if(attempt||signal.aborted||epoch!==cloudEpoch||err.reauth||!temporaryReadError(err))throw err;
+    await new Promise(resolve=>setTimeout(resolve,500));
+   }
+  }
+ };
+ let first;
+ try{first=await get(0)}catch(err){
+  // Пока функция не опубликована или временно недоступна, можно читать поля через PostgREST.
+  if(epoch===cloudEpoch&&!signal.aborted&&!err.reauth&&([404,405,413].includes(err.status)||temporaryReadError(err)))return null;
+  throw err;
+ }
+ if(!Number.isSafeInteger(first?.bytes)||first.bytes<1||first.bytes>size*1024||
+    typeof first.updated_at!=='string'||!first.updated_at||typeof first.hash!=='string'||first.hash.length!==44)throw invalidBoard();
+ const bytes=new Uint8Array(first.bytes),count=Math.ceil(bytes.length/size);
+ let received=0,next=1;
+ const accept=(p,i)=>{
+  signal.throwIfAborted();
+  if(epoch!==cloudEpoch)throw sessionEnded();
+  if(p?.user_id!==user||p.part!==i||p.updated_at!==first.updated_at||p.hash!==first.hash||
+     p.bytes!==bytes.length||typeof p.chunk!=='string'||p.chunk.length>4*Math.ceil(size/3))throw invalidBoard();
+  let chunk;
+  try{chunk=atob(p.chunk)}catch{throw invalidBoard()}
+  if(chunk.length!==Math.min(size,bytes.length-i*size))throw invalidBoard();
+  bytes.set(Uint8Array.from(chunk,c=>c.charCodeAt(0)),i*size);
+  authMessage(`Загружаем доску… Получено частей: ${++received} из ${count}.`);
+ };
+ accept(first,0);
+ const worker=async()=>{
+  while(next<count){
+   const i=next++;
+   accept(await get(i),i);
+  }
+ };
+ await Promise.all([worker(),worker()]);
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+ if(btoa(String.fromCharCode(...hash))!==first.hash)throw invalidBoard();
+ let row;
+ try{
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  row=await new Response(stream).json();
+ }catch{throw invalidBoard()}
+ if(row?.user_id!==user||row.updated_at!==first.updated_at)throw invalidBoard();
+ return row;
+}
 async function readBoardInParts(url,user){
  authMessage('Загружаем доску по частям…');
  const epoch=cloudEpoch,controller=new AbortController();
- const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
- let stamp;
+ const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]);
+ try{
+  if(typeof DecompressionStream==='function'&&globalThis.crypto?.subtle){
+   const row=await readBoardPackets(user,signal);
+   if(row)return [row];
+  }
+  return await readBoardFields(url,user,epoch,signal);
+ }finally{controller.abort()}
+}
+// Все поля должны относиться к одной версии. До проверки границ массивов
+// не меняем ни рабочие данные, ни локальную копию.
+async function readBoardFields(url,user,epoch,signal){
+ let stamp,received=0;
  const part=async(fields,filter='')=>{
   if(epoch!==cloudEpoch)throw sessionEnded();
-  const rows=await cloudRequest(url+['user_id','updated_at',...fields].join(',')+filter,{method:'GET',signal,cache:'no-store',priority:'high'});
+  signal.throwIfAborted();
+  let rows;
+  try{
+   rows=await downloadBoard(url+['user_id','updated_at',...fields].join(',')+filter,signal);
+  }catch(err){
+   if(signal.aborted||epoch!==cloudEpoch||!(err instanceof TypeError||entryTimeout(err)))throw err;
+   if(fields.length>1&&!filter){
+    const mid=Math.ceil(fields.length/2);
+    return {...await part(fields.slice(0,mid)),...await part(fields.slice(mid))};
+   }
+   const section=fields[0]?.split('->')[1];
+   err.section=({projectMeta:'данные проектов',data:'проекты',standaloneTasks:'задачи',archived:'архив',backups:'резервные копии',quickNotes:'заметки'})[section];
+   throw err;
+  }
+  signal.throwIfAborted();
   const row=rows?.[0];
   if(!Array.isArray(rows)||rows.length!==1||row?.user_id!==user||!row.updated_at)throw invalidBoard();
-  if(stamp&&row.updated_at!==stamp)throw invalidBoard();
+  if(stamp&&row.updated_at!==stamp||fields.some(f=>!Object.hasOwn(row,f.split(':')[0])))throw invalidBoard();
   stamp=row.updated_at;
+  authMessage(`Загружаем доску по частям… Получено: ${++received}.`);
   return row;
  };
- const keys=['projectMeta','pins','quickNotes','projectOrder','members','backups','archived'];
+ const keys=['pins','quickNotes','projectOrder','members'];
  const head=await part(keys.map(k=>k+':state->'+k));
- if(keys.some(k=>!Object.hasOwn(head,k)))throw invalidBoard();
  const state=Object.fromEntries(keys.map(k=>[k,head[k]]));
  const array=async(key,size,parallel)=>{
   const list=[];
@@ -3003,11 +3113,16 @@ async function readBoardInParts(url,user){
    }
   }
  };
- try{
-  [state.data,state.standaloneTasks]=await Promise.all([array('data',2,1),array('standaloneTasks',16,2)]);
- }catch(err){controller.abort();throw err}
+ // В каждой копии и архивном проекте могут быть все задачи. Не включаем их в первый запрос.
+ const [meta,data,tasks,backups,archived]=await Promise.all([
+  part(['projectMeta:state->projectMeta']),array('data',1,1),array('standaloneTasks',8,2),array('backups',1,1),array('archived',1,1)
+ ]);
+ Object.assign(state,{projectMeta:meta.projectMeta,data,standaloneTasks:tasks,backups,archived});
  const end=k=>state[k].length?`&state->${k}->${state[k].length}=is.null`:`&state->${k}=eq.[]`;
- await part([],end('data')+end('standaloneTasks'));
+ // Старые доски могут не иметь полей архива и копий. Отличаем это от преждевременного конца массива.
+ const extra=['backups','archived'],empty=extra.filter(k=>!state[k].length);
+ const tail=await part(empty.map(k=>k+':state->'+k),['data','standaloneTasks',...extra.filter(k=>state[k].length)].map(end).join(''));
+ if(empty.some(k=>tail[k]!==null&&(!Array.isArray(tail[k])||tail[k].length)))throw invalidBoard();
  return [{state,updated_at:stamp,user_id:user}];
 }
 async function cloudAutoRestore(verify=true){
@@ -3039,7 +3154,7 @@ async function cloudAutoRestore(verify=true){
   if(err.reauth){await clearLocalCloudSession(err.message);return}
   const reason=err.invalidBoard?err.message:entryTimeout(err)?'Время ожидания истекло.':
    err.status?'Сервер ответил кодом '+err.status+'.':err instanceof TypeError&&stage!=='открыть загруженную доску'?'Связь прервалась.':'';
-  authMessage(`Не удалось ${stage}. ${reason} Повтори загрузку без пароля.`);
+  authMessage(`Не удалось ${stage}. ${reason}${err.section?' Раздел: '+err.section+'.':''} Повтори загрузку без пароля.`);
   $('authResume').hidden=false;
  }
 }
@@ -3094,7 +3209,7 @@ async function cloudWriteNow(){
   const body=JSON.stringify({user_id:cloudSession.user.id,state:currentCloudState(),updated_at});
   await cloudRequest('/rest/v1/kanban_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body});
   cloudWritten=sent;cloudStateStamp=updated_at;
-  if(sent===cloudRevision)cacheConfirmedBoard(JSON.parse(body).state,updated_at);
+  if(sent===cloudRevision)cacheConfirmedBoard(JSON.parse(body).state,updated_at,true);
  }finally{cloudBusy=false}
 }
 function ownerSearchContext(value){value=String(value||'');const separator=Math.max(value.lastIndexOf(','),value.lastIndexOf(';'),value.lastIndexOf('\n'));const marker=value.lastIndexOf('@');const mentionMarker=marker>separator?marker:-1;return{separator,marker:mentionMarker,query:value.slice(mentionMarker>=0?mentionMarker+1:separator+1).trim()}}
@@ -4837,6 +4952,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.16-06',date:'16.12.2026',title:'Загрузка доски при медленном соединении',items:['Пока данные поступают, Канбан показывает ход загрузки и не прерывает её через 10 секунд.','При обрыве связи даже крупный проект можно загрузить небольшими частями. Канбан проверяет, что все части получены и относятся к одной версии доски.']},
  {v:'2026.12.16-05',date:'16.12.2026',title:'Быстрее открываются «Мои задачи»',items:['При повторном входе Канбан проверяет аккаунт и версию доски. Если данные не изменились, повторно скачивать задачи не нужно.','При обрыве большой загрузки Канбан может получить доску по частям. Справочник сотрудников загружается в фоне.']},
  {v:'2026.12.16-04',date:'16.12.2026',title:'Восстановление входа и загрузка доски',items:['Если связь прервалась, загрузку доски можно повторить без ввода пароля. Доска открывается, когда задачи готовы к работе.','Вкладки используют одно обновление сеанса. Выход на этом устройстве больше не завершает сеансы на других устройствах.','Длинные списки открываются быстрее. При фоновой проверке Канбан получает доску только при изменениях.']},
  {v:'2026.12.16-03',date:'16.12.2026',title:'HTML-отчёты во вложениях',items:['В новую или существующую задачу можно добавить .html и .htm до 20 МБ. Нажмите на имя файла или «Скачать», чтобы получить оригинал. Скрипты отчёта внутри Канбана не запускаются.']},

@@ -14,8 +14,11 @@ const initial = {
   standaloneTasks: Array.from({ length: 37 }, (_, i) => task(100 + i, session.user.email)),
   projectMeta: { Проект: { milestones: [], docs: [], links: [], mapId: 'local:id' } },
   pins: ['\u0001100'], projectOrder: ['Второй', 'Проект'], members: [{ name: 'Участник' }],
-  quickNotes: [{ id: 'n', text: 'Заметка' }], backups: [{ name: 'Копия', tasks: [] }], archived: [{ name: 'Архив', tasks: [] }],
+  quickNotes: [{ id: 'n', text: 'Заметка' }],
+  backups: Array.from({ length: 3 }, (_, i) => ({ name: 'Копия ' + i, tasks: [task(500 + i, '')], meta: { description: 'я'.repeat(1200) } })),
+  archived: [{ name: 'Архив', tasks: [task(600, '')] }],
 };
+for (const item of initial.standaloneTasks) item.description = 'тест '.repeat(60);
 initial.standaloneTasks[17].crm = { id: '92', productId: '3', personal: true, drafts: { title: 'Черновик' } };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined });
 try {
@@ -26,7 +29,7 @@ try {
   let releaseProfiles, releaseVersion;
   const profiles = new Promise(resolve => { releaseProfiles = resolve; });
   const version = new Promise(resolve => { releaseVersion = resolve; });
-  let mode = 'partial', fullReads = 0, versionReads = 0, pages = 0, telegramReads = 0;
+  let mode = 'partial', fullReads = 0, versionReads = 0, pages = 0, telegramReads = 0, largePackets = 0;
   let stamp = '2026-12-16T08:13:00.123456+00:00', board = structuredClone(initial);
   await page.addInitScript(s => {
     if (!localStorage.getItem('fintech-kanban-session')) localStorage.setItem('fintech-kanban-session', JSON.stringify(s));
@@ -38,6 +41,7 @@ try {
     if (url.origin !== api) return route.abort();
     const ok = json => route.fulfill({ json });
     if (url.pathname === '/auth/v1/user') return ok(session.user);
+    if (url.pathname === '/functions/v1/board-read') return route.fulfill({ status: 404 });
     if (url.pathname === '/rest/v1/telegram_inbox') { telegramReads++; return ok([]); }
     if (url.pathname === '/rest/v1/kanban_profiles') {
       await profiles;
@@ -67,6 +71,12 @@ try {
         row[alias] = value(path) ?? null;
         if (mode === 'mixed' && path === 'state->standaloneTasks->16') row.updated_at = '2026-12-16T09:00:00Z';
         if (mode === 'short' && path === 'state->standaloneTasks->16') row[alias] = null;
+        if (mode === 'short-backup' && path === 'state->backups->1') row[alias] = null;
+        if (mode === 'short-archive' && path === 'state->archived->0') row[alias] = null;
+      }
+      if (mode === 'partial' && Buffer.byteLength(JSON.stringify([row])) > 4096) {
+        largePackets++;
+        return route.abort('connectionreset');
       }
     } else if (![...q.keys()].some(k => k.startsWith('state->'))) {
       versionReads++;
@@ -83,6 +93,7 @@ try {
   try {
     await app.waitFor();
     assert.ok(fullReads === 2 && pages > 3, 'A broken full response falls back to multiple small reads');
+    assert.ok(largePackets > 0, 'An oversized batch is retried in smaller pieces');
     const loaded = await state();
     const expected = { ...initial, data: [initial.data[1], initial.data[0], initial.data[2]] };
     for (const key of Object.keys(expected).filter(k => k !== 'projectMeta')) assert.deepEqual(loaded[key], expected[key], key);
@@ -109,7 +120,7 @@ try {
 
   stamp = '2026-12-16T08:13:00.123457+00:00';
   board.standaloneTasks[0].title = 'Изменено в облаке';
-  for (const failure of ['mixed','short','broken']) {
+  for (const failure of ['mixed','short','short-backup','short-archive','broken']) {
     mode = failure;
     await page.reload();
     await retry.waitFor();
@@ -148,6 +159,16 @@ try {
       }
       window.stalledReads++;
       return Promise.resolve(new Response(new ReadableStream({ start(stream) {
+        const slow = sessionStorage.getItem('slow-test');
+        if (slow) {
+          const bytes = new TextEncoder().encode(slow);
+          const cut = bytes.findIndex(b => b > 127) + 1; // граница внутри кириллического символа
+          stream.enqueue(bytes.slice(0, cut));
+          setTimeout(() => stream.enqueue(bytes.slice(cut, cut + 10)), 5200);
+          setTimeout(() => { stream.enqueue(bytes.slice(cut + 10)); stream.close(); }, 11000);
+          options.signal.addEventListener('abort', () => stream.error(options.signal.reason), { once: true });
+          return;
+        }
         stream.enqueue(new TextEncoder().encode('[{"state":'));
         options.signal.addEventListener('abort', () => stream.error(options.signal.reason), { once: true });
       } })));
@@ -158,6 +179,20 @@ try {
   await page.reload();
   await page.locator('#taskStream [data-my-open="888"]').waitFor({ timeout: 18000 });
   assert.equal(await page.evaluate(() => window.stalledReads), 1, 'On timeout go directly to smaller requests');
+
+  // Полный ответ идёт дольше 10 с, но данные продолжают поступать.
+  stamp = '2026-12-16T08:40:00Z';
+  board.standaloneTasks = [task(889, session.user.email)];
+  const beforeSlow = pages;
+  await page.evaluate(row => sessionStorage.setItem('slow-test', JSON.stringify([row])),
+    { state: board, updated_at: stamp, user_id: session.user.id });
+  await page.reload();
+  await page.locator('#authStatus').filter({ hasText: /Получено \d+ КБ/ }).waitFor({ timeout: 9500 });
+  assert.ok(await app.isHidden(), 'Keep the board locked while the stream is incomplete');
+  await page.locator('#taskStream [data-my-open="889"]').waitFor({ timeout: 12000 });
+  assert.deepEqual((await state()).data, board.data);
+  assert.equal(pages, beforeSlow, 'A slow but progressing response must not be discarded');
+  assert.equal(await page.evaluate(() => window.stalledReads), 1);
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
   console.log('Board entry OK: partial reads, version check, account isolation, background directory');
