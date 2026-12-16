@@ -1680,6 +1680,11 @@ body[data-theme=win95] #crmSyncInfo.has-issue summary{color:#ffe27a}
 body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) .priority-mark[data-level="4"]{color:#ffbf62}
 body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) .priority-mark[data-level="5"]{color:#ff95a4}
 #taskStream .priority-button,#board .priority-button{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:32px;padding:0;border:0;background:none;cursor:pointer;border-radius:var(--ws-radius)}
+@media(min-width:701px){
+  #board .priority-button{min-height:20px}
+  #board .priority-mark{height:20px}
+  html[data-layout="rows"] #board .priority-button{order:5}
+}
 .priority-button:is(:hover,:focus-visible) .priority-mark{box-shadow:0 0 0 1px currentColor}
 #workspaceMenu .priority-heading{color:var(--ws-muted);font-size:12px;font-weight:600;padding:7px 12px}
 #workspaceMenu .priority-choice{display:flex;align-items:center;gap:10px;min-width:210px;min-height:42px;padding:7px 10px;font-size:14px}
