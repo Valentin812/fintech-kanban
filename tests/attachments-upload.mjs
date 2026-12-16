@@ -20,6 +20,7 @@ const proj = (name) => ({ name, tasks: [{ id: name.length * 100 + 1, title: 'T '
 const remoteState = { data: [proj('Альфа'), proj('Бета'), proj('Гамма')], projectMeta: {}, standaloneTasks: [], members: [] };
 let lastState = null, holdUpload;
 const uploads = [];
+const sources = new Map();
 try {
   const context = await browser.newContext({ viewport: { width: 1300, height: 800 } });
   const page = await context.newPage();
@@ -34,8 +35,13 @@ try {
     if (url.pathname === '/rest/v1/kanban_state') { try { lastState = JSON.parse(request.postData()); } catch (e) {} return route.fulfill({ status: 201, body: '' }); }
     if (url.pathname.startsWith('/storage/v1/object/task-files/') && request.method() === 'POST') {
       uploads.push({ path: decodeURIComponent(url.pathname.replace('/storage/v1/object/task-files/', '')), type: request.headers()['content-type'], size: request.postDataBuffer()?.length || 0 });
+      if(url.pathname.endsWith('.txt'))sources.set(url.pathname.replace('/object/task-files/','/object/sign/task-files/'),request.postDataBuffer());
       if(holdUpload)await holdUpload;
       return ok({ Key: 'x' });
+    }
+    if(sources.has(url.pathname)){
+      if(request.method()==='POST')return ok({signedURL:url.pathname.slice('/storage/v1'.length)});
+      if(request.method()==='GET')return route.fulfill({contentType:'text/plain',body:sources.get(url.pathname)});
     }
     if (url.pathname.startsWith('/storage/v1/object/sign/task-files/')) return ok({ signedURL: '/object/sign/task-files/x?token=t' });
     if (url.pathname.startsWith('/storage/v1/object/sign/')) return ok({ signedURL: '/object/sign/task-files/x?token=t' });
@@ -116,6 +122,39 @@ try {
   await page.waitForFunction(()=>data.find(p=>p.name==='Гамма').tasks.some(t=>t.attachments?.length===2));
   assert(await page.evaluate(()=>allTasks().filter(t=>t.title==='Задача с вложением').length===1&&
     data.find(p=>p.name==='Гамма').tasks.at(-1).attachments.map(x=>x.name).join()==='Проект.pdf,Финал.pdf'),'Delayed upload followed the task to the new project');
+  // HTML хранится как исходный текст, а при скачивании восстанавливается побайтно.
+  const report='Отчёт — проверка №1.html';
+  const bytes=Buffer.from('\uFEFF<!doctype html>\r\n<h1>Отчёт</h1>\r\n<script>window.reportRan=true</script>');
+  await task.locator('.mytask-title').click();
+  await page.locator('[data-att-input]').setInputFiles({name:report,mimeType:'text/html',buffer:bytes});
+  const item=page.locator('#dAttachments .attach-item',{hasText:report});
+  await item.waitFor();
+  const source=uploads.at(-1);
+  assert(source.path.startsWith(ME+'/')&&source.path.endsWith('.txt')&&source.type==='text/plain'&&source.size===bytes.length,'HTML is a private text source');
+  assert(await item.locator('img,audio,iframe,script').count()===0,'No HTML preview in the drawer');
+  await page.evaluate(()=>cloudWriteNow());
+  await page.reload();
+  await page.locator('.app').waitFor({state:'visible'});
+  await page.evaluate(()=>{activeProject='Гамма';renderAll();switchView('tasks')});
+  await page.locator('#board .tasktitle',{hasText:'Задача с вложением'}).click();
+  for(const button of ['.attach-file','[data-att-download]']){
+    const [download]=await Promise.all([page.waitForEvent('download',{timeout:6000}),item.locator(button).click()]);
+    assert(download.suggestedFilename()===report,'Download restores the original HTML name');
+    assert(bytes.equals(await readFile(await download.path())),'Download preserves BOM, newlines and report bytes');
+  }
+  assert(context.pages().length===1&&!(await page.evaluate(()=>window.reportRan)),'HTML is downloaded without opening a new tab or running scripts');
+  await page.locator('#closeDrawer').click();
+  await page.evaluate(()=>{switchView('mytasks');openStandaloneTaskCreate()});
+  await page.locator('#standaloneTitle').fill('Отчёт из окна создания');
+  await page.evaluate(()=>{
+    const dt=new DataTransfer();
+    dt.items.add(new File(['<b>Отчёт</b>'],'Сводка.HTM'));
+    document.getElementById('standaloneDescription').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+  });
+  assert((await page.locator('#standaloneTaskModal .mf-chip').textContent()).includes('Сводка.HTM'),'Dropped HTM with no MIME is accepted');
+  await page.locator('#confirmStandaloneTask').click();
+  await page.waitForFunction(()=>standaloneTasks.some(t=>t.title==='Отчёт из окна создания'&&t.attachments?.[0].name==='Сводка.HTM'));
+  assert(sources.size===2,'HTML reports use separate storage keys');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Attachments OK: button, drop, safe key, types, remove, saved');
 } finally {
