@@ -4471,6 +4471,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.16-03',date:'16.12.2026',title:'HTML-отчёты во вложениях',items:['В новую или существующую задачу можно добавить .html и .htm до 20 МБ. Нажмите на имя файла или «Скачать», чтобы получить оригинал. Скрипты отчёта внутри Канбана не запускаются.']},
  {v:'2026.12.15-08',date:'15.12.2026',title:'Вход по короткому логину',items:['Владелец может войти по короткому логину или email с тем же паролем на любом устройстве.','В меню «Аккаунт» → «Сменить пароль» можно запросить ссылку на почту.']},
  {v:'2026.12.15-07',date:'15.12.2026',title:'Кнопка «Понятно» в «Моём дне»',items:['Исправлен формат подтверждения, из-за которого CRM отклоняла нажатие «Понятно». Напоминание исчезает после подтверждения от CRM.']},
  {v:'2026.12.15-05',date:'15.12.2026',title:'Фильтры в одну строку',items:['В «Моих задачах» и «Поручениях» выбранные фильтры остаются на виду. Кнопка «Ещё» открывает все варианты со счётчиками поверх списка, не сдвигая задачи.']},
@@ -5139,7 +5140,13 @@ const host=()=>{let el=$('dAttachments');if(!el){const desc=$('dDescription')?.c
 const MAX_FILE=20*1024*1024;
 const OK_TYPES=['image/jpeg','image/png','image/webp','image/gif','audio/ogg','audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/csv'];
 const EXT_TYPE={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',csv:'text/csv',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',m4a:'audio/x-m4a'};
-const fileType=f=>{const ext=String(f.name||'').split('.').pop().toLowerCase();return OK_TYPES.includes(f.type)?f.type:(EXT_TYPE[ext]||'')};
+const htmlName=name=>/\.html?$/i.test(name);
+const fileHint='До 20 МБ: картинки, аудио, PDF, Word, Excel, PowerPoint, TXT, CSV, HTML (скачивание)';
+const fileType=f=>{
+  const ext=String(f.name||'').split('.').pop().toLowerCase();
+  if(htmlName(f.name))return ['','text/html','text/plain','application/octet-stream'].includes(f.type)?'text/plain':'';
+  return OK_TYPES.includes(f.type)?f.type:(EXT_TYPE[ext]||'');
+};
 const sizeText=n=>n>=1048576?(n/1048576).toFixed(1).replace('.0','')+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const isAudio=a=>a.kind==='voice'||String(a.type).startsWith('audio/');
 const isImage=a=>a.kind==='image'||String(a.type).startsWith('image/');
@@ -5148,7 +5155,7 @@ function render(){
   const el=host();if(!el)return;const t=currentDrawerTask();if(!t){el.hidden=true;el.innerHTML='';return}
   const list=Array.isArray(t.attachments)?t.attachments.filter(a=>a&&a.path):[];
   el.hidden=false;
-  el.innerHTML=`${list.length?'<label>Вложения</label>':''}${list.length?`<div class="attach-list">${list.map((a,i)=>`<div class="attach-item" data-att="${i}">${isAudio(a)?`<div class="attach-audio"><span>🎙 ${esc(a.name||'Голосовое')}</span><audio controls preload="none" data-att-src="${i}"></audio></div>`:isImage(a)?`<a class="attach-thumb" data-att-open="${i}" href="#" title="Открыть в полном размере"><img alt="${esc(a.name||'Картинка')}" data-att-src="${i}"></a>`:`<a class="attach-file" data-att-open="${i}" href="#" title="Открыть">📄 ${esc(a.name||'Файл')}${a.size?` <span class="mini">· ${sizeText(a.size)}</span>`:''}</a>`}<div class="attach-meta">${isImage(a)||isAudio(a)?`<span class="mini">${esc(a.name||'')}</span>`:''}<button type="button" class="cm-btn" data-att-download="${i}">Скачать</button><button type="button" class="cm-btn" data-att-remove="${i}">Убрать из задачи</button></div></div>`).join('')}</div>`:''}<div class="attach-drop" data-att-drop="1" title="До 20 МБ: картинки, аудио, PDF, Word, Excel, PowerPoint, TXT, CSV"><span class="mini">📎 Перетащите файл сюда или</span> <button type="button" class="cm-btn" data-att-add="1">＋ Файл</button><input type="file" hidden multiple data-att-input="1"></div><div class="mini attach-note" hidden></div>`;
+  el.innerHTML=`${list.length?'<label>Вложения</label>':''}${list.length?`<div class="attach-list">${list.map((a,i)=>`<div class="attach-item" data-att="${i}">${isAudio(a)?`<div class="attach-audio"><span>🎙 ${esc(a.name||'Голосовое')}</span><audio controls preload="none" data-att-src="${i}"></audio></div>`:isImage(a)?`<a class="attach-thumb" data-att-open="${i}" href="#" title="Открыть в полном размере"><img alt="${esc(a.name||'Картинка')}" data-att-src="${i}"></a>`:`<a class="attach-file" data-att-open="${i}" href="#" title="${htmlName(a.name)?'Скачать HTML':'Открыть'}">📄 ${esc(a.name||'Файл')}${a.size?` <span class="mini">· ${sizeText(a.size)}</span>`:''}</a>`}<div class="attach-meta">${isImage(a)||isAudio(a)?`<span class="mini">${esc(a.name||'')}</span>`:''}<button type="button" class="cm-btn" data-att-download="${i}">Скачать</button><button type="button" class="cm-btn" data-att-remove="${i}">Убрать из задачи</button></div></div>`).join('')}</div>`:''}<div class="attach-drop" data-att-drop="1" title="${fileHint}"><span class="mini">📎 Перетащите файл сюда или</span> <button type="button" class="cm-btn" data-att-add="1">＋ Файл</button><input type="file" hidden multiple data-att-input="1"></div><div class="mini attach-note" hidden></div>`;
   const note=el.querySelector('.attach-note');
   if(!cloudSession?.access_token){note.hidden=false;note.textContent='Войдите в аккаунт, чтобы видеть и добавлять вложения.';return}
   list.forEach((a,i)=>{const node=el.querySelector(`[data-att-src="${i}"]`);if(!node)return;signed(a.path).then(u=>{if(node.isConnected)node.src=u}).catch(err=>{const n=el.querySelector('.attach-note');if(n){n.hidden=false;n.textContent='Не удалось открыть вложение: '+err.message}})});
@@ -5164,11 +5171,13 @@ async function upload(files,target){
     if(f.size>MAX_FILE){toast(`«${f.name}»: больше 20 МБ`);continue}
     if(!f.size){toast(`«${f.name}»: пустой файл`);continue}
     const n=note();if(n){n.hidden=false;n.textContent='Загружаю «'+f.name+'»…'}
-    const path=`${cloudSession.user.id}/${crypto.randomUUID()}/${safeName(f.name)}`;
+    // В хранилище HTML — текстовый исходник. Срез сохраняет исходные байты и кодировку.
+    const html=htmlName(f.name);
+    const path=`${cloudSession.user.id}/${crypto.randomUUID()}/${html?'source.txt':safeName(f.name)}`;
     try{
-      await cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'POST',headers:{'Content-Type':type,'x-upsert':'false'},body:f});
+      await cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'POST',headers:{'Content-Type':type,'x-upsert':'false'},body:html?f.slice(0,f.size,type):f});
       if(!Array.isArray(t.attachments))t.attachments=[];
-      t.attachments.push({path,name:String(f.name).slice(0,120),type,size:f.size,kind:type.startsWith('image/')?'image':type.startsWith('audio/')?'voice':'file'});
+      t.attachments.push({path,name:html?f.name:String(f.name).slice(0,120),type,size:f.size,kind:type.startsWith('image/')?'image':type.startsWith('audio/')?'voice':'file'});
       added++;
     }catch(err){toast(`Не удалось загрузить «${f.name}»: ${err.message}`)}
   }
@@ -5179,7 +5188,7 @@ window.__uploadTaskFiles=upload;
 function wireCreateModal(modalId,tasksOf){
   const modal=$(modalId);if(!modal||modal.dataset.attWired)return;modal.dataset.attWired='1';
   const card=modal.querySelector('.modalcard')||modal;let pending=[],before=0;
-  const box=document.createElement('div');box.className='attach-drop modal-attach';
+  const box=document.createElement('div');box.className='attach-drop modal-attach';box.title=fileHint;
   box.innerHTML='<span class="mini">📎 Перетащите файл сюда или</span> <button type="button" class="cm-btn" data-mf-add="1">＋ Файл</button><input type="file" hidden multiple><div class="mf-list mini"></div>';
   const fields=card.querySelectorAll('.field');(fields[fields.length-1]||card.lastElementChild)?.after(box);
   const input=box.querySelector('input'),list=box.querySelector('.mf-list');
@@ -5215,12 +5224,25 @@ document.addEventListener('drop',e=>{if(!hasFiles(e)||e.defaultPrevented)return;
 document.addEventListener('click',e=>{const add=e.target.closest?.('[data-att-add]');if(add){e.preventDefault();add.closest('#dAttachments')?.querySelector('[data-att-input]')?.click()}});
 document.addEventListener('change',e=>{const inp=e.target.closest?.('[data-att-input]');if(!inp)return;const files=[...inp.files];inp.value='';if(files.length)upload(files)});
 window.renderTaskAttachments=render;
+async function downloadHtml(a){
+  const response=await fetch(await signed(a.path));
+  if(!response.ok)throw new Error('Файл недоступен');
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob.slice(0,blob.size,'application/octet-stream'));
+  const link=document.createElement('a');link.href=url;link.download=a.name;
+  document.body.appendChild(link);
+  try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+}
 ['openTask','openStandaloneTask'].forEach(name=>{const o=window[name];if(typeof o!=='function')return;window[name]=function(){const r=o.apply(this,arguments);try{render()}catch(e){console.warn('Attachments render failed',e)}return r}});
 document.addEventListener('click',async e=>{
   const b=e.target.closest?.('#dAttachments [data-att-open],#dAttachments [data-att-download],#dAttachments [data-att-remove]');if(!b)return;e.preventDefault();
   const t=currentDrawerTask();if(!t||!Array.isArray(t.attachments))return;
   const i=Number(b.dataset.attOpen??b.dataset.attDownload??b.dataset.attRemove);const a=t.attachments[i];if(!a)return;
   if(b.dataset.attRemove!==undefined){const [gone]=t.attachments.splice(i,1);if(!t.attachments.length)delete t.attachments;save();render();refreshAfterTaskChange();undoToast('Вложение убрано из задачи',()=>{t.attachments=t.attachments||[];t.attachments.splice(i,0,gone);save();render();refreshAfterTaskChange()});return}
+  if(htmlName(a.name)){
+    try{await downloadHtml(a)}catch{toast('Не удалось скачать HTML. Попробуйте ещё раз.')}
+    return;
+  }
   try{const u=await signed(a.path);if(b.dataset.attOpen!==undefined){window.open(u,'_blank','noopener')}else{const l=document.createElement('a');l.href=u+(u.includes('?')?'&':'?')+'download='+encodeURIComponent(a.name||'file');l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(err){toast('Не удалось открыть файл: '+err.message)}
 });
 })();
