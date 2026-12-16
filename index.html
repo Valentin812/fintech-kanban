@@ -1485,6 +1485,7 @@ body[data-theme="lamp"] #taskStream{
   .st-custom{--st:#825135;--stbg:#ece0d6}
 }
 body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) #taskStream{
+  --ws-progress:#a7cdff;
   .st-queue{--st:#e2e8f5;--stbg:#394052}
   .st-progress{--st:#bbd6ff;--stbg:#213e68}
   .st-review{--st:#e1d7ff;--stbg:#49386c}
@@ -1678,6 +1679,10 @@ body[data-theme=win95] #crmSyncInfo.has-issue summary{color:#ffe27a}
 #taskStream .ws-quick{position:relative;width:20px;height:20px;color:var(--ws-accent)}
 #taskStream .ws-quick::after{content:'';position:absolute;inset:-6px}
 #taskStream .ws-quick[data-row-action=complete]{color:transparent;border:1.6px solid color-mix(in srgb,var(--ws-muted) 65%,transparent);border-radius:50%}
+#taskStream:not(.as-board) .ws-quick[data-row-action=complete].has-progress:not(:hover){
+  border-color:var(--ws-progress,#2161d6);
+  &::before{position:absolute;inset:2px;border-radius:50%;content:'';background:conic-gradient(var(--ws-progress,#2161d6) var(--progress),transparent 0)}
+}
 #taskStream .ws-quick[data-row-action=complete]:hover,#taskStream .is-done .ws-quick{color:var(--ws-accent);background:var(--ws-tint);border-color:var(--ws-accent)}
 #taskStream .ws-due{font-size:12.5px;font-weight:500;white-space:nowrap;min-height:28px}
 #taskStream .ws-due .ws-urgent{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1837,8 +1842,6 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   #taskStream .mytask-badge-reminder{font-size:0}
   #taskStream .mytask-badge-reminder .ws-icon{margin:0;vertical-align:middle}
   #taskStream:not(.as-board) .ws-quick[data-row-action=complete]:not(:hover){border-color:var(--st)}
-  #taskStream:not(.as-board) .ws-quick[data-row-action=complete]:is(.st-progress,.st-review):not(:hover)::before{position:absolute;inset:2.5px;border-radius:50%;content:'';background:conic-gradient(var(--st) var(--progress,50%),transparent 0)}
-  #taskStream .ws-quick.st-review{--progress:75%}
   #taskStream .myday-reminder-actions{margin-left:auto}
 }
 @container (max-width:510px){
@@ -3883,10 +3886,14 @@ function workspaceRow(t,ctx,reminders,people,dayIndex){
   const quick=people?(shared?'request':'comment'):'complete';
   const action=people?(shared?'Запросить статус':'Написать комментарий'):(done?'Вернуть в работу':'Завершить');
   const label=esc(workspaceStatus(project,status));
+  const checks=Array.isArray(t.checklist)?t.checklist:[];
+  const checked=checks.filter(item=>item?.done).length;
+  const progress=people||done||board?0:checks.length?100*checked/checks.length:tone==='progress'?50:tone==='review'?75:0;
+  const hint=people||done?action:`${action} · ${label}${checks.length?` · Чек-лист: ${checked} из ${checks.length}`:''}`;
   const state=`<button type="button" class="mytask-status st-${tone}" data-row-action="status" title="Статус: ${label}" aria-label="Статус: ${label}" aria-haspopup="true">${board?wsIcon('down'):label}</button>`;
   return `<div class="mytask-row${done?' is-done':''}" data-my-open="${id}" data-my-project="${pr}" data-my-key="${esc(key)}" ${board&&!locked?'draggable="true"':''} ${day?`data-day-task="${id}" data-day-project="${pr}"${dayIndex>=5?' hidden':''}`:''}>
     ${!day&&!board&&!people?'<button type="button" class="mytask-grip" data-my-grip aria-label="Переставить задачу: перетащите или нажмите стрелки вверх и вниз" title="Перетащите, чтобы переставить">⠿</button>':''}
-    ${locked?'':`<button type="button" class="ws-quick st-${tone}" data-row-action="${quick}" title="${action}" aria-label="${action}: ${title}">${wsIcon(people?(shared?'bell':'comment'):'check')}</button>`}
+    ${locked?'':`<button type="button" class="ws-quick st-${tone}${progress?' has-progress':''}" ${progress?`style="--progress:${progress}%"`:''} data-row-action="${quick}" title="${hint}" aria-label="${hint}: ${title}">${wsIcon(people?(shared?'bell':'comment'):'check')}</button>`}
     <div class="mytask-main">
       <button class="mytask-title${day?' linkbtn':''}" type="button" title="${title}">${fresh}${taskCritical(t)?`<span class="mytask-flag" role="img" aria-label="Важная" title="Важная">${wsIcon('flag')}</span> `:''}${title}</button>
       <div class="mytask-meta${day?' mini':''}"><span class="ws-project" title="${pr||'Без проекта'}" style="--ws-color:${workspaceColor(project)}">${pr||'Без проекта'}</span>
@@ -4471,6 +4478,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.16-01',date:'16.12.2026',title:'Прогресс в кружках задач',items:['В «Моих задачах» и «Моём дне» синяя заливка видна при любой ширине списка. Она показывает долю выполненных пунктов чек-листа. Без чек-листа «В работе» — половина круга, «На анализе» — три четверти.']},
  {v:'2026.12.15-08',date:'15.12.2026',title:'Вход по короткому логину',items:['Владелец может войти по короткому логину или email с тем же паролем на любом устройстве.','В меню «Аккаунт» → «Сменить пароль» можно запросить ссылку на почту.']},
  {v:'2026.12.15-07',date:'15.12.2026',title:'Кнопка «Понятно» в «Моём дне»',items:['Исправлен формат подтверждения, из-за которого CRM отклоняла нажатие «Понятно». Напоминание исчезает после подтверждения от CRM.']},
  {v:'2026.12.15-05',date:'15.12.2026',title:'Фильтры в одну строку',items:['В «Моих задачах» и «Поручениях» выбранные фильтры остаются на виду. Кнопка «Ещё» открывает все варианты со счётчиками поверх списка, не сдвигая задачи.']},

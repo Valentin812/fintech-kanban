@@ -9,8 +9,8 @@ const requests = [], errors = [], sent = [];
 const task = (id, title, extra={}) => ({id, title, owner:user.email, status:'Очередь', description:'', comment:'', end:'', ...extra});
 const state = {
   data: [
-    {name:'Альфа',tasks:[task(1,'Сверить показатели'),task(2,'Итоги за месяц'),task(3,'Проверить обновление')]},
-    {name:'Бета',tasks:[task(1,'Запросить документы'),task(4,'Проверить протокол',{owner:'Анна, Борис',delegatedBy:user.id})]},
+    {name:'Альфа',tasks:[task(1,'Сверить показатели'),task(2,'Итоги за месяц',{checklist:[1,2,3,4].map(n=>({text:`Шаг ${n}`,done:n===1}))}),task(3,'Проверить обновление',{status:'В работе'})]},
+    {name:'Бета',tasks:[task(1,'Запросить документы'),task(4,'Проверить протокол',{owner:'Анна, Борис',delegatedBy:user.id,status:'На анализе'})]},
   ],
   projectMeta:{Альфа:{extraStatuses:['Тестирование']}},
   standaloneTasks:[task(1,'Звонок партнёру'),task(6,'Личная заметка',{owner:''}),task(7,'Задание коллеге',{owner:'Анна'})],
@@ -54,6 +54,8 @@ try {
   });
   const $=s=>page.locator(s);
   const row=title=>$('#taskStream .mytask-row').filter({hasText:title});
+  const fill=button=>button.evaluate(b=>getComputedStyle(b,'::before').backgroundImage);
+  const circleFill=title=>fill(row(title).locator('.ws-quick'));
   const mode=k=>$(`[data-ws-mode="${k}"]`);
   const moreFilters=$('.ws-expand-filters');
   const filterMenu=$('#workspaceMenu:popover-open');
@@ -76,6 +78,7 @@ try {
   assert.ok((await $('.mytask-row').first().boundingBox()).y<275,'First task above the fold on a laptop');
   assert.equal(await $('.mytask-group-overdue .mytask-title').textContent(),'Сверить показатели');
   assert.equal(await $('.mytask-group-today .mytask-title').textContent(),'Итоги за месяц');
+  assert.match(await circleFill('Итоги за месяц'),/25%/,'One checked item out of four fills a quarter circle');
   await checkFilterMenu();
   assert.match(await filterMenu.locator('[aria-pressed=true]').textContent(),/Главное/);
   await page.keyboard.press('Escape');
@@ -104,9 +107,12 @@ try {
   assert.match(await $('#day-today-hint').textContent(),/сегодняшнего дня/);
   await explain.click();
   assert.ok(await $('#day-today-hint').isHidden());
+  assert.match(await fill($('.myday-today .ws-quick')),/25%/);
   await $('.myday-today [data-day-task] .mytask-title').click();
   assert.equal(await $('#dTitle').textContent(),'Итоги за месяц');
+  await $('#checklistItems [data-check="1"]').check();
   await $('#closeDrawer').click();
+  assert.match(await fill($('.myday-today .ws-quick')),/50%/,'My Day reflects checklist changes on close');
   await $('.myday-today .ws-quick').click();
   assert.equal(await $('.myday-today [data-day-task]').count(),0);
   await $('#undoToast button').click();
@@ -146,6 +152,12 @@ try {
   assert.deepEqual(await page.evaluate(()=>[data[0].tasks[0].status,data[1].tasks[0].status,standaloneTasks[0].status]),['На анализе','Очередь','Очередь']);
   await mode('list').click();
   assert.equal(await $('#workspaceNotes .qn-input').inputValue(),'Незаконченная заметка','Draft survives a list refresh');
+  assert.match(await circleFill('Сверить показатели'),/75%/,'Review has a three-quarter circle after changing status');
+  assert.equal(await row('Сверить показатели').locator('.ws-quick').evaluate(b=>getComputedStyle(b).borderColor),
+    await row('Проверить обновление').locator('.ws-quick').evaluate(b=>getComputedStyle(b).borderColor),'Both steps use the same blue ring');
+  assert.equal(await circleFill('Запросить документы'),'none','Queued tasks have an empty circle');
+  await row('Проверить обновление').locator('.ws-quick').hover();
+  assert.equal(await circleFill('Проверить обновление'),'none','Hover clears the fill for the completion checkmark');
   await row('Сверить показатели').locator('.mytask-status').click();
   await $('#workspaceMenu').getByText('Тестирование').click();
   assert.equal(await page.evaluate(()=>data[0].tasks[0].status),'Тестирование');
@@ -172,6 +184,7 @@ try {
   assert.match(await $('.ws-employee h4').textContent(),/Анна.*Просрочено: 1/);
   await $('[data-delegated-owner="борис"]').click();
   assert.match(await $('.ws-employee h4').textContent(),/Борис/);
+  assert.equal(await circleFill('Проверить протокол'),'none','The status circle does not cover the comment button');
   await row('Проверить протокол').locator('.ws-quick').click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'newComment');
   assert.equal(sent.length,0);
@@ -323,6 +336,7 @@ try {
       const el=document.querySelector(s);return el.offsetWidth&&el.scrollWidth>el.clientWidth+1;
     }));
     assert.deepEqual(overflow,[],`No page or panel overflow at ${w}px`);
+    assert.match(await circleFill('Проверить обновление'),/50%/,`In progress has a half circle at ${w}px`);
     await page.waitForFunction(()=>{
       const bar=document.querySelector('.mytask-filter-buttons');
       const box=bar.getBoundingClientRect();
