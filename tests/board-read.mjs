@@ -87,16 +87,18 @@ try {
     localStorage.setItem('fintech-kanban-jarvis-popup-snooze', String(Date.now() + 300000));
   }, { session, saved });
   const parts = [];
-  let maxBytes = 0, hold, release;
-  await page.route('**/*', async route => {
+  const direct = site + '?load=parts';
+  let maxBytes = 0, hold, release, stateReads = 0;
+  const intercept = async route => {
     const req = route.request(), url = new URL(req.url());
-    if (url.href === site) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    if (url.href === site || url.href === direct) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (url.origin !== api) return route.abort();
     const ok = json => route.fulfill({ json });
     if (url.pathname === '/auth/v1/user') return ok(user);
     if (!['/rest/v1/kanban_state',path].includes(url.pathname)) return ok([]);
     if (req.method() !== 'GET') { writes.push(req.method()); return route.abort(); }
     if (url.pathname !== path) {
+      stateReads++;
       const fields = url.searchParams.get('select');
       if (fields === 'user_id,updated_at') return ok([{ user_id: user.id, updated_at: stamp }]);
       if (!fields?.split(',').includes('state')) errors.push('Unexpected fallback after a rejected packet');
@@ -104,6 +106,8 @@ try {
     }
     const i = Number(url.searchParams.get('part'));
     parts.push(i);
+    if (mode === 'unavailable') return route.fulfill({ status: 404 });
+    if (mode === 'cold' && i === 0) await new Promise(resolve => setTimeout(resolve, 2700));
     if (mode === 'retry' && i === 1) {
       if (parts.filter(n => n === 1).length === 1) return route.abort('connectionreset');
       await hold;
@@ -121,7 +125,8 @@ try {
       if (mode === 'checksum') packet.chunk = (packet.chunk[0] === 'A' ? 'B' : 'A') + packet.chunk.slice(1);
     }
     return ok(packet);
-  });
+  };
+  await page.route('**/*', intercept);
   const app = page.locator('.app'), retry = page.locator('#authRetry');
   const cache = () => page.evaluate(() => localStorage.getItem('fintech-kanban-v6'));
   for (const failure of ['banned', 'owner', 'version', 'number', 'short', 'checksum']) {
@@ -170,6 +175,36 @@ try {
   assert.equal(parts.length, before, 'An existing local draft must not force another large download');
   assert.equal(await cache(), pending);
   assert.deepEqual(await page.evaluate(() => quickNotes), board.quickNotes, 'Reuse only the confirmed snapshot');
+  await page.close();
+  // Чистый профиль компьютера: первая часть приходит позже двух секунд.
+  const desktop = await browser.newPage({ offline: true });
+  desktop.on('pageerror', e => errors.push(e.name));
+  await desktop.addInitScript(s => localStorage.setItem('fintech-kanban-session', JSON.stringify(s)), session);
+  await desktop.route('**/*', intercept);
+  const beforeDirect = stateReads;
+  mode = 'unavailable';
+  await desktop.goto(direct);
+  await desktop.locator('#authRetry').waitFor({ timeout: 8000 });
+  assert.ok(await desktop.locator('.app').isHidden());
+  assert.equal(stateReads, beforeDirect, 'The direct link must not fall back to the blocked project metadata');
+  await desktop.evaluate(() => { window.DecompressionStream = undefined; });
+  await desktop.locator('#authRetry').click();
+  await desktop.locator('#authStatus').filter({ hasText: 'обнови браузер' }).waitFor({ timeout: 5000 });
+  assert.equal(stateReads, beforeDirect);
+  mode = 'cold';
+  parts.length = 0;
+  await desktop.reload();
+  await desktop.locator('.app').waitFor({ timeout: 15000 });
+  assert.equal(stateReads, beforeDirect, 'No full, field or preview request on first direct entry');
+  assert.equal(parts[0], 0);
+  assert.equal(parts.length, partCount, 'A slow first part must not be discarded');
+  const recovered = await desktop.evaluate(() => currentCloudState());
+  assert.deepEqual(recovered.data, board.data);
+  assert.deepEqual(recovered.projectMeta.__meetings__.list, board.projectMeta.__meetings__.list);
+  await desktop.reload();
+  await desktop.locator('.app').waitFor({ timeout: 8000 });
+  assert.equal(stateReads, beforeDirect + 1, 'An exact version check still works on the direct link');
+  assert.equal(parts.length, partCount);
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
   console.log('Board read OK:', Buffer.byteLength(JSON.stringify(row)), 'bytes,', partCount, 'parts, max', maxBytes);
