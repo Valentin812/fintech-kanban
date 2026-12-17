@@ -39,7 +39,8 @@ const db = {
       ] },
     ], projectMeta: { Personal: {mapId:'project:mine'}, Team: { mapId:'project:local', milestones: [{name:'Этап',taskIds:[11],movedTaskKeys:['Personal\u00011']}], docs: [], links: [], extraStatuses: ['Ревью'] },
       __jarvis__:{profiles:[{key:'project:local',product:'Личная карта',project:'Team',confirmedAt:'2026-12-15',examples:[]}],
-        atlas:{projectLinks:[{from:'project:mine',to:'project:local',type:'needs',label:'Личная зависимость'}]}}
+        atlas:{directions:[{key:'project:local',name:'Личное направление'}],
+          projectLinks:[{from:'project:mine',to:'project:local',type:'needs',label:'Личная зависимость',task:{project:'project:local',id:11}}]}}
     }, standaloneTasks: [], members: [] },
     [users['token-b'].id]: { data: [{ name: 'Mine', tasks: [] }], projectMeta: {}, standaloneTasks: [], members: [] },
   },
@@ -183,6 +184,9 @@ try {
   assert(!db.projects[0].meta.mapId && !JSON.stringify(db.projects).includes('Личная карта'), 'No private map key or product sent to collaborators');
   assert(personalA.projectMeta.__jarvis__.profiles[0].key==='shared:'+db.projects[0].id, 'Confirmation follows the project when sharing');
   assert(personalA.projectMeta.__jarvis__.atlas.projectLinks[0].to==='shared:'+db.projects[0].id, 'Private dependencies follow the shared ID');
+  assert(personalA.projectMeta.__jarvis__.atlas.projectLinks[0].task.project==='shared:'+db.projects[0].id, 'Bound task follows the shared ID');
+  assert(personalA.projectMeta.__jarvis__.atlas.directions[0].key==='shared:'+db.projects[0].id, 'Direction follows the shared ID');
+  assert(!JSON.stringify(db.projects).includes('Личное направление'), 'Private direction is absent from the shared project');
   assert(!JSON.stringify(db.projects).includes('Личная зависимость'), 'Private dependencies must stay off the shared project');
   assert(await a.page.evaluate(()=>atlasModel([],false,true).nodes.get('project:mine').edges.size===1),'Owner retains the private connection');
   assert(await a.page.evaluate(()=>portfolio().some(r=>r.p.shared&&r.confirmed&&r.product==='Личная карта')), 'Owner retains confirmation');

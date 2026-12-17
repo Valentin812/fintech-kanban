@@ -29,7 +29,7 @@ let remoteState = {
     { name: 'Beta', tasks: [task(3, 'Чужая')] },
   ],
   projectMeta: { Alpha: { projectDescription: 'описание', mapId:'project:a' }, Beta:{mapId:'project:b'},
-    __jarvis__:{atlas:{projectLinks:[{from:'project:a',to:'project:b',type:'flow',label:'Заказы'}]}},
+    __jarvis__:{atlas:{directions:[{key:'project:a',name:'Отдел'}],projectLinks:[{from:'project:a',to:'project:b',type:'flow',label:'Заказы',task:{project:'project:a',id:1}}]}},
     __meetings__: { list: [{ id: 'mlocal1', title: 'Планёрка', project: 'Alpha', projects: ['Alpha', 'Beta'] }] }, __myorder__: { list: ['Alpha\u00011', 'Beta\u00013'] } },
   standaloneTasks: [],
   pins: ['Alpha\u00011'],
@@ -105,6 +105,10 @@ try {
   assert(st.my.join() === 'Омега\u00011,Beta\u00013', `My order: ${st.my}`);
   assert(st.mt.project === 'Омега' && st.mt.projects.join() === 'Омега,Beta', `Meeting: ${JSON.stringify(st.mt)}`);
   assert(await page.evaluate(()=>atlasModel([],false,true).items.find(a=>a.projectLink)?.title==='«Омега» передаёт в «Beta»'), 'Restored and renamed projects retain the original data flow');
+  assert(await page.evaluate(()=>{
+    const n=atlasModel([],false,true).nodes.get('project:a');
+    return n.direction==='Отдел'&&[...n.items.find(a=>a.projectLink).related][0].project==='Омега';
+  }), 'Direction and linked task survive archiving and renaming');
   await page.waitForFunction(() => document.querySelector('#projects').textContent.includes('Омега'));
   await new Promise((r) => setTimeout(r, 500));
   const joined = patches.join('\n');

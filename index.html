@@ -2221,6 +2221,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 #mapEditor .map-examples small{margin-left:auto;white-space:nowrap}
 #productMap [role=alert]{color:var(--ws-bad)}
 #productMap.atlas{width:min(1080px,calc(100vw - 20px))}
+#productMap.atlas.structure{width:min(1180px,calc(100vw - 20px))}
 .atlas-tabs,.atlas-row,.atlas-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .atlas-tabs{margin-bottom:16px;gap:5px}
 #productMap .atlas-tabs .btn:not(.primary),.atlas-tags button{color:var(--ws-muted);border:1px solid transparent;background:none;box-shadow:none}
@@ -2228,7 +2229,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .map-product .atlas-row{justify-content:space-between;margin-bottom:8px}
 #productMap .map-product .atlas-row h3{margin-bottom:0}
 .map-product .atlas-row button{min-height:30px;padding:4px 10px}
-.atlas-tabs [data-atlas=add],.atlas-row .push{margin-left:auto}
+.atlas-tabs [data-atlas=add],.atlas-tabs #atlasEditDirections,.atlas-row .push{margin-left:auto}
 .atlas-scope{display:flex;gap:3px;padding:3px;border-radius:var(--ws-radius);background:var(--ws-soft)}
 #productMap .atlas-scope .btn{flex:1;background:transparent;color:var(--ws-muted);border:0;box-shadow:none;padding:6px 12px}
 #productMap .atlas-scope [aria-pressed=true].btn{background:var(--ws-surface);color:var(--ws-accent);box-shadow:0 1px 5px #172a5320}
@@ -2321,6 +2322,95 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .atlas-money .atlas-box{margin:0}
 .atlas .atlas-check{display:flex;align-items:baseline;gap:8px;color:var(--ink);padding:10px 0;border-bottom:1px solid var(--line)}
 .atlas-check input{flex:none}
+#atlasSystemField[hidden]{display:none}
+#atlasMembers{max-height:46dvh;overflow:auto;scrollbar-width:thin;margin:14px 0}
+#atlasMembers small{margin-left:auto;text-align:right}
+.at-layout{display:grid;grid-template-columns:clamp(182px,19vw,234px) minmax(0,1fr);gap:22px;align-items:start}
+.at-layout button{cursor:pointer;min-width:0;background:none;color:inherit;border:0;text-align:left;padding:0;box-shadow:none;white-space:normal;overflow-wrap:anywhere}
+.at-layout button:hover,.at-layout summary:hover{color:var(--ws-accent)}
+.at-layout .ws-icon{width:16px;height:16px;flex:none;vertical-align:-3px}
+.at-label,.at-heading,.at-head,.at-head>button,.at-ratio,.at-stage,.at-connections{display:flex;align-items:center;gap:8px}
+.at-label{font-size:13px;font-weight:650;justify-content:space-between;margin-bottom:8px}
+.at-label small{font-weight:400}
+.at-layout .at-label button,.at-layout .at-label a{font-size:12px;padding:3px 0;font-weight:550;color:var(--ws-accent)}
+.at-nav{position:sticky;top:66px;background:var(--ws-soft);border-radius:calc(var(--ws-radius)*1.5);padding:10px;max-height:calc(80dvh - 100px);overflow:auto;scrollbar-width:thin}
+.at-root+.at-root{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.at-nav .at-label{color:var(--ws-muted);margin:2px 9px 7px}
+.at-nav button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;width:100%;padding:11px 9px;gap:8px;border-radius:var(--ws-radius)}
+.at-nav b{font-weight:550}
+.at-nav i,.at-heading:before{display:block;width:9px;height:9px;background:var(--dot);border-radius:50%}
+.at-nav .ws-icon{margin-left:-3px}
+.at-nav button[aria-pressed=true]{background:var(--ws-surface);color:var(--ws-accent);box-shadow:0 2px 5px #172a5312}
+.at-nav button[aria-pressed=true] b{font-weight:700}
+.at-nav button small{min-width:20px;text-align:center;border-radius:var(--ws-radius);background:var(--ws-tint);color:var(--ink)}
+.at-heading{position:relative;flex-wrap:wrap;padding:6px 0 6px 27px;gap:5px 16px}
+.at-heading:before{content:'';position:absolute;left:5px;top:17px;width:12px;height:12px;box-shadow:0 0 0 5px color-mix(in srgb,var(--dot) 15%,transparent)}
+#productMap .at-heading h3{margin:0;font-size:23px;line-height:1.45;letter-spacing:-.5px}
+.at-heading span{font-size:13px;color:var(--ws-muted)}
+.at-heading button{margin-left:auto;font-size:12px;font-weight:600;color:var(--ws-accent);padding:6px}
+.at-heading .ws-icon{margin-right:4px}
+.at-layout .bad{color:var(--ws-bad)}
+.at-trunk{padding-left:32px}
+.at-project{position:relative;padding-top:12px}
+.at-project:before,.at-project:after{content:'';position:absolute;left:-22px;border:0 solid color-mix(in srgb,var(--dot) 45%,var(--line));width:22px}
+.at-project:before{top:0;height:40px;border-width:0 0 2px 2px;border-radius:0 0 0 var(--ws-radius)}
+.at-project:not(:last-child):after{top:38px;bottom:0;border-left-width:2px}
+.at-project:first-child:before{top:-15px;height:55px}
+.at-head{gap:0;min-height:54px;padding-right:8px;border:1px solid var(--line);border-radius:calc(var(--ws-radius)*1.2)}
+.at-head:has([aria-expanded=true]){background:var(--ws-tint);border-color:transparent}
+.at-head>button{padding:10px;border-radius:var(--ws-radius);color:var(--ws-muted)}
+.at-head>button:hover{background:var(--ws-soft)}
+.at-head [data-branch]{flex:1;padding:13px 10px;color:var(--ink)}
+.at-head [data-branch]:hover{color:var(--ws-accent);background:none}
+.at-head [aria-expanded=false]>.ws-icon{transform:rotate(-90deg)}
+.at-head b{font-size:15px;font-weight:650;min-width:0}
+.at-head small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.at-ratio{margin-left:auto}
+.at-meter{display:block;width:65px;height:5px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.at-meter i{display:block;border-radius:inherit;height:100%;background:var(--dot)}
+.at-connections{gap:3px}
+.at-work{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:22px;padding:16px 10px 8px 26px}
+.at-work summary{cursor:pointer;color:var(--ws-muted);font-size:12px}
+.at-stage{color:var(--ws-muted);font-size:12px;font-weight:600;margin:12px 0 5px;flex-wrap:wrap;gap:4px 8px}
+.at-stage small{font-weight:400;margin-left:auto}
+.at-leaf{position:relative;padding-left:17px;border-left:1px solid var(--line)}
+.at-leaf:before{content:'';border-bottom:1px solid var(--line);width:12px;position:absolute;left:0;top:18px}
+.at-leaf+.at-leaf>.at-task{border-top:1px solid var(--line)}
+.at-task{display:grid;width:100%;grid-template-columns:16px minmax(0,1fr) auto;gap:9px;font-weight:500;line-height:1.35}
+.at-layout button.at-task{padding:8px 0}
+.at-task small,.at-leaf details>small{display:block;margin-top:3px}
+.at-task>small{white-space:nowrap}
+.at-status{margin-top:2px;width:15px;height:15px;box-sizing:border-box;border:1.5px solid var(--ws-muted);border-radius:50%;display:grid;place-content:center}
+.at-status.started{border-color:var(--ws-accent);background:linear-gradient(90deg,var(--ws-accent) 50%,transparent 50%)}
+.at-status.finished{background:#087e6b;color:white;border:0}
+.at-status .ws-icon{width:12px;height:12px;stroke-width:3}
+.at-leaf details,.at-leaf>small{margin-left:25px;padding-bottom:7px}
+.at-leaf .at-child{font-size:13px}
+.at-linked{display:flex;align-items:center;gap:6px;margin:0 0 7px 25px;color:var(--ws-muted);font-size:12px}
+.at-linked button{color:var(--ws-accent);font-weight:600}
+.at-crossings{border-left:1px solid var(--line);padding-left:18px}
+.at-cross{padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--ws-accent);border-radius:var(--ws-radius);margin-bottom:8px}
+.at-cross.planned{border-style:dashed}
+.at-cross>small:first-child{display:block}
+.at-cross>small:first-child::first-letter{text-transform:uppercase}
+.at-crossings button:not(.btn){color:var(--ws-accent);font-weight:600}
+.at-crossings button:hover{text-decoration:underline}
+.at-cross p{margin:8px 0;font-size:13px}
+.at-cross .at-label{margin:0;flex-wrap:wrap}
+.at-cross .at-label button{margin-left:auto}
+.at-crossings .at-bound{display:flex;gap:5px;font-size:12px;margin:6px 0}
+.at-common>div{margin-top:10px}
+.at-common .atlas-source{padding:6px 0}
+.at-bridges{display:flex;flex-wrap:wrap;gap:5px 10px;padding:7px 10px 0 26px}
+.at-bridges button{font-size:12px;color:var(--ws-muted);border:1px solid var(--line);border-radius:var(--ws-radius);padding:4px 8px}
+.at-bridges button.planned{border-style:dashed}
+.at-bridges b{color:var(--ws-accent)}
+@media(max-width:980px){
+  .at-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+  .at-nav{position:static;display:flex;overflow-x:auto;padding:5px;gap:5px;scrollbar-width:thin}
+  .at-nav button{width:auto;flex:none;max-width:90%;padding:8px 10px}
+  .at-nav .at-label{display:none}
+}
 @media(max-width:850px){.atlas-map,.atlas .atlas-money{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
   .atlas-grid{grid-template-columns:minmax(0,1fr)}
@@ -2328,6 +2418,27 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
   .atlas-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .atlas-tabs .btn{width:100%;margin:0;padding:7px 1px;line-height:1.2;font-size:12px;white-space:normal}
   .atlas-tabs .btn .ws-icon{display:none}
+  .atlas-tabs :is([data-atlas=add],#atlasEditDirections){grid-column:span 3}
+  .at-work{display:flex;flex-direction:column;gap:10px;padding:10px 2px}
+  .at-crossings{border-left:0;padding:0}
+  .atlas .at-tools input.wide{flex:1 1 50%;min-width:0;font-size:13px}
+  .atlas .at-tools select{max-width:45%;padding:8px 4px;font-size:12px}
+  .at-head{padding-right:2px}
+  .at-head>button{padding:8px}
+  .at-head [data-branch]{gap:5px;padding:12px 5px}
+  .at-head b{font-size:14px}
+  .at-trunk{padding-left:19px}
+  .at-project:before,.at-project:after{left:-13px;width:13px}
+  .at-heading{padding-left:19px;gap:4px 10px}
+  .at-heading:before{left:1px;top:14px;width:10px;height:10px}
+  #productMap .at-heading h3{width:calc(100% - 125px);font-size:19px;order:-2}
+  .at-heading button{order:-1;padding:5px 0}
+  .at-heading span{font-size:12px}
+  .at-project:first-child:before{top:-34px;height:74px}
+  .at-bridges{padding:5px 0 0}
+  .at-meter,.at-connections{display:none}
+  .at-leaf{padding-left:9px}
+  .at-leaf:before{width:5px}
   .atlas-box,.atlas-metrics>div{padding:11px}
   .atlas-edge{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;padding-top:8px;border-top:1px solid var(--line)}
   .atlas-edge [data-label]{grid-column:span 2}
@@ -2423,7 +2534,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
   <button type="button" class="btn primary" id="addInboxTask" title="Создать задачу">Задача</button>
 </div>
 <div id="workspaceWarning"></div>
-<header class="projecthead" id="projectHeader"><button type="button" class="mb-proj-btn" id="mbProjectBtn" aria-expanded="false" aria-controls="projects"><span id="mbProjectName">Проект</span> <span aria-hidden="true">▾</span></button><div class="headrow"><div><div class="projecttitle-row"><div class="projecttitle" id="projectName">Автооплата ГП</div><button type="button" class="btn quick-task-btn" id="projectQuickTask" title="Быстро создать задачу в этом проекте">＋ Задача</button><button type="button" class="btn project-archive-top" id="archiveProjectTop" title="Архивировать проект" aria-label="Архивировать проект"><svg class="project-archive-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v5H4z"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/></svg><span>В архив</span></button></div><div class="subtitle" id="subtitle">Задачи проекта из исходной таблицы</div></div><div class="projectstats" id="stats"></div></div><nav class="tabs" id="tabs"><button class="tab active" data-view="tasks">Задачи</button><button class="tab" data-view="overview">Обзор проекта</button><button class="tab" data-view="roadmap">Дорожная карта</button><button class="tab" data-view="documents">Документы</button><button class="tab" data-view="links">Ссылки</button><button class="tab" data-view="releases">Релизы</button><button class="tab" data-view="completed">Завершённые</button><button type="button" class="tab" id="tabsMore" aria-haspopup="true" aria-expanded="false" aria-label="Все вкладки проекта" title="Все вкладки">⋯</button></nav><div id="tabsMoreMenu" role="menu" hidden></div></header>
+<header class="projecthead" id="projectHeader"><button type="button" class="mb-proj-btn" id="mbProjectBtn" aria-expanded="false" aria-controls="projects"><span id="mbProjectName">Проект</span> <span aria-hidden="true">▾</span></button><div class="headrow"><div><div class="projecttitle-row"><div class="projecttitle" id="projectName">Автооплата ГП</div><button type="button" class="btn quick-task-btn" id="projectQuickTask" title="Быстро создать задачу в этом проекте">＋ Задача</button><button type="button" class="btn project-archive-top" id="archiveProjectTop" title="Архивировать проект" aria-label="Архивировать проект"><svg class="project-archive-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v5H4z"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/></svg><span>В архив</span></button></div><div class="subtitle" id="subtitle">Задачи проекта из исходной таблицы</div></div><div class="projectstats" id="stats"></div></div><nav class="tabs" id="tabs"><button class="tab active" data-view="tasks">Задачи</button><button class="tab" data-view="structure">Структура</button><button class="tab" data-view="overview">Обзор проекта</button><button class="tab" data-view="roadmap">Дорожная карта</button><button class="tab" data-view="documents">Документы</button><button class="tab" data-view="links">Ссылки</button><button class="tab" data-view="releases">Релизы</button><button class="tab" data-view="completed">Завершённые</button><button type="button" class="tab" id="tabsMore" aria-haspopup="true" aria-expanded="false" aria-label="Все вкладки проекта" title="Все вкладки">⋯</button></nav><div id="tabsMoreMenu" role="menu" hidden></div></header>
 <div class="toolbar" id="taskToolbar"><input id="taskSearch" placeholder="⌕  Поиск в текущем проекте…"><button class="btn toolbar-toggle" id="toolbarToggle" type="button" aria-expanded="false" aria-controls="taskToolbar">⚙ Фильтры</button><select id="ownerFilter"><option value="">Все ответственные</option></select><select id="sortFilter"><option value="source">Мой порядок</option><option value="date">Сначала ближайший срок</option><option value="owner">По ответственному</option><option value="title">По названию</option></select><div class="quick-filters" role="group" aria-label="Быстрые фильтры"><button class="btn quick-filter" type="button" data-quick-filter="mine" aria-pressed="false">Только мои</button><button class="btn quick-filter" type="button" data-quick-filter="overdue" aria-pressed="false">Просроченные</button><button class="btn quick-filter" type="button" id="viewModeToggle" title="Вид доски: стандартный, компактный, полосами — нажмите, чтобы переключить">▥ Стандарт</button></div><span class="hint" id="summary"></span></div>
 <section class="key-notes" id="keyNotes" hidden aria-label="Важное по проекту"></section><div id="statusStrip" role="tablist" aria-label="Колонки" hidden></div><section class="board viewpanel" id="board"></section><section class="viewpanel extra-view home-view" id="homeView" hidden></section><section class="viewpanel extra-view" id="overviewView" hidden></section><section class="viewpanel extra-view" id="inboxView" hidden></section>
 <section class="viewpanel extra-view" id="myTasksView" hidden>
@@ -2437,7 +2548,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
     <div id="workspaceNotes"></div>
   </aside>
 </section>
-<section class="viewpanel extra-view" id="roadmapView" hidden></section><section class="viewpanel extra-view" id="documentsView" hidden></section><section class="viewpanel extra-view" id="linksView" hidden></section><section class="viewpanel extra-view" id="peopleView" hidden></section><section class="viewpanel extra-view" id="completedView" hidden></section><section class="viewpanel extra-view" id="releasesView" hidden></section><div class="footer" id="viewFooter">Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности</div></main></div>
+<section class="viewpanel extra-view" id="structureView" hidden></section><section class="viewpanel extra-view" id="roadmapView" hidden></section><section class="viewpanel extra-view" id="documentsView" hidden></section><section class="viewpanel extra-view" id="linksView" hidden></section><section class="viewpanel extra-view" id="peopleView" hidden></section><section class="viewpanel extra-view" id="completedView" hidden></section><section class="viewpanel extra-view" id="releasesView" hidden></section><div class="footer" id="viewFooter">Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности</div></main></div>
 <div class="modal" id="cloudChoiceModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudChoiceTitle"><h3 id="cloudChoiceTitle">Данные уже есть в облаке</h3><p id="cloudChoiceDescription" class="mini" style="margin:0 0 16px;line-height:1.6">Выбери, какую версию проектов и задач использовать. Это заменит данные только на выбранной стороне.</p><div style="display:grid;gap:10px"><button class="btn primary" id="cloudUseRemote" style="padding:12px;text-align:left">Загрузить из облака <span style="display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:4px">Открыть облачную версию на этом устройстве</span></button><button class="btn" id="cloudUseLocal" style="padding:12px;text-align:left">Сохранить текущие данные в облако <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Заменить облачную версию данными этого браузера</span></button><button class="btn" id="cloudStartClean" hidden style="padding:12px;text-align:left">Начать с чистого Kanban <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Создать пустую доску без демонстрационных задач</span></button><button class="btn" id="cloudChoiceCancel">Не сейчас</button></div></div></div><div class="modal" id="cloudModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><h3 id="cloudTitle">Аккаунт</h3><div id="cloudAccountSummary" class="cloud-account-summary" hidden></div><p id="cloudIntro" class="mini">Войди в аккаунт, чтобы открыть свою доску на любом устройстве. Изменения синхронизируются автоматически.</p><div class="field" id="cloudEmailField"><label for="cloudEmail">Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="you@example.com"></div><div class="field" id="cloudPasswordField"><label for="cloudPassword">Пароль</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><div id="cloudStatus" class="mini" style="min-height:20px;margin:8px 0;color:#64748b"></div><div class="cloud-actions"><button class="btn primary" id="cloudLogin">Войти</button><button class="btn" id="cloudSignup">Создать аккаунт</button></div><div class="cloud-extra-actions"><section class="cloud-action-group" id="cloudIntegrationGroup"><div class="cloud-group-title">Интеграции</div><button class="btn" id="telegramLinkButton" hidden>Подключить Telegram</button><button class="btn" id="crmConnectButton" type="button">Подключить внешнюю CRM</button></section><section class="cloud-action-group cloud-security-group" id="cloudSecurityGroup"><div class="cloud-group-title">Безопасность и сеансы</div><button class="btn" id="cloudLogout" hidden>Выйти на этом устройстве</button><button class="btn danger" id="cloudLogoutAll" hidden>Завершить сеансы на других устройствах</button></section><section class="cloud-action-group" id="cloudAdminGroup" hidden><div class="cloud-group-title">Администрирование</div><button class="btn" id="adminUsersButton">Пользователи</button></section></div><div id="telegramLinkStatus" class="mini" style="margin-top:10px;overflow-wrap:anywhere"></div></div></div><div class="modal" id="adminModal"><div class="modalcard admin-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="admin-head"><h3 id="adminTitle">Пользователи</h3><button class="close" id="adminClose" aria-label="Закрыть">×</button></div><p class="mini admin-note">Заблокированный пользователь не сможет войти и отправлять уведомления. Его доска сохраняется, разблокировать можно в любой момент. Назначать и снимать администраторов может только владелец.</p><div id="adminStatus" class="mini admin-status"></div><div id="adminUsersList" class="admin-users"></div></div></div><div class="overlay" id="overlay"></div><aside class="drawer" id="drawer"><div class="drawerhead"><div style="flex:1"><div class="drawer-project-row"><div class="crumb" id="dProject"></div><button class="btn drawer-project-select" id="standaloneToProject" type="button" hidden>Выбрать проект…</button><button class="btn" id="requestTaskStatus" type="button" hidden>Запросить статус</button></div><h2 id="dTitle" contenteditable="plaintext-only" spellcheck="false" title="Нажмите, чтобы изменить название" role="textbox" aria-label="Название задачи"></h2></div><button class="close" id="closeDrawer">×</button></div>
 <div class="twocol"><div class="field"><label>Колонка</label><select id="dStatus"><option>Очередь</option><option>В работе</option><option>На анализе</option><option>Готово</option></select></div><div class="field owner-field"><label>Ответственный</label><input id="dOwner" placeholder="ФИО"><div id="dOwnerSuggestions" class="mention-menu" hidden></div><div class="mention-help">Начни вводить имя и выбери участника из списка. Можно указать несколько человек через запятую; @ тоже работает.</div></div></div>
 <div class="twocol"><div class="field"><label>Дата начала</label><input id="dStart" placeholder="дд.мм.гггг"></div><div class="field"><label>Срок</label><input id="dEnd" placeholder="дд.мм.гггг"></div></div>
@@ -2711,8 +2822,11 @@ function shareActiveProject(){const p=active();if(!p||p.shared)return;if(!cloudS
    const res=await sharedCall({action:'create',name:p.name,meta,tasks:p.tasks});const sp=res?.project;if(!sp?.id)throw new Error('no project');
    const profile=mapId&&jarvisProfiles().find(r=>r.key===mapId);
    if(profile)profile.key='shared:'+sp.id;
+   const direction=mapId&&atlasList(atlasData().directions).find(d=>d.key===mapId);
+   if(direction)direction.key='shared:'+sp.id;
    if(mapId)for(const link of atlasList(atlasData().projectLinks)){
      for(const side of ['from','to'])if(link[side]===mapId)link[side]='shared:'+sp.id;
+     if(link.task?.project===mapId)link.task.project='shared:'+sp.id;
    }
    const index=data.indexOf(p);const shared={name:p.name,tasks:p.tasks,shared:{id:sp.id,role:'owner',owner_id:sp.owner_id}};data.splice(index,1,shared);projectMeta[p.name]=meta;
    sharedCache.push({id:sp.id,name:sp.name,meta,owner_id:sp.owner_id,role:'owner',tasks:cloneJson(p.tasks)});sharedSnapshot[sp.id]=snapshotOf(sp.name,meta,p.tasks);
@@ -3954,6 +4068,7 @@ function reminderForTask(taskProjectName, taskId, reminderMap) {
 }
 function reminderSender(n) { return String(n?.sender_name || '').replace(/\s*\(.*$/, '').trim(); }
 const workspaceIcons={
+  tree:'M4 3h6v6H4zM7 9v10h6M7 13h6m1-3h6v5h-6zM14 17h6v5h-6z',
   graph:'M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0ZM2 6a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0ZM17 5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0ZM15 20a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0ZM7 8l3 2m4 0 4-3m-4 8 2 3',
   panel:'M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9 4v16',day:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5M16.3 12a4.3 4.3 0 1 1-8.6 0 4.3 4.3 0 1 1 8.6 0',
   mytasks:'M7.5 3.5h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4ZM8 12l3 3 5.5-6',delegated:'m3.3 8.8 16.3-5.7a1 1 0 0 1 1.3 1.3l-5.7 16.3a.8.8 0 0 1-1.5.1l-3.1-7.4-7.4-3.1a.8.8 0 0 1 .1-1.5ZM10.6 13.4 20 4',
@@ -4062,7 +4177,10 @@ function moveWorkspaceTask(task,from,to){
   const keys=new Map();
   for(const t of group){
     const old=pinKey(from?.name||'',t.id);
+    const linked=atlasList(atlasData().projectLinks).filter(l=>l.task&&l.task.project===(from?projectMapKey(from):'')&&String(l.task.id)===String(t.id));
     t.id=freshTaskId();
+    // Задача может переехать, а сама зависимость остаётся между исходными проектами.
+    for(const l of linked)l.task={project:to?atlasProjectId(to):'',id:t.id};
     if(to)t.status=moveTargetStatus(t,to);
     if(t===task)delete t.parent;else t.parent=String(task.id);
     keys.set(old,pinKey(to?.name||'',t.id));
@@ -4186,11 +4304,12 @@ const jarvisProfiles=()=>Array.isArray(projectMeta.__jarvis__?.profiles)?project
 const projectMapKey=p=>p.shared?'shared:'+p.shared.id:projectMeta[p.name]?.mapId;
 const projectMapRef=p=>p.loose||projectMapKey(p)||'name:'+p.name;
 const newProjectMapKey=()=>'project:'+(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+const atlasProjectId=p=>projectMapKey(p)||((projectMeta[p.name]??=defaultMeta()).mapId=newProjectMapKey());
 // Автокарта — представление текущей доски. В личном состоянии храним только правки владельца.
-function portfolio(withOpen=false){
+function portfolio(withOpen=false,withChildren=false){
   const hidden=dayHiddenKeys(),profiles=new Map(jarvisProfiles().map(p=>[p.key,p])),projects=[...data],loose=new Map();
   const account=crmDayForUser()?.id;
-  const visible=(t,project)=>!t.parent&&!hidden.has(pinKey(project,t.id))&&(!account||!t.crm?.accountId||String(t.crm.accountId)===account);
+  const visible=(t,project)=>!hidden.has(pinKey(project,t.id))&&(!account||!t.crm?.accountId||String(t.crm.accountId)===account);
   // Пока CRM не приняла локальное закрытие, не выдаём его за результат.
   const finishedTask=t=>resultTask(t)&&(!t.crm?.st||t.crm.st==='done');
   const normalize=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/ё/g,'е');
@@ -4216,7 +4335,19 @@ function portfolio(withOpen=false){
     const meta=p.loose?{}:projectMeta[p.name]||{};
     const key=p.loose||projectMapKey(p);
     const profile=key&&profiles.get(key),confirmed=!!profile?.confirmedAt;
-    const tasks=p.loose?p.tasks:p.tasks.filter(t=>visible(t,p.name));
+    const children=new Map();
+    const tasks=p.loose?p.tasks:p.tasks.filter(t=>{
+      if(!visible(t,p.name))return false;
+      if(!t.parent)return true;
+      if(withChildren){
+        const child={...t,parent:''},id=String(t.parent);
+        if(finishedTask(child)||isDayTaskOpen(child)){
+          if(!children.has(id))children.set(id,[]);
+          children.get(id).push(t);
+        }
+      }
+      return false;
+    });
     const done=tasks.filter(finishedTask).sort((a,b)=>(Date.parse(b.completedAt)||0)-(Date.parse(a.completedAt)||0));
     const open=tasks.filter(isDayTaskOpen);
     const finished=directions(done),sources=finished.size?finished:directions(open);
@@ -4237,7 +4368,7 @@ function portfolio(withOpen=false){
     const selected=new Map((profile?.examples||[]).map(x=>[String(x.id),x.title]));
     const examples=autoExamples?suggested:done.filter(t=>selected.get(String(t.id))===t.title);
     const excluded=!!profile&&!confirmed;
-    return {p,key,ref:projectMapRef(p),profile,confirmed,excluded,product,reason,done,examples,autoExamples,suggested,open:open.length,activeTasks:open,
+    return {p,key,ref:projectMapRef(p),profile,confirmed,excluded,product,reason,done,children,examples,autoExamples,suggested,open:open.length,activeTasks:open,
       show:!excluded&&(confirmed||examples.length>0),
       purpose:profile?.purpose??(meta.projectEssence||meta.projectDescription||p.description||''),outcome:profile?.outcome||''};
   });
@@ -4293,11 +4424,16 @@ function atlasModel(releases,report=false,byProject=false){
     if(!common.has(id))common.set(id,item(n,fields));
     const a=common.get(id);a.nodes.add(n);return a;
   };
-  const today=localDateKey(),rows=portfolio(true).filter(r=>(!report||!r.excluded)&&(!byProject||!r.p.loose));
+  const today=localDateKey(),visible=portfolio(true,byProject).filter(r=>!report||!r.excluded);
+  const rows=byProject?visible.filter(r=>!r.p.loose):visible;
+  const directions=new Map(atlasList(store.directions).map(d=>[d.key,d.name]));
   const meetings=new Map(),personal=new Map();
   for(const r of rows){
     const n=byProject?node(r.p.name,true,r.ref):node(r.product,true);
-    if(byProject)n.row=r;
+    if(byProject){
+      n.row=r;
+      n.direction=directions.get(r.key)??String(projectMeta[r.p.name]?.group||'').trim();
+    }
     if(r.key&&!r.p.loose)refs.set(r.key,{r,n});
     const project=r.p.loose?'':r.p.name;
     if(!r.p.loose){
@@ -4311,7 +4447,7 @@ function atlasModel(releases,report=false,byProject=false){
         present:r.autoExamples||r.examples.includes(t)};
       const c=t.crm;
       const a=c?.id&&c.productId?join(`crm:${c.accountId||''}:${c.productId}:${c.id}`,n,fields):item(n,fields);
-      tasks.set(pinKey(project,t.id),{n,a,sharedId:r.p.shared?.id});
+      tasks.set(pinKey(project,t.id),{n,a,t,sharedId:r.p.shared?.id});
       if(t.meetingId&&!r.p.shared){
         if(!meetings.has(t.meetingId))meetings.set(t.meetingId,new Set());
         meetings.get(t.meetingId).add(n);
@@ -4370,10 +4506,23 @@ function atlasModel(releases,report=false,byProject=false){
   // Одно и то же основание видно на обоих уровнях. Удалённые/недоступные проекты не восстанавливаем по имени.
   for(const link of atlasList(store.projectLinks)){
     const x=refs.get(link.from),y=refs.get(link.to);
-    if(!x||!y||x===y||!Object.hasOwn(atlasTypes,link.type))continue;
-    const a=item(x.n,{kind:'Связь проектов',projectLink:link,byProject,title:`«${x.r.p.name}» ${atlasTypes[link.type]} «${y.r.p.name}»`,
+    if(!x||!y&&!link.external||x===y||!Object.hasOwn(atlasTypes,link.type))continue;
+    const target=y?.n||node(link.external,false,'system:'+atlasKey(link.external));
+    if(!y)target.external=true;
+    const a=item(x.n,{kind:'Связь проектов',projectLink:link,byProject,title:`«${x.r.p.name}» ${atlasTypes[link.type]} «${y?.r.p.name||link.external}»`,
       text:link.label,planned:!!link.planned,url:atlasUrl(link.source)});
-    a.nodes.add(y.n);connect(x.n,y.n,a,link.type,link.label);
+    if(link.task){
+      const project=link.task.project===''?'':refs.get(link.task.project)?.r.p.name;
+      // Ссылка ведёт к выбранной карточке, даже когда CRM объединяет несколько её копий.
+      // После переноса «Без проекта» открываем только явно привязанную видимую задачу.
+      const t=project===''&&byProject?visible.filter(r=>r.p.loose).flatMap(r=>r.activeTasks.concat(r.done)).find(t=>t.id===link.task.id):
+        project!=null&&tasks.get(pinKey(project,link.task.id))?.t;
+      if(t){
+        a.bound={project,t,title:t.title,id:a.id};
+        a.related=new Set([a.bound]);
+      }
+    }
+    a.nodes.add(target);connect(x.n,target,a,link.type,link.label);
   }
   // Общие источники показываем после явных связей. Они не задают направление зависимости.
   for(const a of items){
@@ -4402,12 +4551,13 @@ function atlasModel(releases,report=false,byProject=false){
       n.open.length||n.items.some(a=>a.planned)?['Исследование','есть задачи или план, запуск пока не подтверждён']:['Идея','пока нет задач и релизов'];
     n.stage=n.profile?.stage||stage;n.reason=n.profile?.stage?'Выбрано вручную':'Оценка · '+reason;
   }
-  return {nodes,items,products:[...nodes.values()].filter(n=>n.product)};
+  return {nodes,items,tasks,products:[...nodes.values()].filter(n=>n.product)};
 }
 function atlasTabs(view,byProject=false){
-  return `<nav class="atlas-tabs" aria-label="Карта продуктов">${[['projects','board','Портфель'],['overview','home','Сводка'],['graph','graph','Связи'],['library','note','База знаний'],['money','releases','Финансы']].map(([key,icon,name])=>
+  return `<nav class="atlas-tabs" aria-label="Карта продуктов">${[['projects','board','Портфель'],['tree','tree','Структура'],['overview','home','Сводка'],['graph','graph','Связи'],['library','note','База знаний'],['money','releases','Финансы']].map(([key,icon,name])=>
     `<button type="button" class="btn" data-atlas="${key}" aria-pressed="${view===key}">${wsIcon(icon)}${name}</button>`).join('')}
-    <button type="button" class="btn primary" data-atlas="add">${wsIcon('plus')}${byProject?'Связь':'Материал'}</button></nav>`;
+    ${view==='tree'?`<button class="btn primary" type="button" id="atlasEditDirections">${wsIcon('tree')}Настроить направления</button>`:
+      `<button type="button" class="btn primary" data-atlas="add">${wsIcon('plus')}${byProject?'Связь':'Материал'}</button>`}</nav>`;
 }
 const atlasFields=[
   ['income','Доход, ₽'],['saving','Экономия, ₽'],['cost','Прочие затраты, ₽'],['hours','Часы команды'],['rate','Ставка, ₽/ч'],
@@ -4508,7 +4658,7 @@ function atlasDiagram(n,edges,chosen,report=false){
   });
   return `<div class="atlas-canvas" style="height:${height}px">
     <svg viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">${paths.join('')}</svg>
-    <${tag} class="atlas-node atlas-center" ${report?'':`data-focus="${esc(n.key)}"`} style="left:50%;top:${cy}px;--dot:${workspaceColor(n.name)}"><b>${esc(n.name)}</b><small>${n.product?esc(n.stage):'Участник'} · ${n.items.length} ист.</small></${tag}>${buttons.join('')}</div>`;
+    <${tag} class="atlas-node atlas-center" ${report?'':`data-focus="${esc(n.key)}"`} style="left:50%;top:${cy}px;--dot:${workspaceColor(n.name)}"><b>${esc(n.name)}</b><small>${n.product?esc(n.stage):n.external?'Внешняя система':'Участник'} · ${n.items.length} ист.</small></${tag}>${buttons.join('')}</div>`;
 }
 const atlasIndirect=n=>n.items.flatMap(a=>a.material&&atlasKey(a.material.product)===n.key?atlasList(a.links):[]).filter(e=>e.from!==n&&e.to!==n);
 const atlasRelation=e=>`${esc(e.from.name)} ${e.type==='flow'?'→':e.type==='needs'?'зависит от':'↔'} ${esc(e.to.name)}`;
@@ -4548,10 +4698,10 @@ function atlasEdges(n,selected,mode){
       <ul>${[...affected].map(x=>`<li>${esc(x.name)}${people(x)?' — '+esc(people(x)):''}</li>`).join('')||'<li>Направленных зависимостей пока нет.</li>'}</ul></div>`:''}
     <div class="atlas-map">${atlasDiagram(n,edges,chosen)}
     <div class="atlas-box">${chosen?`<h3>${esc(chosen.to.name)}</h3>
-      <div class="atlas-row"><button type="button" class="btn" data-focus="${esc(chosen.to.key)}">В центр</button>${n.row?`<button class="btn" data-board="${esc(chosen.to.key)}">К задачам</button>`:chosen.to.product?`<button class="btn" data-overview="${esc(chosen.to.key)}">Сводка</button>`:''}</div>
+      <div class="atlas-row"><button type="button" class="btn" data-focus="${esc(chosen.to.key)}">В центр</button>${chosen.to.row?`<button class="btn" data-board="${esc(chosen.to.key)}">К задачам</button>`:chosen.to.product?`<button class="btn" data-overview="${esc(chosen.to.key)}">Сводка</button>`:''}</div>
       ${[...evidence].map(([a,links])=>`<div class="atlas-reason">${links.map(e=>`<small>${e.planned?'План · ':''}${atlasRelation(e)}</small><b>${esc(e.label)}</b>`).join('')}${atlasSource(a)}</div>`).join('')}`:
       `<h3>${mode?'Нет связей по фильтру':'Здесь появятся связи'}</h3><p>Общий релиз, документ, встреча или задача CRM свяжут ${n.row?'проекты':'продукты'}. Можно описать зависимость своими словами.</p>`}
-      <button class="btn" id="atlasNewLink">＋ ${n.row?'Связать проекты':'Добавить связь'}</button></div></div>
+      <button class="btn" id="atlasNewLink">＋ ${n.row?'Связать проект':'Добавить связь'}</button></div></div>
     ${indirect.length?`<div class="atlas-via"><b>Ещё в материалах продукта</b>${indirect.map(e=>`<button class="btn" data-focus="${esc(e.from.key)}" data-via="${esc(e.to.key)}">${atlasRelation(e)} · ${esc(e.label)}</button>`).join('')}</div>`:''}`;
 }
 const atlasAnchor=a=>a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Источник ↗</a>`:'';
@@ -4571,6 +4721,179 @@ function atlasSource(a){
 const atlasPresent=a=>['Сейчас','Возможность','Результат','Решение'].includes(a.kind);
 const atlasNext=a=>a.kind==='План'||a.planned&&['Этап','Релиз'].includes(a.kind);
 const atlasFinished=a=>a.done||a.kind==='Релиз'&&!a.planned;
+// Дерево показывает место работы. Поперечные связи не добавляют чужие задачи в итог направления.
+function atlasStructure(model,state,key){
+  const terms=atlasKey(state.query).split(' ').filter(Boolean);
+  const matches=parts=>{const s=atlasKey(parts.join(' '));return terms.every(q=>s.includes(q))};
+  const isOpen=n=>terms.length||state.filter?!state.folded.has(n.key):state.open.has(n.key);
+  const details=id=>`data-tree-detail="${esc(id)}" ${terms.length||state.details.has(id)?'open':''}`;
+  const byDirection=new Map(),unassigned='Без направления';
+  for(const n of model.products){
+    const r=n.row,id=atlasKey(n.direction||unassigned);
+    if(state.direction&&id!==state.direction)continue;
+    if(!byDirection.has(id))byDirection.set(id,{name:n.direction||unassigned,projects:[],tasks:new Set()});
+    const group=byDirection.get(id);
+    for(const a of [...n.open,...n.done])group.tasks.add(a);
+    const links=[],common=[];
+    for(const [to,edges] of n.edges)for(const e of edges){
+      (e.a.projectLink?links:common).push({e,to});
+    }
+    if(!terms.length&&!state.filter&&!isOpen(n)){
+      group.projects.push({n,links,common,stages:[],rows:[]});continue;
+    }
+    const stages=n.items.filter(a=>a.kind==='Этап'&&a.project===n.name);
+    const stageOf=new Map();
+    for(const s of stages)for(const a of s.related||[]){
+      if(!stageOf.has(a))stageOf.set(a,[]);
+      stageOf.get(a).push(s);
+    }
+    const base=[group.name,n.name,r.product,...links.concat(common).flatMap(({e,to})=>[to.name,e.label,e.a.title])];
+    const whole=!terms.length||matches(base);
+    const emptyStages=new Set(stages.filter(s=>!state.filter&&!s.related?.size&&(whole||matches([...base,s.title]))));
+    const rows=[...r.activeTasks].sort(workspaceByDate).concat(r.done).map(t=>{
+      const a=model.tasks.get(pinKey(n.name,t.id)).a;
+      return {t,children:r.children.get(String(t.id))||[],stages:stageOf.get(a)||[]};
+    }).filter(({t,children,stages})=>{
+      const done=taskClosed(t);
+      if(state.filter==='open'&&done||state.filter==='done'&&!done||state.filter==='late'&&(done||!taskPastDue(t)))return false;
+      return whole||matches([...base,...stages.map(s=>s.title),...[t,...children].flatMap(x=>
+        [x.id,x.title,x.owner,x.status,workspaceStatus(n.name,x.status),...atlasList(x.checklist).map(c=>c.text)])]);
+    });
+    if(rows.length||emptyStages.size||whole&&!state.filter)group.projects.push({n,links,common,stages,rows,emptyStages});
+  }
+  const groups=[...byDirection.values()].filter(g=>g.projects.length);
+  const current=groups.find(g=>g.projects.some(p=>p.n.key===key))||groups[0];
+  if(!current)return `<p class="atlas-box">${model.products.length?'Ничего не найдено. Измени запрос или фильтр задач.':'Здесь появятся проекты и задачи доски.'}</p>`;
+  const all=state.all&&groups.length>1;
+  const meter=(done,total)=>`<span class="at-meter" title="Выполнено задач: ${done} из ${total}"><i style="width:${total?100*done/total:0}%"></i></span>`;
+  const nav=(groups.length>1?`<button data-direction="" aria-pressed="${all}">${wsIcon('tree')}<b>Все направления</b><small>${groups.reduce((s,g)=>s+g.projects.length,0)}</small></button>`:'')+
+    groups.map(g=>`<button data-direction="${esc(g.projects[0].n.key)}" aria-pressed="${!all&&g===current}" style="--dot:${workspaceColor(g.name)}">
+      <i></i><b>${esc(g.name)}</b><small>${g.projects.length}</small></button>`).join('');
+  const task=(t,project,child=false)=>{
+    const done=taskClosed(t),late=!done&&taskPastDue(t);
+    return `<button type="button" class="at-task${child?' at-child':''}" data-leaf="${esc(t.id)}">
+      <span class="at-status ${done?'finished':t.status==='В работе'?'started':''}" aria-hidden="true">${done?wsIcon('check'):''}</span>
+      <span>${esc(t.title)}<small>${esc([workspaceStatus(project,t.status),t.owner].filter(Boolean).join(' · '))}</small></span>
+      ${!done&&t.end?`<small class="${late?'bad':''}">${late?'! ':''}${esc(workspaceDate(t,taskDueDays(t),done))}</small>`:''}</button>`;
+  };
+  const target=to=>to.row?`<button data-tree-focus="${esc(to.key)}">${esc(to.name)} ${wsIcon('arrow')}</button>`:`<b>${esc(to.name)}</b>`;
+  const leaf=({t,children,stages},project,links)=>{
+    const list=atlasList(t.checklist);
+    const parts=[children.length?'Подзадачи: '+children.length:'',list.length?`Чек-лист: ${list.filter(c=>c.done).length}/${list.length}`:''].filter(Boolean);
+    return `<div class="at-leaf">${task(t,project)}
+      ${stages.length>1?`<small>Также: ${esc(stages.slice(1).map(s=>s.title).join(', '))}</small>`:''}
+      ${links.filter(({e})=>e.a.bound?.t===t).map(({e,to})=>`<div class="at-linked" title="${esc(e.label)}">${wsIcon('graph')}${e.planned?'План · ':''}${target(to)}</div>`).join('')}
+      ${parts.length?`<details ${details(pinKey(project,t.id))}><summary>${parts.join(' · ')}</summary>
+        ${children.map(t=>task(t,project,true)).join('')}${list.map(c=>`<small>${c.done?'✓':'○'} ${esc(c.text)}</small>`).join('')}</details>`:''}</div>`;
+  };
+  const crossings=({n,links,common})=>`<div class="at-crossings">
+    <div class="at-label">Пересечения <button data-tree-link="${esc(n.key)}">＋ Связь</button></div>
+    ${links.map(({e,to})=>{
+      const label=e.from===n?atlasTypes[e.type]:({needs:'от него зависит',flow:'получает от',shared:'связан с'})[e.type];
+      return `<div class="at-cross${e.planned?' planned':''}">
+        <small>${e.planned?'План · ':''}${esc(label)}</small>
+        <div>${target(to)}</div>
+        <small>${esc(to.row?to.direction||unassigned:'Внешняя система')}</small>
+        <p>${esc(e.label)}</p>
+        ${e.a.bound?`<button class="at-bound" data-jump="${e.a.id}">${wsIcon('mytasks')}${esc(e.a.bound.title)}</button>`:''}
+        <div class="at-label">${atlasAnchor(e.a)}<button data-project-link="${e.a.id}">Изменить</button></div></div>`;
+    }).join('')}
+    ${common.length?`<details class="at-common" ${details('common:'+n.key)}><summary>Общие источники · ${common.length}</summary>
+      ${common.map(({e,to})=>`<div>${target(to)}${atlasSource(e.a)}</div>`).join('')}</details>`:''}
+    ${!links.length&&!common.length?'<small>Укажи, от какого проекта или API зависит работа.</small>':''}</div>`;
+  const branch=entry=>{
+    const {n,stages,rows,links,emptyStages}=entry,open=isOpen(n);
+    const total=n.open.length+n.done.length,late=n.open.filter(a=>taskPastDue(a.t)).length;
+    const shown=!open?[]:state.more.has(n.key)?rows:rows.slice(0,10);
+    const byStage=new Map();
+    for(const row of shown){
+      const stage=row.stages[0];
+      if(!byStage.has(stage))byStage.set(stage,[]);
+      byStage.get(stage).push(row);
+    }
+    const work=[...stages,undefined].map(s=>{
+      const tasks=byStage.get(s);
+      if(!tasks&&(!s||!emptyStages.has(s)))return '';
+      return `${stages.length?`<div class="at-stage">${wsIcon('flag')}${esc(s?.title||'Без этапа')}${s?.text?`<small>${esc(s.text)}</small>`:''}</div>`:''}
+        ${tasks?tasks.map(t=>leaf(t,n.name,links)).join(''):'<small>Нет видимых задач на этом этапе.</small>'}`;
+    }).join('');
+    return `<div class="at-project" data-tree-project="${esc(n.key)}">
+      <div class="at-head">
+        <button data-branch="${esc(n.key)}" aria-expanded="${open}">${wsIcon('down')}<b>${esc(n.name)}</b>
+          ${late?`<small class="bad" title="Просрочено">! ${late}</small>`:''}
+          ${n.edges.size?`<small class="at-connections" title="Связанные проекты и системы">${wsIcon('graph')}${n.edges.size}</small>`:''}
+          <span class="at-ratio">${meter(n.done.length,total)}<small>${n.done.length}/${total}</small></span></button>
+        <button data-project-graph="${esc(n.key)}" title="Схема связей" aria-label="Схема связей: ${esc(n.name)}">${wsIcon('graph')}</button>
+        <button data-board="${esc(n.key)}" title="К доске проекта" aria-label="К доске: ${esc(n.name)}">${wsIcon('board')}</button>
+      </div>
+      ${open?`<div class="at-work"><div>
+        <div class="at-label">Задачи · ${rows.length}<small title="${esc(n.reason)}">${esc(n.stage)}</small></div>
+        ${work||'<small>В проекте пока нет видимых задач.</small>'}
+        ${shown.length<rows.length?`<button class="btn" data-tree-more="${esc(n.key)}">Ещё ${rows.length-shown.length}</button>`:''}
+        </div>${crossings(entry)}</div>`:links.length?`<div class="at-bridges">${links.slice(0,3).map(({e,to})=>
+          `<button data-tree-focus="${esc(n.key)}" class="${e.planned?'planned':''}">${e.planned?'План · ':''}<b>${esc(to.name)}</b> · ${esc(e.label)}</button>`).join('')}
+          ${links.length>3?`<button data-tree-focus="${esc(n.key)}">Ещё ${links.length-3}</button>`:''}</div>`:''}</div>`;
+  };
+  const direction=g=>{
+    const tasks=[...g.tasks],done=tasks.filter(a=>a.done).length,late=tasks.filter(a=>!a.done&&taskPastDue(a.t)).length;
+    const expanded=g.projects.some(p=>isOpen(p.n));
+    return `<div class="at-root" style="--dot:${workspaceColor(g.name)}">
+      <div class="at-heading"><h3>${esc(g.name)}</h3><span>Готово ${done} из ${tasks.length}</span>
+        <span>Открыто ${tasks.length-done}</span>${late?`<span class="bad">Просрочено ${late}</span>`:''}
+        <button data-fold-all="${expanded?'1':'0'}">${wsIcon(expanded?'density':'expand')}${expanded?'Свернуть все':'Раскрыть все'}</button></div>
+      <div class="at-trunk">${g.projects.map(branch).join('')}</div></div>`;
+  };
+  return `<div class="at-layout"><div class="at-nav"><div class="at-label">Направления</div>${nav}</div>
+    <div>${(all?groups:[current]).map(direction).join('')}</div></div>`;
+}
+const projectStructureState={project:'',query:'',filter:'',open:new Set(),folded:new Set(),details:new Set(),more:new Set(),all:false};
+function renderProjectStructure(){
+  const root=$('structureView'),project=active();
+  if(!root||!project)return;
+  const model=atlasModel([],false,true),node=model.products.find(n=>n.row?.p?.name===project.name);
+  if(!node){root.innerHTML='<p class="mini">Для этого проекта пока нет доступных задач.</p>';return}
+  const state=projectStructureState;
+  if(state.project!==project.name){
+    state.project=project.name;state.query='';state.filter='';state.open=new Set([node.key]);
+    state.folded.clear();state.details.clear();state.more.clear();state.all=false;
+  }
+  const searchFocused=document.activeElement===$('projectStructureSearch'),cursor=$('projectStructureSearch')?.selectionStart;
+  root.innerHTML=`<div class="atlas-row"><div><h2>Структура проекта</h2><small>Этапы, задачи и связи · карточки не перемещаются и не меняют статус</small></div>
+    <button class="btn" type="button" data-project-graph="${esc(node.key)}">${wsIcon('graph')}Связи проекта</button></div>
+    <div class="atlas-row at-tools"><input class="wide" type="search" id="projectStructureSearch" aria-label="Поиск по структуре проекта" placeholder="Задача, исполнитель, подзадача…" value="${esc(state.query)}">
+      <select id="projectStructureFilter" aria-label="Фильтр задач проекта">${[['','Все задачи'],['open','Открытые'],['late','Просроченные'],['done','Готово']].map(([v,t])=>`<option value="${v}" ${state.filter===v?'selected':''}>${t}</option>`).join('')}</select>
+    </div><div id="projectStructureTree">${atlasStructure({...model,products:[node]},state,node.key)}</div>`;
+  const redraw=()=>renderProjectStructure();
+  $('projectStructureSearch').oninput=e=>{state.query=e.target.value;state.folded.clear();redraw()};
+  $('projectStructureFilter').onchange=e=>{state.filter=e.target.value;state.folded.clear();redraw()};
+  if(!root.__structureToggle){
+    root.__structureToggle=true;
+    root.addEventListener('toggle',e=>{
+      const current=projectStructureState,id=e.target.dataset.treeDetail;
+      if(!id||current.query.trim())return;
+      if(e.target.open)current.details.add(id);else current.details.delete(id);
+    },true);
+  }
+  root.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.dataset.leaf!==undefined){
+      const t=project.tasks.find(t=>String(t.id)===b.dataset.leaf);
+      if(t)openTask(t.id);
+    }else if(b.dataset.board!==undefined)switchView('tasks');
+    else if(b.dataset.projectGraph!==undefined)openProjectGraph(project);
+    else if(b.dataset.treeLink!==undefined)openPortfolio({atlas:'tree',projectRef:projectMapRef(project)});
+    else if(b.dataset.treeFocus!==undefined){
+      const target=model.nodes.get(b.dataset.treeFocus)?.row?.name;
+      if(target&&data.some(p=>p.name===target)){activeProject=target;renderAll();switchView('structure')}
+    }else if(b.dataset.treeMore!==undefined){state.more.add(b.dataset.treeMore);redraw()}
+    else if(b.dataset.foldAll!==undefined){
+      if(b.dataset.foldAll==='1')state.folded.add(node.key);else{state.folded.delete(node.key);state.open.add(node.key)}
+      redraw();
+    }
+  };
+  if(searchFocused){$('projectStructureSearch').focus({preventScroll:true});$('projectStructureSearch').setSelectionRange(cursor,cursor)}
+}
 function atlasOverview(n,period,report){
   const today=localDateKey(),current=a=>a.date>=period.from&&a.date<period.to&&a.date<=today;
   const events=[...n.done,...n.shipped].filter(current).sort((a,b)=>b.date.localeCompare(a.date));
@@ -4791,6 +5114,7 @@ function productDesk(dialog,owner,back){
   const head=title=>workspaceDialogHead('productMap','graph',title);
   let view='overview',key='',neighbor='',mode='',month=localDateKey().slice(0,7),span=3;
   let byProject=false,lastProject='';
+  const tree={query:'',filter:'',direction:'',all:false,open:new Set(),folded:new Set(),more:new Set(),details:new Set()};
   let filter='',query='',limit=40,model,releases=[],loading=false,failed=false,loaded=false;
   const options=(xs,v)=>xs.map(s=>`<option ${v===s?'selected':''}>${esc(s)}</option>`).join('');
   const buttons=(text='Сохранить')=>`<div role="alert"></div><div class="atlas-row"><button type="submit" class="btn primary">${text}</button><button type="button" class="btn" data-cancel>Отмена</button></div>`;
@@ -4809,46 +5133,98 @@ function productDesk(dialog,owner,back){
       try{saveForm()}catch(err){error(err.message)}
     };
   }
+  const projectCurrent=r=>r&&data.some(p=>projectMapRef(p)===r.ref&&p.name===r.p.name&&(r.key||p===r.p));
+  function editDirections(){
+    const saved=atlasList(atlasData().directions),version=JSON.stringify(saved);
+    const names=new Set([...model.products.flatMap(n=>[n.direction,projectMeta[n.name]?.group]),...atlasList(projectMeta.__groups__?.list)].filter(Boolean));
+    editor('Настроить направления',`
+      <p>Выбери проекты и укажи для них одно направление. Изменится только твоя карта. Группы доски и продукты останутся на месте.</p>
+      <label>Направление<input id="atlasDirection" list="atlasDirections" maxlength="100" placeholder="Введи новое или выбери из списка"></label>
+      <datalist id="atlasDirections">${[...names].map(d=>`<option value="${esc(d)}"></option>`).join('')}</datalist>
+      <small>Оставь поле пустым, чтобы снова брать направление из группы проекта.</small>
+      <div id="atlasMembers">${model.products.map((n,i)=>`<label class="atlas-check"><input type="checkbox" value="${i}"><span>${esc(n.name)}</span><small>${esc(n.direction||'Без направления')}</small></label>`).join('')}</div>`,()=>{
+      const name=$('atlasDirection').value.trim().replace(/\s+/g,' ');
+      const selected=[...$('atlasMembers').querySelectorAll('input:checked')].map(el=>model.products[el.value].row);
+      if(!selected.length)return error('Отметь хотя бы один проект.');
+      if(JSON.stringify(atlasList(atlasData().directions))!==version||selected.some(r=>!projectCurrent(r)))
+        return error('Проекты или направления изменились. Открой структуру заново.');
+      const keep=saved.filter(d=>!selected.some(r=>r.key===d.key));
+      if(name)for(const r of selected)keep.push({key:atlasProjectId(r.p),name});
+      if(JSON.stringify(keep)!==version)write('directions',keep);
+      focusBranch(projectMapRef(selected[0].p));
+    });
+  }
   function editProjectLink(existing,other=neighbor){
     const saved=atlasList(atlasData().projectLinks),version=JSON.stringify(saved),index=saved.indexOf(existing);
+    const system=k=>model.nodes.get(k)?.row?'':model.nodes.get(k)?.name;
+    const external=existing?.external||(!existing&&(system(key)||system(other)))||'';
+    const first=existing?.from||(system(key)?other:key);
     const select=(side,name,value)=>`<label>${name}<select id="atlasProject${side}" required><option value="">Выбери проект</option>${model.products.map(n=>
-      `<option value="${esc(n.key)}" ${n.key===value?'selected':''}>${esc(n.name)}</option>`).join('')}</select></label>`;
+      `<option value="${esc(n.key)}" ${n.key===value?'selected':''}>${esc(n.name)}</option>`).join('')}${side==='To'?`<option value="@external" ${external?'selected':''}>Внешняя система без доски…</option>`:''}</select></label>`;
     const persist=remove=>{
       const all=atlasList(atlasData().projectLinks);
       if(!live()||existing&&index<0||JSON.stringify(all)!==version)return error('Связи изменились. Открой схему заново.');
       const keep=all.filter((l,i)=>i!==index);
       if(!remove){
         const from=$('atlasProjectFrom').value,to=$('atlasProjectTo').value,type=$('atlasProjectType').value;
+        const outside=to==='@external',name=outside?$('atlasSystem').value.trim():'',task=$('atlasLinkTask').value;
         const label=$('atlasProjectLabel').value.trim(),source=$('atlasProjectSource').value.trim(),planned=$('atlasProjectPlan').checked;
         if(!from||!to||from===to||!label||!Object.hasOwn(atlasTypes,type))return error('Выбери два разных проекта и опиши связь.');
+        if(outside&&(!name||atlasKey(name)===atlasKey(model.nodes.get(from)?.name)))return error('Укажи название другой системы.');
         if(source&&!atlasUrl(source))return error('Для источника нужна ссылка http:// или https://.');
-        if(keep.some(l=>l.type===type&&l.planned===planned&&atlasKey(l.label)===atlasKey(label)&&
-          (l.from===from&&l.to===to||type==='shared'&&l.from===to&&l.to===from)))return error('Такая связь уже есть.');
-        const rows=[from,to].map(k=>model.nodes.get(k)?.row);
-        if(rows.some(r=>!r||!data.some(p=>projectMapRef(p)===r.ref&&(r.key||p===r.p))))
-          return error('Проект изменился или больше недоступен. Открой схему заново.');
+        const rows=(outside?[from]:[from,to]).map(k=>model.nodes.get(k)?.row);
+        if(rows.some(r=>!projectCurrent(r)))return error('Проект изменился или больше недоступен. Открой схему заново.');
+        const bound=task==='keep'?existing.task:task?{project:from,id:Number(task)}:null;
+        if(task&&task!=='keep'&&!portfolio(true).some(r=>r.ref===from&&[...r.activeTasks,...r.done].some(t=>t.id===bound.id)))
+          return error('Задача больше недоступна. Открой схему заново.');
+        if(keep.some(l=>l.type===type&&!!l.planned===planned&&atlasKey(l.label)===atlasKey(label)&&
+          l.task?.project===bound?.project&&l.task?.id===bound?.id&&
+          (outside?l.from===from&&atlasKey(l.external)===atlasKey(name):
+            l.from===from&&l.to===to||type==='shared'&&l.from===to&&l.to===from)))return error('Такая связь уже есть.');
         // Выдаём постоянные ключи только при сохранении; имена можно менять.
-        const ids=rows.map(r=>r.key||((projectMeta[r.p.name]??=defaultMeta()).mapId=newProjectMapKey()));
-        keep.unshift({from:ids[0],to:ids[1],type,label,source,planned});
-        [key,neighbor]=key===to?[ids[1],ids[0]]:ids;
+        const [left,right]=rows.map(r=>atlasProjectId(r.p)),target=right||'system:'+atlasKey(name);
+        const link={from:left,...(outside?{external:name}:{to:right}),type,label,source,planned};
+        if(bound)link.task=task==='keep'?bound:{...bound,project:left};
+        keep.unshift(link);
+        [key,neighbor]=key===to?[target,left]:[left,target];
       }
-      mode='';write('projectLinks',keep);go('graph');
+      mode='';write('projectLinks',keep);
+      if(view==='tree')return focusBranch(key);
+      if(remove&&!model.nodes.get(key)?.row)key=existing.from;
+      go('graph');
     };
-    editor(existing?'Изменить связь проектов':'Связать проекты',`
-      <div class="atlas-grid">${select('From','Проект',existing?.from||key)}
+    editor(existing?'Изменить связь проекта':'Связать проект',`
+      <div class="atlas-grid">${select('From','Проект',first)}
         <label>Как связан<select id="atlasProjectType">${Object.entries(atlasTypes).map(([v,t])=>`<option value="${v}" ${(existing?.type||'needs')===v?'selected':''}>${t}</option>`).join('')}</select></label>
-        ${select('To','Второй проект',existing?.to||other)}
-        <label>Что связывает проекты<input id="atlasProjectLabel" maxlength="240" required value="${esc(existing?.label)}" placeholder="Например, ждём API проверки статуса"></label></div>
+        ${select('To','Второй проект или система',external?'':existing?.to||other)}
+        <label id="atlasSystemField">Название системы<input id="atlasSystem" maxlength="120" value="${esc(external)}"></label>
+        <label>Задача первого проекта<select id="atlasLinkTask"></select></label></div>
+      <label>Что связывает<input id="atlasProjectLabel" maxlength="240" required value="${esc(existing?.label)}" placeholder="Например, API получения статуса заявки"></label>
       <label>Ссылка на источник<input type="url" id="atlasProjectSource" value="${esc(existing?.source)}" maxlength="2000" placeholder="https://…"></label>
       <label class="atlas-check"><input id="atlasProjectPlan" type="checkbox" ${existing?.planned||!existing&&mode==='plan'?'checked':''}>Пока в планах</label>
-      <p class="mini">Связь видна только на твоей карте. Если проекты относятся к разным продуктам, она появится и между продуктами.</p>
+      <p class="mini">Связь видна только на твоей карте. Для внешней системы отдельная доска не нужна.</p>
       ${existing?'<button type="button" class="btn" id="atlasUnlink">Убрать связь</button>':''}`,()=>persist(false));
+    const targetChanged=()=>{
+      const outside=$('atlasProjectTo').value==='@external';
+      $('atlasSystemField').hidden=!outside;$('atlasSystem').required=outside;
+    };
+    const firstChanged=()=>{
+      const id=$('atlasProjectFrom').value,r=model.nodes.get(id)?.row;
+      const list=r?[...r.activeTasks,...r.done]:[],old=existing?.task;
+      const selected=old&&existing.from===id?(old.project===id&&list.some(t=>t.id===old.id)?String(old.id):'keep'):'';
+      $('atlasLinkTask').innerHTML='<option value="">Весь проект</option>'+
+        (selected==='keep'?'<option value="keep" selected>Сохранить прежнюю привязку</option>':'')+
+        list.map(t=>`<option value="${esc(t.id)}" ${String(t.id)===selected?'selected':''}>${taskClosed(t)?'✓ ':''}${esc(t.title)}</option>`).join('');
+    };
+    $('atlasProjectTo').onchange=targetChanged;$('atlasProjectFrom').onchange=firstChanged;
+    if(!existing&&model.products.length===1)$('atlasProjectTo').value='@external';
+    targetChanged();firstChanged();
     if(existing)$('atlasUnlink').onclick=e=>{
       if(e.currentTarget.dataset.confirm)persist(true);
       else{e.currentTarget.dataset.confirm='1';e.currentTarget.textContent='Убрать эту связь с карты?'}
     };
-    if(model.products.length<2){
-      error('Для связи нужны хотя бы два проекта на доске.');
+    if(!model.products.length){
+      error('Сначала создай проект на доске.');
       form().querySelector('[type=submit]').disabled=true;
     }
   }
@@ -4937,12 +5313,63 @@ function productDesk(dialog,owner,back){
     return `<div class="atlas-row atlas-tags atlas-project-note"><small>Проекты продукта:</small>${n.projects.map(r=>
       `<button data-project-graph="${esc(r.ref)}">${esc(r.p.name)} ${wsIcon('arrow')}</button>`).join('')}</div>`;
   }
+  function drawTree(){
+    const body=$('atlasTreeBody');
+    const nav=body.querySelector('.at-nav'),top=nav?.scrollTop||0;
+    body.innerHTML=atlasStructure(model,tree,key);
+    const first=body.querySelector('[data-branch]');
+    if(first&&!body.querySelector(`[data-branch="${CSS.escape(key)}"]`))lastProject=key=first.dataset.branch;
+    const selected=body.querySelector('[data-direction][aria-pressed=true]');
+    if(selected){
+      const rail=selected.parentElement;
+      rail.scrollTop=top;
+      if(rail.scrollWidth>rail.clientWidth)rail.scrollLeft=selected.offsetLeft-rail.offsetLeft-10;
+      if(selected.offsetTop<rail.scrollTop||selected.offsetTop+selected.offsetHeight>rail.scrollTop+rail.clientHeight)rail.scrollTop=selected.offsetTop-10;
+    }
+  }
+  function focusBranch(ref){
+    key=ref;neighbor=mode=tree.filter=tree.query=tree.direction='';
+    tree.all=false;tree.open=new Set([key]);tree.folded.clear();
+    render();
+    const branch=dialog.querySelector(`[data-branch="${CSS.escape(key)}"]`);
+    if(branch&&branch.getBoundingClientRect().bottom>dialog.getBoundingClientRect().bottom-120)branch.scrollIntoView({block:'center'});
+    else dialog.scrollTop=0;
+  }
+  function structure(status){
+    if(!model.nodes.get(key)?.row){
+      const candidate=model.products.find(n=>n.name===activeProject)||model.products[0];
+      key=candidate?.key||'';
+      tree.open.add(key);
+    }
+    lastProject=key;
+    const search=$('atlasTreeSearch'),focused=search&&document.activeElement===search,cursor=search?.selectionStart;
+    dialog.innerHTML=head('Карта продуктов')+atlasTabs('tree',true)+`
+      <div class="atlas-row at-tools">
+        <input class="wide" type="search" id="atlasTreeSearch" aria-label="Поиск по структуре" placeholder="Проект, задача, API…" value="${esc(tree.query)}">
+        <select id="atlasTreeFilter" aria-label="Фильтр задач структуры">
+          ${[['','Все задачи'],['open','Открытые'],['late','Просроченные'],['done','Готово']].map(([v,t])=>`<option value="${v}" ${tree.filter===v?'selected':''}>${t}</option>`).join('')}</select>
+      </div>${status?`<div class="mini" role="status">${status}</div>`:''}<div id="atlasTreeBody"></div>`;
+    $('atlasEditDirections').disabled=!key;
+    $('atlasTreeSearch').oninput=e=>{tree.query=e.target.value;tree.direction='';tree.all=!!tree.query.trim();tree.folded.clear();drawTree()};
+    $('atlasTreeFilter').onchange=e=>{tree.filter=e.target.value;tree.folded.clear();drawTree()};
+    $('atlasTreeBody').addEventListener('toggle',e=>{
+      const id=e.target.dataset.treeDetail;
+      if(!id||tree.query.trim())return;
+      if(e.target.open)tree.details.add(id);else tree.details.delete(id);
+    },true);
+    drawTree();
+    if(focused){$('atlasTreeSearch').focus({preventScroll:true});$('atlasTreeSearch').setSelectionRange(cursor,cursor)}
+  }
   function render(){
     if(!live())return;
     const report=view==='report',graph=view==='graph',lib=view==='library',scroll=dialog.scrollTop;
     const focused=$('atlasSearch')&&document.activeElement===$('atlasSearch'),cursor=$('atlasSearch')?.selectionStart;
     const expanded=[...dialog.querySelectorAll('details[open]')].map(d=>d.querySelector('summary')?.textContent);
     model=atlasModel(releases,report,byProject);
+    const status=failed?'Релизы временно недоступны. <button id="atlasRetry" class="btn">Повторить</button>':loading?'Загружаю релизы…':releases.length===500?'Показаны последние 500 записей релизов.':'';
+    dialog.classList.toggle('structure',view==='tree');
+    dialog.classList.toggle('presenting',report);
+    if(view==='tree'){structure(status);dialog.scrollTop=scroll;return}
     const choices=graph||lib?[...model.nodes.values()]:model.products;
     let n=choices.find(p=>p.key===key);
     if(!n&&!byProject&&key)n=choices.find(p=>p.projects.some(r=>atlasKey(r.p.name)===key));
@@ -4953,15 +5380,13 @@ function productDesk(dialog,owner,back){
     const picker=`<select id="atlasProduct" class="wide" aria-label="${byProject?'Проект':'Продукт'} на карте">
       ${!n&&(key||!lib)?`<option value="" selected disabled>Выбери ${byProject?'проект':'продукт'}</option>`:''}
       ${lib?`<option value="">Все ${byProject?'проекты':'продукты'}</option>`:''}
-      ${choices.map(p=>`<option value="${esc(p.key)}" ${p===n?'selected':''}>${esc(p.name)}${p.product?'':' · участник'}</option>`).join('')}</select>`;
+      ${choices.map(p=>`<option value="${esc(p.key)}" ${p===n?'selected':''}>${esc(p.name)}${p.product?'':p.external?' · внешняя система':' · участник'}</option>`).join('')}</select>`;
     const dates=`<input type="month" id="atlasMonth" class="atlas-date" aria-label="Месяц планирования" min="1990-01" max="2200-12" value="${month}"><select id="atlasSpan" aria-label="Период">${[[1,'Месяц'],[3,'Квартал'],[12,'Год']].map(([s,t])=>`<option value="${s}" ${s===span?'selected':''}>${t}</option>`).join('')}</select>`;
-    const status=failed?'Релизы временно недоступны. <button id="atlasRetry" class="btn">Повторить</button>':loading?'Загружаю релизы…':releases.length===500?'Показаны последние 500 записей релизов.':'';
     const body=byProject&&!n&&(key||!lib)?`<p>${report?'Проект скрыт из показа или недоступен.':key?'Проект не найден. Выбери другой проект.':'Выбери проект из списка, чтобы посмотреть его связи.'}</p>`:
       key&&!n?`<p>${report?'Для показа нет доступных проектов или материалов.':`Продукт «${esc(key)}» не найден. Выбери продукт из списка или добавь материал.`}</p>`:
       lib?library():!n?'<p>Добавь первый материал и укажи продукт.</p>':graph?atlasEdges(n,neighbor,mode):
       view==='money'?`<div class="atlas-row"><h3>${esc(n.name)}</h3><button class="btn primary push" id="atlasEditMoney">${wsIcon('edit')}${esc(atlasPeriod(month,1).title)} · Ввести данные</button></div>
         ${atlasScenarios(n)}${atlasFinance(n,period,atlasList(atlasData().months),'money')}`:atlasOverview(n,period,report);
-    dialog.classList.toggle('presenting',report);
     dialog.innerHTML=head(report?'К планированию':'Карта продуктов')+(report?
       `<div class="atlas-row atlas-controls"><button class="btn" data-atlas="overview">К сводке</button>
        ${n?.edges.size?'<label><input id="atlasInclude" type="checkbox"> Включить схему связей</label>':''}<button class="btn primary push" id="atlasPrint" ${!n||loading?'disabled':''}>Печать / PDF</button></div>`:
@@ -4991,16 +5416,26 @@ function productDesk(dialog,owner,back){
     const n=model.nodes.get(key);
     if(projects){
       const rows=n?.projects||[];
-      key=ref||rows.find(r=>r.ref===lastProject)?.ref||rows.find(r=>r.p.name===activeProject)?.ref||rows[0]?.ref||'';
-    }else key=atlasKey(n?.row?.product);
+      key=ref||(n?.external?n.key:'')||rows.find(r=>r.ref===lastProject)?.ref||rows.find(r=>r.p.name===activeProject)?.ref||rows[0]?.ref||'';
+    }else key=n?.external?n.key:atlasKey(n?.row?.product||n?.name);
     byProject=projects;neighbor=other;mode='';
     go(target);
   }
   function go(target){
+    const system=model?.nodes.get(key);
+    if(system?.external&&['projects','tree','overview','money'].includes(target)){
+      const connected=[...system.edges.keys()];
+      key=(connected.find(n=>n.key===lastProject)||connected[0])?.key||'';
+    }
     if(target==='projects'){
       dialog.onclick=dialog.onchange=null;
       const n=model.nodes.get(key);
       back(n?.row?.product||n?.name||'');dialog.scrollTop=0;return;
+    }
+    if(target==='tree'){
+      const rows=model?.nodes.get(key)?.projects||[];
+      if(!byProject)key=rows.find(r=>r.ref===lastProject)?.ref||rows.find(r=>r.p.name===activeProject)?.ref||rows[0]?.ref||'';
+      byProject=true;mode=neighbor='';tree.open.add(key);
     }
     if(target==='add')return byProject?editProjectLink():material();
     if(target==='money'&&byProject)return changeScope(false,target);
@@ -5010,6 +5445,43 @@ function productDesk(dialog,owner,back){
   function onClick(e){
     const b=e.target.closest('button');if(!b||!dialog.contains(b)||!live())return;
     const ds=b.dataset,n=model.nodes.get(key);
+    if(view==='tree'&&!form()){
+      if(b.id==='atlasEditDirections')return editDirections();
+      if('treeFocus' in ds)return focusBranch(ds.treeFocus);
+      if('direction' in ds){
+        tree.all=!ds.direction;
+        if(tree.all){tree.open.clear();tree.folded=new Set(model.products.map(n=>n.key))}
+        else{key=ds.direction;tree.open.add(key);tree.folded.delete(key)}
+        drawTree();dialog.scrollTop=0;return;
+      }
+      if('treeMore' in ds){tree.more.add(ds.treeMore);drawTree();return}
+      if('foldAll' in ds){
+        for(const row of b.closest('.at-root').querySelectorAll('[data-branch]')){
+          const id=row.dataset.branch;
+          if(ds.foldAll==='1'){tree.open.delete(id);tree.folded.add(id)}
+          else{tree.open.add(id);tree.folded.delete(id)}
+        }
+        drawTree();return;
+      }
+      if('branch' in ds){
+        key=ds.branch;
+        const open=b.getAttribute('aria-expanded')==='true';
+        if(open){tree.open.delete(key);tree.folded.add(key)}
+        else{tree.open.add(key);tree.folded.delete(key)}
+        drawTree();
+        dialog.querySelector(`[data-branch="${CSS.escape(key)}"]`)?.focus({preventScroll:true});
+        return;
+      }
+      const ref=b.closest('[data-tree-project]')?.dataset.treeProject;
+      if('leaf' in ds){
+        const r=model.nodes.get(ref)?.row;
+        if(!projectCurrent(r))return render();
+        if($('drawer').classList.contains('open')&&drawerDirty())return toast('Сначала сохрани правки в открытой задаче.');
+        dialog.close();openMyDayTask(r.p.name,ds.leaf);return;
+      }
+      if('treeLink' in ds){key=ref;return editProjectLink()}
+      if('projectLink' in ds)key=ref;
+    }
     if(ds.atlas)return go(ds.atlas);
     if(ds.scope){
       const projects=ds.scope==='projects';
@@ -5020,7 +5492,7 @@ function productDesk(dialog,owner,back){
     if('projectGraph' in ds)return changeScope(true,'graph',ds.projectGraph);
     if('projectLink' in ds){
       const link=model.items[ds.projectLink].projectLink;
-      return byProject?editProjectLink(link):changeScope(true,'graph',link.from,link.to);
+      return byProject?editProjectLink(link):changeScope(true,'graph',link.from,link.to||'system:'+atlasKey(link.external));
     }
     if('board' in ds){
       const p=data.find(p=>projectMapRef(p)===ds.board);
@@ -5039,8 +5511,9 @@ function productDesk(dialog,owner,back){
     if('neighbor' in ds){neighbor=ds.neighbor;if(view!=='graph'){mode='';go('graph')}else render();return}
     if('see' in ds){query='';filter=ds.see;limit=40;view='library';render();dialog.scrollTop=0;return}
     if('jump' in ds){
-      const a=model.items[ds.jump];dialog.close();
+      const item=model.items[ds.jump],a=item.bound||item;
       if(a.t&&$('drawer').classList.contains('open')&&drawerDirty())return toast('Сначала сохрани правки в открытой задаче.');
+      dialog.close();
       if(a.t)openMyDayTask(a.project,a.t.id);
       if(a.meeting)window.__meetings.open(a.meeting);
       if(a.release)window.__releasesApi.open(a.release);
@@ -5091,11 +5564,16 @@ function productDesk(dialog,owner,back){
   }
   const small=matchMedia('(max-width:530px)');
   small.addEventListener('change',()=>{if(view==='graph')refresh()},{signal:controller.signal});
-  return {open(target,name,text,ref){
+  return {open(target,name,text,ref,intentDirection){
     if(!live()||target==='projects')return;
     byProject=!!ref;key=ref||atlasKey(name);mode=neighbor='';dialog.classList.add('atlas');
     dialog.onclick=onClick;dialog.onchange=onChange;
     load();
+    if(target==='tree'){
+      tree.query=text||'';tree.filter='';tree.all=!!tree.query.trim();tree.direction=atlasKey(intentDirection);
+      if(!ref&&name)key=portfolio().find(r=>!r.p.loose&&atlasKey(r.product)===atlasKey(name))?.ref||'';
+      byProject=true;
+    }
     if(target==='add'){view='overview';model=atlasModel(releases);material(null,text);return}
     go(target);
   },refresh,stop(){controller.abort();dialog.onclick=dialog.onchange=null}};
@@ -5112,7 +5590,7 @@ function openPortfolio(intent){
   window.__ai.open(false);
   if($('myTasksView').classList.contains('aside-sheet'))setWorkspaceAside(false);
   const draw=()=>{
-    dialog.classList.remove('atlas');
+    dialog.classList.remove('atlas','structure');
     const all=portfolio(),rows=all.filter(r=>!presenting||r.show&&(!onlyPicked||!r.autoExamples));
     const products=[...new Set(rows.map(r=>r.product))];
     const names=atlasNames();
@@ -5154,7 +5632,7 @@ function openPortfolio(intent){
       ${[...groups].map(([name,items])=>`<section class="map-product" style="--product-color:${workspaceColor(name)}"><div class="atlas-row"><h3>${esc(name)}</h3>${presenting?'':`<button class="btn" type="button" data-about="${esc(name)}">Сводка ${wsIcon('arrow')}</button>`}</div><div class="map-branches">${items.map(card).join('')}</div></section>`).join('')}`;
     const selected=matching.find(r=>r.ref===project);
     dialog.querySelectorAll('[data-atlas]').forEach(b=>b.onclick=()=>desk.open(b.dataset.atlas,product||selected?.product,'',
-      b.dataset.atlas==='graph'&&!selected?.p.loose?selected?.ref:''));
+      ['graph','tree'].includes(b.dataset.atlas)&&!selected?.p.loose?selected?.ref:''));
     dialog.querySelectorAll('[data-project-graph]').forEach(b=>b.onclick=()=>desk.open('graph','','',b.dataset.projectGraph));
     dialog.querySelectorAll('[data-about]').forEach(b=>b.onclick=()=>desk.open('overview',b.dataset.about));
     $('mapProductFilter').onchange=e=>{product=e.target.value;project='';draw()};
@@ -5211,9 +5689,9 @@ function openPortfolio(intent){
     if($('mapDraft'))$('mapDraft').onclick=()=>persist(false);
   }
   dialog.refreshMap=()=>{if(dialog.open&&!presenting&&!$('mapEditor')&&owner===cloudSession?.user?.id){if(dialog.classList.contains('atlas'))desk.refresh();else draw()}};
-  dialog.onclose=()=>{if(!dialog.open){desk.stop();delete dialog.refreshMap;dialog.classList.remove('atlas','presenting')}};
+  dialog.onclose=()=>{if(!dialog.open){desk.stop();delete dialog.refreshMap;dialog.classList.remove('atlas','presenting','structure')}};
   draw();dialog.showModal();
-  if(intent?.atlas)desk.open(intent.atlas,intent.product,intent.text,intent.projectRef);
+  if(intent?.atlas)desk.open(intent.atlas,intent.product,intent.text,intent.projectRef,intent.direction);
 }
 function workspaceCounts({mine,delegated}){
   renderDayCount();
@@ -5857,7 +6335,7 @@ function renderHomeDashboard(){
  el.querySelectorAll('[data-home-project-row]').forEach(row=>row.onclick=()=>{activeProject=row.dataset.homeProject;renderAll();switchView('tasks')});
  el.querySelectorAll('[data-home-task]').forEach((row,i)=>row.onclick=()=>openMyDayTask(dueTasks[i].project,dueTasks[i].id));
 }
-function switchView(view){if(view==='inbox'){window.myTasksFilter='noproject';window.myTasksProject='';window.myTasksDay=false;view='mytasks'}activeView=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('[data-project]').forEach(b=>b.classList.toggle('active',!['inbox','home','mytasks','people'].includes(view)&&b.dataset.project===activeProject));$('projectHeader').hidden=['inbox','home','mytasks','people'].includes(view);$('taskToolbar').hidden=view!=='tasks';$('standaloneNav').classList.toggle('active',view==='inbox');['board','overviewView','inboxView','myTasksView','roadmapView','documentsView','linksView','peopleView','homeView'].forEach((id,i)=>{let v=['tasks','overview','inbox','mytasks','roadmap','documents','links','people','home'][i];$(id).hidden=v!==view});$('myTasksNav').classList.toggle('active',view==='mytasks');$('viewFooter').textContent=({tasks:'Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности',overview:'Описание, цель, ожидаемый результат и ключевые показатели проекта',inbox:'Задачи без привязки к проектам',mytasks:'Задачи, назначенные тебе в доступных проектах',roadmap:'Этапы проекта и их прогресс · данные сохраняются в браузере',documents:'Документы проекта собраны из задач и добавленных материалов',links:'Ссылки, найденные в задачах, и добавленные вручную',people:'Сотрудники, назначенные ответственными в задачах',home:'Обзор портфеля и задач на основе текущих данных Kanban'})[view];if(view==='overview')renderOverview();if(view==='inbox')renderInbox();if(view==='mytasks')renderMyTasks();if(view==='roadmap')renderRoadmap();if(view==='documents')renderResources('documents');if(view==='links')renderResources('links');if(view==='people')renderPeople();if(view==='home')renderHomeDashboard()}
+function switchView(view){if(view==='inbox'){window.myTasksFilter='noproject';window.myTasksProject='';window.myTasksDay=false;view='mytasks'}activeView=view;if(view!=='structure')$('structureView').innerHTML='';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('[data-project]').forEach(b=>b.classList.toggle('active',!['inbox','home','mytasks','people'].includes(view)&&b.dataset.project===activeProject));$('projectHeader').hidden=['inbox','home','mytasks','people'].includes(view);$('taskToolbar').hidden=view!=='tasks';$('standaloneNav').classList.toggle('active',view==='inbox');['board','overviewView','inboxView','myTasksView','roadmapView','structureView','documentsView','linksView','peopleView','homeView'].forEach((id,i)=>{let v=['tasks','overview','inbox','mytasks','roadmap','structure','documents','links','people','home'][i];$(id).hidden=v!==view});$('myTasksNav').classList.toggle('active',view==='mytasks');$('viewFooter').textContent=({tasks:'Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности',structure:'Этапы, задачи и связи проекта · открой карточку, чтобы посмотреть историю и детали',overview:'Описание, цель, ожидаемый результат и ключевые показатели проекта',inbox:'Задачи без привязки к проектам',mytasks:'Задачи, назначенные тебе в доступных проектах',roadmap:'Этапы проекта и их прогресс · данные сохраняются в браузере',documents:'Документы проекта собраны из задач и добавленных материалов',links:'Ссылки, найденные в задачах, и добавленные вручную',people:'Сотрудники, назначенные ответственными в задачах',home:'Обзор портфеля и задач на основе текущих данных Kanban'})[view];if(view==='structure')renderProjectStructure();if(view==='overview')renderOverview();if(view==='inbox')renderInbox();if(view==='mytasks')renderMyTasks();if(view==='roadmap')renderRoadmap();if(view==='documents')renderResources('documents');if(view==='links')renderResources('links');if(view==='people')renderPeople();if(view==='home')renderHomeDashboard()}
 function migrateLegacyComments(){let changed=false;const fix=t=>{if(typeof t?.comment==='string'&&t.comment.includes('\\n')){t.comment=t.comment.replace(/\\n/g,'\n\n');changed=true}};try{data.forEach(p=>(p.tasks||[]).forEach(fix));(standaloneTasks||[]).forEach(fix)}catch(e){}if(changed)save();return changed}
 function renderAll(){migrateLegacyComments();try{mergeSharedIntoData()}catch(e){console.warn('Shared merge failed',e)}renderProjects();const projectArchiveTop=$('archiveProjectTop');if(projectArchiveTop)projectArchiveTop.hidden=!!active()?.shared; $('projectName').textContent=activeProject;$('crumbName').textContent=activeProject;$('subtitle').textContent='';renderOwners();renderBoard();switchView(activeView)}
 function savePendingTaskLinks(){
@@ -6070,6 +6548,8 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.17-03',date:'17.12.2026',title:'Структура внутри каждого проекта',items:['Открой вкладку «Структура» в проекте, чтобы видеть его этапы, задачи, подзадачи, чек-листы и пересечения, не покидая доску.','Поиск и фильтры помогают найти работу внутри дерева. Карточка открывается в исходном проекте; просмотр структуры не меняет задачи.']},
+ {v:'2026.12.17-02',date:'17.12.2026',title:'Направления, проекты и задачи на одной карте',items:['Открой «Карта продуктов → Структура», чтобы раскрыть направление до этапов, задач, подзадач и чек-листов. Направления берутся из групп проектов, состав можно изменить на личной карте.','В «Пересечениях» видны связи с другими проектами и общие источники. К задаче можно привязать зависимость от API внешней системы без отдельной доски.']},
  {v:'2026.12.17-01',date:'17.12.2026',title:'Карта продуктов и связи проектов',items:['В проекте открой «Связи»: общие документы, встречи и релизы появятся сами. Добавь зависимость или передачу данных и проверь, кого затронут изменения.','В сводке видны стадия, динамика задач и релизов, планы и результаты. Отчёт со схемой можно сохранить в PDF.','База знаний собирает материалы Канбана, текст и файлы. Напиши Джарвису «На карту: …», чтобы разобрать заметку перед сохранением.','В финансах сравниваются план и факт за месяц, квартал и год, затраты команды, конверсия и окупаемость. Годовые сценарии показаны отдельно.']},
  {v:'2026.12.16-08',date:'16.12.2026',title:'Вход по частям при обрыве связи',items:['Если загрузка данных проекта зависла, «Повторить загрузку» сразу запрашивает доску маленькими частями.','По ссылке с ?load=parts Канбан сразу использует сжатые части. Первая часть может загружаться дольше двух секунд.']},
  {v:'2026.12.16-07',date:'16.12.2026',title:'Быстрый вход в «Мои задачи»',items:['Проверка входа и загрузка доски идут одновременно. При повторном входе Канбан может открыть неизменившуюся доску без повторной загрузки, даже если в браузере остался старый черновик.','При медленной связи можно читать сохранённые задачи своего аккаунта, пока загружается актуальная версия. Редактирование доступно после проверки доски.']},
@@ -8030,6 +8510,13 @@ function jarvisDayProposals(request,apply) {
     if(busy||!text.trim()||!cloudStateReady||!account||account!==cloudSession?.user?.id)return;
     // Личные материалы и цифры не попадают в историю последующих диалогов с моделью.
     const note=text.trim().match(/^(?:добавь\s+)?на карту(?: продуктов)?\s*:\s*([\s\S]*)$/i);
+    const tree=text.trim().match(/^(?:покажи\s+)?структур[ау](?:\s+(направления))?(?:(?:\s*:\s*|\s+)(.*))?$/i);
+    if(tree){
+      input.value='';
+      const query=(tree[2]||'').replace(/[.!?]+$/,'');
+      openPortfolio({atlas:'tree',text:query,direction:tree[1]?query:''});
+      return;
+    }
     const graph=text.trim().match(/^(?:покажи\s+)?связи проекта(?:\s*:\s*|\s+)(.+)$/i);
     if(graph){
       input.value='';
