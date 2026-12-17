@@ -28,7 +28,9 @@ let remoteState = {
     { name: 'Alpha', tasks: [task(1, 'Первая'), task(2, 'Вторая')] },
     { name: 'Beta', tasks: [task(3, 'Чужая')] },
   ],
-  projectMeta: { Alpha: { projectDescription: 'описание' }, __meetings__: { list: [{ id: 'mlocal1', title: 'Планёрка', project: 'Alpha', projects: ['Alpha', 'Beta'] }] }, __myorder__: { list: ['Alpha\u00011', 'Beta\u00013'] } },
+  projectMeta: { Alpha: { projectDescription: 'описание', mapId:'project:a' }, Beta:{mapId:'project:b'},
+    __jarvis__:{atlas:{projectLinks:[{from:'project:a',to:'project:b',type:'flow',label:'Заказы'}]}},
+    __meetings__: { list: [{ id: 'mlocal1', title: 'Планёрка', project: 'Alpha', projects: ['Alpha', 'Beta'] }] }, __myorder__: { list: ['Alpha\u00011', 'Beta\u00013'] } },
   standaloneTasks: [],
   pins: ['Alpha\u00011'],
   projectOrder: ['Alpha', 'Beta'],
@@ -76,6 +78,7 @@ try {
   await page.locator('.friendly-dialog .btn.primary').click();
   await page.waitForFunction(() => !data.some((p) => p.name === 'Alpha') && archivedProjects.some((p) => p.name === 'Alpha'));
   assert(await page.evaluate(() => archivedProjects.find((p) => p.name === 'Alpha')?.tasks.length === 2), 'Archiving preserves all project tasks');
+  assert(await page.evaluate(()=>!atlasModel([],false,true).items.some(a=>a.projectLink)), 'Archived projects drop out of the graph');
   await page.evaluate(() => openArchive());
   await page.locator('[data-arch-restore="0"]').click();
   await page.waitForFunction(() => data.some((p) => p.name === 'Alpha' && p.tasks.length === 2) && !archivedProjects.some((p) => p.name === 'Alpha'));
@@ -101,6 +104,7 @@ try {
   assert(st.order.join() === 'Омега,Beta', `Order: ${st.order}`);
   assert(st.my.join() === 'Омега\u00011,Beta\u00013', `My order: ${st.my}`);
   assert(st.mt.project === 'Омега' && st.mt.projects.join() === 'Омега,Beta', `Meeting: ${JSON.stringify(st.mt)}`);
+  assert(await page.evaluate(()=>atlasModel([],false,true).items.find(a=>a.projectLink)?.title==='«Омега» передаёт в «Beta»'), 'Restored and renamed projects retain the original data flow');
   await page.waitForFunction(() => document.querySelector('#projects').textContent.includes('Омега'));
   await new Promise((r) => setTimeout(r, 500));
   const joined = patches.join('\n');
