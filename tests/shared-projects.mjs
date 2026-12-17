@@ -37,8 +37,9 @@ const db = {
         { id: 11, title: 'Shared one', status: 'Очередь', owner: '', end: '', description: '' },
         { id: 12, title: 'Shared two', status: 'В работе', owner: '', end: '', description: '' },
       ] },
-    ], projectMeta: { Team: { mapId:'project:local', milestones: [{name:'Этап',taskIds:[11],movedTaskKeys:['Personal\u00011']}], docs: [], links: [], extraStatuses: ['Ревью'] },
-      __jarvis__:{profiles:[{key:'project:local',product:'Личная карта',project:'Team',confirmedAt:'2026-12-15',examples:[]}]}
+    ], projectMeta: { Personal: {mapId:'project:mine'}, Team: { mapId:'project:local', milestones: [{name:'Этап',taskIds:[11],movedTaskKeys:['Personal\u00011']}], docs: [], links: [], extraStatuses: ['Ревью'] },
+      __jarvis__:{profiles:[{key:'project:local',product:'Личная карта',project:'Team',confirmedAt:'2026-12-15',examples:[]}],
+        atlas:{projectLinks:[{from:'project:mine',to:'project:local',type:'needs',label:'Личная зависимость'}]}}
     }, standaloneTasks: [], members: [] },
     [users['token-b'].id]: { data: [{ name: 'Mine', tasks: [] }], projectMeta: {}, standaloneTasks: [], members: [] },
   },
@@ -181,6 +182,9 @@ try {
   assert(!personalA.projectMeta.Team, 'Shared project columns must not stay in personal state');
   assert(!db.projects[0].meta.mapId && !JSON.stringify(db.projects).includes('Личная карта'), 'No private map key or product sent to collaborators');
   assert(personalA.projectMeta.__jarvis__.profiles[0].key==='shared:'+db.projects[0].id, 'Confirmation follows the project when sharing');
+  assert(personalA.projectMeta.__jarvis__.atlas.projectLinks[0].to==='shared:'+db.projects[0].id, 'Private dependencies follow the shared ID');
+  assert(!JSON.stringify(db.projects).includes('Личная зависимость'), 'Private dependencies must stay off the shared project');
+  assert(await a.page.evaluate(()=>atlasModel([],false,true).nodes.get('project:mine').edges.size===1),'Owner retains the private connection');
   assert(await a.page.evaluate(()=>portfolio().some(r=>r.p.shared&&r.confirmed&&r.product==='Личная карта')), 'Owner retains confirmation');
   await a.page.locator('#sharedInviteEmail').fill('stranger@example.test');
   await a.page.locator('#sharedInviteForm button[type="submit"]').click();
@@ -198,6 +202,7 @@ try {
   assert(await b.page.evaluate(() => { activeProject = 'Team'; return projectStatuses().includes('Ревью'); }), 'Member should get the project columns');
   assert(db.kanbanState[users['token-b'].id].data.every((p) => !p.shared && p.name !== 'Team'), 'Shared project must not leak into the member personal state');
   assert(await b.page.evaluate(()=>portfolio().every(r=>!r.confirmed)), 'Colleague starts with their own draft');
+  assert(await b.page.evaluate(()=>atlasModel([],false,true).items.every(a=>!a.projectLink)),'Colleague sees no private connections');
 
   // 3. Both edit different tasks at the same time — nothing is lost.
   await b.page.evaluate(() => { const t = data.find((p) => p.shared).tasks.find((x) => x.id === 11); t.description = 'Edited by member'; save(); });
