@@ -1490,6 +1490,39 @@ body[data-theme="pixel"]{--ws-radius:0px;--ws-bad:#ffb6b9;--ws-muted:#e0d9fa}
 body[data-theme="win95"]{--ws-radius:0px;--ws-muted:#383838;--ws-bad:#a21f2c}
 body[data-theme="cappuccino"]{--ws-bad:#ffede9;--ws-violet:#ffd9a0;--ws-accent:#ffedd2}
 body[data-theme="latte"]{--ws-violet:#a36645}
+/* «Гербарий» и «Обсерватория»: одна доска в дневной и вечерней палитрах. */
+body[data-theme="herbarium"]{
+  color-scheme:light;--bg:#f4f2e9;--card:#fffcf5;--ink:#263d34;--muted:#57695c;--line:#cbd1c0;
+  --blue:#476c51;--red:#993b36;--theme-side:#e9eddf;--theme-column:#e9e9de;--theme-priority:#994528;--theme-milestone:#92672d;
+  --ws-violet:#677d5c;
+  --theme-motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23e0e8d8' stroke='%23476c51' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M7 30Q22 14 24 2M13 23Q4 20 5 11Q14 13 13 23ZM18 16Q12 11 15 4Q22 8 18 16ZM16 20Q20 11 29 12Q26 20 16 20ZM22 10Q21 4 28 1Q29 7 22 10Z'/%3E%3C/svg%3E");
+}
+body[data-theme="observatory"]{
+  color-scheme:dark;--bg:#171d2c;--card:#242d40;--ink:#ecedf6;--muted:#b3bed1;--line:#3a465e;
+  --blue:#c5b8f5;--red:#ffa9b1;--theme-side:#202839;--theme-column:#1c2333;--theme-priority:#ffd38b;--theme-milestone:#e8bc70;
+  --selected-ink:#231e35;--ws-violet:#b3a5de;
+  --theme-motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='m3 24 7-11 9 5 9-14' fill='none' stroke='%23b3a5de' stroke-width='1.5'/%3E%3Cg fill='%23c5b8f5'%3E%3Ccircle cx='3' cy='24' r='2'/%3E%3Ccircle cx='10' cy='13' r='2'/%3E%3Ccircle cx='19' cy='18' r='2'/%3E%3C/g%3E%3Ccircle cx='28' cy='4' r='2.5' fill='%23ffd38b'/%3E%3C/svg%3E");
+}
+body:is([data-theme=herbarium],[data-theme=observatory]){
+  --selected-bg:var(--blue);--ws-bad:var(--red);accent-color:var(--blue);background:var(--bg);color:var(--ink);
+  & :is(.app,.main,.toolbar,.footer){background:var(--bg);color:var(--ink);border-color:var(--line)}
+  & :is(.sidebar,.projecthead,.auth-tabs){background:var(--theme-side);color:var(--ink);border-color:var(--line)}
+  & .column{background:var(--theme-column);border-color:var(--line)}
+  & :is(.top,.task,.mytask-list,.milestone,.milestone-task,.resource,.home-panel,.home-stat,.auth-card,.qn-panel){background:var(--card);color:var(--ink);border-color:var(--line)}
+  & :is(.brand,.projecttitle,.tasktitle,.stat b,.project,.milestone-title,.auth-brand,.auth-card h2){color:var(--ink)}
+  & :is(.tab,.meta,.mini,.subtitle,.colcount,.add,.count,.empty,.plus,.auth-status,.auth-description){color:var(--muted)}
+  & :is(.btn,.smallbtn,.topsearch,.account-chip),& :is(.toolbar,.field) :is(input,textarea,select){background:var(--card);color:var(--ink);border-color:var(--line)}
+  & .btn.primary{background:var(--blue);color:var(--selected-ink,#fff);border-color:var(--blue)}
+  & :is(.project:hover,.project.active,.tag,.milestone-num,.avatar,.auth-tab.active){background:color-mix(in srgb,var(--blue) 12%,var(--card));color:var(--blue)}
+  & .project.active{box-shadow:inset 3px 0 var(--blue)}
+  & .tab.active{border-bottom:2px solid var(--blue);color:var(--blue)}
+  & :is(.task:hover,.task.selected){border-color:var(--blue)}
+  & .btn.danger,& .smallbtn.danger{color:var(--red)}
+  & .auth-screen{background:linear-gradient(135deg,var(--bg),var(--theme-side))}
+  & :focus-visible{outline-color:var(--blue)}
+  & .priority-mark:is([data-level="4"],[data-level="5"]){color:var(--theme-priority)}
+  & :is(.projecttitle,#mbProjectName)::before{content:'';display:inline-block;vertical-align:-.12em;width:1em;height:1em;margin-right:.35em;background:var(--theme-motif) center/contain no-repeat}
+}
 body[data-theme="lamp"] #taskStream{
   .st-queue{--st:#56524f;--stbg:#e2dfdc}
   .st-progress{--st:#345978;--stbg:#dce4e9}
@@ -1497,7 +1530,7 @@ body[data-theme="lamp"] #taskStream{
   .st-done{--st:#3e634e;--stbg:#dce6de}
   .st-custom{--st:#825135;--stbg:#ece0d6}
 }
-body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) #taskStream{
+body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme=observatory]) #taskStream{
   --ws-progress:#a7cdff;
   .st-queue{--st:#e2e8f5;--stbg:#394052}
   .st-progress{--st:#bbd6ff;--stbg:#213e68}
@@ -2287,6 +2320,13 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .atlas-map .atlas-box{margin:0}
 .atlas-canvas{position:relative;border-radius:calc(var(--ws-radius)*1.5);border:1px solid var(--line);background:radial-gradient(var(--line) .85px,transparent 1px) 0 0/16px 16px,var(--ws-soft);min-width:0}
 .atlas-canvas>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.atlas-milestone{display:none}
+body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{display:block;margin:8px 0;color:var(--ws-muted);font-size:13px;overflow-wrap:anywhere}
+.atlas-milestone::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--theme-milestone)}
+@media screen{
+  body[data-theme=observatory] .atlas-canvas{background:radial-gradient(var(--ws-violet) .8px,transparent 1px) 7px 5px/73px 61px,radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/29px 31px,var(--theme-column)}
+  body[data-theme=observatory] .atlas-canvas>svg{--ws-muted:var(--ws-violet)}
+}
 .atlas-canvas .atlas-node{position:absolute;transform:translate(-50%,-50%);width:29%;padding:10px 8px;background:var(--ws-surface);border:1px solid var(--line);color:var(--ink);border-radius:calc(var(--ws-radius)*1.5);box-shadow:0 3px 10px #1628540a;line-height:1.3;text-align:center}
 .atlas-canvas button:hover,.atlas-canvas [aria-pressed=true]{border-color:var(--ws-accent);box-shadow:0 0 0 2px var(--ws-tint)}
 .atlas-node b,.atlas-node small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2525,7 +2565,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
   <button class="btn" id="teamTopButton" type="button" title="Участники Kanban">Участники</button>
   <select class="btn theme-toggle" id="themeToggle" aria-label="Тема оформления" title="Тема оформления">
     <option value="light">Классика</option><option value="dark">Тёмная</option><option value="lamp">Ламповая</option>
-    <optgroup label="Ещё темы"><option value="latte">Латте</option><option value="cappuccino">Капучино</option><option value="pixel">Пиксель-арт</option><option value="win95">Windows 95</option></optgroup>
+    <optgroup label="Ещё темы"><option value="herbarium">Гербарий</option><option value="observatory">Обсерватория</option><option value="latte">Латте</option><option value="cappuccino">Капучино</option><option value="pixel">Пиксель-арт</option><option value="win95">Windows 95</option></optgroup>
   </select>
   <button class="account-chip" id="cloudButton" type="button" aria-label="Аккаунт"><span class="account-avatar" id="accountAvatar">V</span><span class="account-chip-label"><strong id="accountName">Аккаунт</strong><small id="accountSub">Войти</small></span></button>
   <button class="btn notif-bell" id="notifButton" type="button" aria-label="Уведомления" aria-haspopup="dialog" aria-expanded="false" hidden><span class="notif-badge" id="notifBadge" hidden></span></button>
@@ -4486,6 +4526,10 @@ function atlasModel(releases,report=false,byProject=false){
     for(const ms of atlasList(m.milestones)){
       const a=item(n,{kind:'Этап',project,title:ms.name,text:[ms.status,ms.start,ms.end].filter(Boolean).join(' · '),planned:ms.status!=='Готово'});
       bind(a,ms);
+      if(a.planned)for(const value of [ms.start,ms.end]){
+        const day=dateKey(value);
+        if(atlasDate(day)&&day>=today&&(!n.nextMilestone||day<n.nextMilestone.day))n.nextMilestone={day,title:ms.name};
+      }
     }
     for(const k of atlasList(m.keyNotes))if(k.text)item(n,{kind:'Заметка',project,title:k.text.slice(0,100),text:k.text,date:atlasDay(k.created)});
   }
@@ -4696,7 +4740,8 @@ function atlasEdges(n,selected,mode){
     <select id="atlasMode" class="push" aria-label="Какие связи показывать">${[['','Все связи'],['now','Текущие'],['plan','Планы'],['impact','Кого затронет изменение']].map(([v,t])=>`<option value="${v}" ${mode===v?'selected':''}>${t}</option>`).join('')}</select></div>
     ${impact?`<div class="atlas-impact"><b>Кого предупредить при изменении «${esc(n.name)}»</b><br><small>Получатели данных и зависимые узлы в пределах двух шагов, включая планы. Указаны команды и ответственные по открытым задачам.</small>
       <ul>${[...affected].map(x=>`<li>${esc(x.name)}${people(x)?' — '+esc(people(x)):''}</li>`).join('')||'<li>Направленных зависимостей пока нет.</li>'}</ul></div>`:''}
-    <div class="atlas-map">${atlasDiagram(n,edges,chosen)}
+    <div class="atlas-map"><div>${atlasDiagram(n,edges,chosen)}
+      ${n.nextMilestone?`<p class="atlas-milestone">Ближайший этап · ${esc(n.nextMilestone.title)} · ${atlasDateText(n.nextMilestone.day)}</p>`:''}</div>
     <div class="atlas-box">${chosen?`<h3>${esc(chosen.to.name)}</h3>
       <div class="atlas-row"><button type="button" class="btn" data-focus="${esc(chosen.to.key)}">В центр</button>${chosen.to.row?`<button class="btn" data-board="${esc(chosen.to.key)}">К задачам</button>`:chosen.to.product?`<button class="btn" data-overview="${esc(chosen.to.key)}">Сводка</button>`:''}</div>
       ${[...evidence].map(([a,links])=>`<div class="atlas-reason">${links.map(e=>`<small>${e.planned?'План · ':''}${atlasRelation(e)}</small><b>${esc(e.label)}</b>`).join('')}${atlasSource(a)}</div>`).join('')}`:
@@ -6518,9 +6563,10 @@ $('cloudChangePassword').onclick=()=>{
 };
 const themeToggle=$('themeToggle');
 function applyTheme(theme){
- const themes=['light','dark','win95','lamp','pixel','latte','cappuccino'];
- if(!themes.includes(theme))theme='light';
- document.body.dataset.theme=theme;document.body.classList.toggle('dark-theme',theme==='dark');themeToggle.value=theme;
+ themeToggle.value=theme;
+ if(!themeToggle.value)themeToggle.value='light';
+ theme=themeToggle.value;
+ document.body.dataset.theme=theme;document.body.classList.toggle('dark-theme',theme==='dark'||theme==='observatory');
  try{localStorage.setItem('fintech-kanban-theme',theme)}catch{}
 }
 try{applyTheme(localStorage.getItem('fintech-kanban-theme')||'light')}catch{applyTheme('light')}
@@ -6548,6 +6594,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.21-01',date:'21.12.2026',title:'Гербарий и Обсерватория',items:['В меню «Аккаунт → Оформление → Ещё темы» появились две палитры: светлая льняная и тёмная с лавандовым акцентом. Выбор сохраняется на устройстве.','Высокий и критический приоритеты выделены цветом. На карте связей под схемой отмечен ближайший этап дорожной карты с датой.']},
  {v:'2026.12.17-03',date:'17.12.2026',title:'Структура внутри каждого проекта',items:['Открой вкладку «Структура» в проекте, чтобы видеть его этапы, задачи, подзадачи, чек-листы и пересечения, не покидая доску.','Поиск и фильтры помогают найти работу внутри дерева. Карточка открывается в исходном проекте; просмотр структуры не меняет задачи.']},
  {v:'2026.12.17-02',date:'17.12.2026',title:'Направления, проекты и задачи на одной карте',items:['Открой «Карта продуктов → Структура», чтобы раскрыть направление до этапов, задач, подзадач и чек-листов. Направления берутся из групп проектов, состав можно изменить на личной карте.','В «Пересечениях» видны связи с другими проектами и общие источники. К задаче можно привязать зависимость от API внешней системы без отдельной доски.']},
  {v:'2026.12.17-01',date:'17.12.2026',title:'Карта продуктов и связи проектов',items:['В проекте открой «Связи»: общие документы, встречи и релизы появятся сами. Добавь зависимость или передачу данных и проверь, кого затронут изменения.','В сводке видны стадия, динамика задач и релизов, планы и результаты. Отчёт со схемой можно сохранить в PDF.','База знаний собирает материалы Канбана, текст и файлы. Напиши Джарвису «На карту: …», чтобы разобрать заметку перед сохранением.','В финансах сравниваются план и факт за месяц, квартал и год, затраты команды, конверсия и окупаемость. Годовые сценарии показаны отдельно.']},
@@ -9983,7 +10030,7 @@ document.addEventListener('keydown',e=>{
     if(jarvisMode()!=='normal')document.querySelector('.jarvis-popup')?.remove();
     save();if(activeView==='mytasks')renderWorkspaceAside(workspaceContext());
   };
-  const samples={light:'#fff #e3ecff #2459d9',dark:'#1d293b #101827 #99c6ff',lamp:'#eeeae5 #dcd5cd #864e40',latte:'#fffaf3 #e7d5be #80502c',cappuccino:'#7a5444 #4a2d24 #ffedd2',pixel:'#413a5e #2d2840 #d8caff',win95:'#dfdfdf #008080 #000080'};
+  const samples={light:'#fff #e3ecff #2459d9',dark:'#1d293b #101827 #99c6ff',lamp:'#eeeae5 #dcd5cd #864e40',herbarium:'#fffcf5 #e9eddf #476c51',observatory:'#242d40 #171d2c #c5b8f5',latte:'#fffaf3 #e7d5be #80502c',cappuccino:'#7a5444 #4a2d24 #ffedd2',pixel:'#413a5e #2d2840 #d8caff',win95:'#dfdfdf #008080 #000080'};
   const swatches=document.createElement('div');swatches.id='themeSamples';
   swatches.setAttribute('role','group');swatches.setAttribute('aria-labelledby','themeTitle');
   swatches.innerHTML=`<div class="theme-grid"></div><details><summary>${wsIcon('down')}${esc(themeToggle.querySelector('optgroup').label)}<span></span></summary><div class="theme-grid"></div></details>`;

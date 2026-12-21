@@ -196,10 +196,10 @@ try{
   assert.ok(await $('#themeToggle').isHidden(),'Only one theme picker should be visible');
   assert.deepEqual(await visibleThemes(),primaryThemes);
   assert.equal(await moreThemes.innerText(),'Ещё темы');
-  for(const theme of ['light','dark','lamp','latte','pixel','cappuccino','win95']){
+  for(const theme of ['light','dark','lamp','latte','herbarium','observatory','pixel','cappuccino','win95']){
     if(theme==='latte'){
       await moreThemes.press('Enter');
-      assert.equal((await visibleThemes()).length,7);
+      assert.equal((await visibleThemes()).length,9);
     }
     await $(`#themeSamples [value=${theme}]`).click();
     assert.equal(await $('body').getAttribute('data-theme'),theme);
