@@ -173,6 +173,34 @@ try {
   await page.locator('.friendly-dialog button[type=submit]').click();
   await page.locator('#projects .proj-group-head[data-group="Ещё"] [data-gdel]').click();
   assert(!(await heads()).includes('Ещё'), 'Empty group deleted by the cross');
+  // С длинным портфелем проверяем именно видимую область проектов, а не высоту всего меню.
+  await page.evaluate(()=>{
+    for(let i=1;i<=30;i++){
+      const name='Тестовый проект '+i;
+      data.push({name,tasks:[]});
+      projectMeta[name]={group:'Группа '+Math.ceil(i/5)};
+    }
+    renderProjects();
+  });
+  for(const height of [950,768]){
+    await page.setViewportSize({width:1440,height});
+    const layout=await page.evaluate(()=>{
+      const list=document.querySelector('#projects'),side=list.closest('.sidebar');
+      list.scrollTop=0;
+      const bounds=list.getBoundingClientRect();
+      const rows=[...list.querySelectorAll('.project')].map(e=>e.getBoundingClientRect());
+      const count=rows.filter(r=>r.height&&r.top>=bounds.top&&r.bottom<=bounds.bottom).length;
+      const tools=document.querySelector('#workspaceTools').getBoundingClientRect();
+      list.scrollTop=list.scrollHeight;
+      const last=list.lastElementChild.getBoundingClientRect(),account=document.querySelector('#workspaceAccount').getBoundingClientRect();
+      return {space:list.clientHeight,count,lastReachable:last.bottom<=bounds.bottom+1,scrolled:list.scrollTop>0,
+        toolsFixed:tools.top===document.querySelector('#workspaceTools').getBoundingClientRect().top,
+        fits:account.bottom<=innerHeight+1&&side.scrollHeight<=side.clientHeight+1};
+    });
+    console.log(`Sidebar ${height}px: project list ${layout.space}px, ${layout.count} complete project rows`);
+    assert(layout.space>=height*.40&&layout.count>=(height===950?10:7),`Projects need room at ${height}px: ${JSON.stringify(layout)}`);
+    assert(layout.lastReachable&&layout.scrolled&&layout.toolsFixed&&layout.fits,'All projects are reachable without scrolling tools or account off screen');
+  }
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Project groups OK: menu, header, collapse, saved, checklist Enter/Esc');
 } finally {
