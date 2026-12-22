@@ -156,8 +156,7 @@ try {
   await page.waitForFunction(()=>standaloneTasks.some(t=>t.title==='Отчёт из окна создания'&&t.attachments?.[0].name==='Сводка.HTM'));
   assert(sources.size===2,'HTML reports use separate storage keys');
   // Личный материал можно создать без задачи и связать позже, не копируя оригинал.
-  await page.locator('#qnTopButton').click();
-  await page.locator('#qnPop [data-open-materials]').click();
+  await page.locator('#workspaceTools').getByRole('button',{name:'Материалы',exact:true}).click();
   const materials=page.locator('#noteMaterials');
   const saveMaterial=()=>materials.getByRole('button',{name:'Сохранить',exact:true}).click();
   await materials.locator('[data-material-new]').click();
@@ -173,7 +172,14 @@ try {
   await savedMaterial.waitFor();
   assert(await page.evaluate(()=>personalMaterials().length===1&&!personalMaterials()[0].links.length),'File-only material needs no binding');
   await savedMaterial.click();
-  await materials.locator('#materialText').fill('Согласованные тарифы\nСправка для нескольких проектов.');
+  const slides='https://docs.google.com/presentation/d/demo/edit?slide=id.p2&mode=edit#slide=id.p2';
+  await context.route('https://docs.google.com/**',r=>r.fulfill({contentType:'text/html',body:'<title>Демо</title>'}));
+  await materials.locator('#materialText').fill('Согласованные тарифы\nСправка для нескольких проектов.\n\n'+slides);
+  const openSlides=root=>root.getByRole('link',{name:/Открыть презентацию/});
+  assert(await openSlides(materials).getAttribute('href')===slides,'Pasting a presentation into the note preserves its slide address');
+  await materials.locator('#materialUrl').fill(slides);
+  assert(await openSlides(materials).count()===1,'The same URL in both fields has one action');
+  await materials.locator('#materialUrl').fill('');
   await materials.locator('summary').click();
   await materials.locator('#materialSearch').fill('Бета');
   await materials.getByLabel('Бета',{exact:true}).check();
@@ -184,12 +190,14 @@ try {
   await page.evaluate(()=>cloudWriteNow());
   await page.reload();await page.locator('.app').waitFor();
   await page.evaluate(()=>{activeProject='Бета';switchView('documents');renderAll()});
+  assert(await openSlides(page.locator('#documentsView')).getAttribute('href')===slides,'Text with no URL field works on the project after reload');
   await page.locator('#documentsView [data-material-note]').click();
   const [materialDownload]=await Promise.all([page.waitForEvent('download'),materials.getByRole('button',{name:/Скачать · Общая справка/}).click()]);
   assert(materialDownload.suggestedFilename()==='Общая справка.html'&&bytes.equals(await readFile(await materialDownload.path())),'Linked document downloads original bytes after reload');
   await materials.locator('[data-material-close]').click();
   await page.evaluate(()=>{activeProject='Альфа';switchView('tasks');renderAll()});
   await page.locator('#board .tasktitle',{hasText:'T Альфа'}).click();
+  assert(await openSlides(page.locator('#dLinks')).getAttribute('href')===slides,'Linked task offers the same slide link');
   await page.locator('#dLinks [data-material-note]').click();
   assert((await materials.locator('#materialText').inputValue()).includes('Справка для нескольких проектов.'),'Task opens the same editable material');
   assert(uploads.length===beforeMaterials+1&&await page.evaluate(()=>personalMaterials().length===1&&personalMaterials()[0].links.length===2&&
@@ -208,6 +216,27 @@ try {
   await saveMaterial();
   await materials.getByRole('button',{name:'Личная запись без вложения',exact:true}).waitFor();
   assert(await page.evaluate(()=>personalMaterials().some(m=>m.text==='Личная запись без вложения'&&!m.links.length&&!m.files.length)),'Text-only notes do not require a project or a file');
+  const [slidePage]=await Promise.all([context.waitForEvent('page'),openSlides(materials).click()]);
+  await slidePage.waitForURL(slides);
+  await slidePage.close();
+  await materials.locator('[data-material-new]').click();
+  const urlInput=materials.getByLabel('Ссылка на презентацию или документ');
+  await urlInput.fill('file:///example.pdf');await saveMaterial();
+  await materials.getByRole('alert').filter({hasText:'Укажи веб-ссылку'}).waitFor();
+  const doc='https://example.test/plan.pdf?version=2#page=3';
+  await urlInput.fill(doc);await saveMaterial();
+  await materials.getByRole('button',{name:doc,exact:true}).click();
+  assert(await urlInput.inputValue()===doc,'A URL alone can be saved and reopened for editing');
+  await materials.locator('#materialText').fill('Обновлённый план');
+  await urlInput.fill('');await saveMaterial();
+  assert(!await materials.locator(`a[href="${doc}"]`).count(),'Clearing an explicit URL removes its action');
+  assert(uploads.length===beforeMaterials+1,'Web links never upload a file');
+  await materials.locator('[data-material-close]').click();
+  await page.locator('#closeDrawer').click();
+  await page.locator('#mobileBar [data-mb="more"]').click();
+  await page.locator('#mobileTools').getByRole('button',{name:'Материалы',exact:true}).click();
+  await materials.getByRole('button',{name:'Обновлённый план',exact:true}).waitFor();
+  assert(await page.locator('#qnPop').isHidden(),'Materials open directly from the phone menu');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Attachments and personal materials OK: upload, download, links, reload and mobile layout');
 } finally {
