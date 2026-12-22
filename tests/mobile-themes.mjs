@@ -26,7 +26,7 @@ function assert(condition, message) {
 const session = { access_token: 'mock-access-token', refresh_token: 'r', user: { id: '00000000-0000-4000-8000-000000000001', email: 'owner@example.test', user_metadata: {} } };
 const task = (id, title, status) => ({ id, title, status, owner: 'Яковлев В.', end: '', start: '', description: '', comment: '' });
 const remoteState = {
-  data: [{ name: 'Main', tasks: [task(1, 'Первая задача', 'Очередь'), task(2, 'Вторая задача', 'В работе')] }],
+  data: [{ name: 'Main', tasks: [{...task(1, 'Первая задача', 'Очередь'), priority:4}, {...task(2, 'Вторая задача', 'В работе'), priority:5}] }],
   projectMeta: {},
   standaloneTasks: [],
   members: [{ name: 'Яковлев В.', email: 'owner@example.test', linked: true }],
@@ -87,6 +87,24 @@ try {
   assert(lum(colors.latte.bg) > 0.85 && lum(colors.latte.card) > lum(colors.latte.bg), `Latte should be light with lighter cards: ${JSON.stringify(colors.latte)}`);
   assert(lum(colors.cappuccino.bg) > 0.15 && lum(colors.cappuccino.bg) < 0.3 && lum(colors.cappuccino.card) > lum(colors.cappuccino.bg) && lum(colors.cappuccino.ink) > 0.9, `Cappuccino should be a chocolate brown with light text: ${JSON.stringify(colors.cappuccino)}`);
   assert(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\)$/.test(colors.latte.bg) && colors.latte.bg.match(/\d+/g).map(Number).every((v, i, a) => i === 0 || v <= a[0]), 'Latte background should be warm, not blue');
+  for (const [theme,name,bg,card,accent] of [
+    ['herbarium','Гербарий','rgb(244, 242, 233)','rgb(255, 252, 245)','rgb(153, 69, 40)'],
+    ['observatory','Обсерватория','rgb(23, 29, 44)','rgb(36, 45, 64)','rgb(255, 211, 139)'],
+  ]) {
+    await d.page.locator('#cloudButton').click();
+    await d.page.locator('#themeSamples summary').click();
+    await d.page.getByRole('button',{name,exact:true}).click();
+    await d.page.reload();
+    await d.page.locator('.app').waitFor();
+    await d.page.evaluate(() => { activeProject='Main'; switchView('tasks'); renderAll(); });
+    const restored = await d.page.evaluate(() => ({
+      theme:document.body.dataset.theme, bg:getComputedStyle(document.querySelector('.main')).backgroundColor,
+      card:getComputedStyle(document.querySelector('#board .task')).backgroundColor,
+      priorities:['4','5'].map(n=>getComputedStyle(document.querySelector(`#board .priority-mark[data-level="${n}"]`)).color),
+    }));
+    assert(restored.theme===theme && restored.bg===bg && restored.card===card && restored.priorities.every(c=>c===accent),
+      `Restored board palette for ${name}: ${JSON.stringify(restored)}`);
+  }
   // Measure actual foreground/background pairs in the task list and employee picker.
   const checkThemeContrast = () => {
     const luminance = css => {

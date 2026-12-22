@@ -37,12 +37,12 @@ const session = {
   expires_in: 3600,
   user: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'owner@example.test', app_metadata: {}, user_metadata: {} },
 };
-const task = (id, title, status, owner, end, comment = '') => ({ id, title, start: '', end, status, owner, description: '', comment, link: '', mt: '' });
+const task = (id, title, status, owner, end, comment = '', extra = {}) => ({ id, title, start: '', end, status, owner, description: '', comment, link: '', mt: '', ...extra });
 const remoteState = {
   data: [{ name: 'Extras project', tasks: [
-    task(1, 'Overdue mine', 'В работе', 'Яковлев В.', ru(yesterday), '22.10.2026, 10:00:00 — Первый комментарий\n\n23.10.2026, 11:00:00 — Второй <b>комментарий</b>'),
+    task(1, 'Overdue mine', 'В работе', 'Яковлев В.', ru(yesterday), '22.10.2026, 10:00:00 — Первый комментарий\n\n23.10.2026, 11:00:00 — Второй <b>комментарий</b>', { priority: 5 }),
     task(2, 'Due today mine', 'Очередь', 'Яковлев В.', ru(today)),
-    task(3, 'Someone else', 'Очередь', 'Сухов Е.', ru(yesterday)),
+    task(3, 'Someone else', 'Очередь', 'Сухов Е.', ru(yesterday), '', { priority: 4 }),
     task(4, 'Done overdue', 'Готово', 'Яковлев В.', ru(yesterday)),
     task(5, 'Later mine', 'На анализе', 'Яковлев В.', ru(nextWeek)),
   ] }],
@@ -96,6 +96,20 @@ try {
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.locator('#projects [data-project="Extras project"]').click();
+
+  // 0. Priority can be marked, filtered and used for board ordering.
+  assert(await page.locator('[data-quick-filter="priority"]').isVisible(), 'The board should expose the high-priority filter');
+  await page.locator('[data-quick-filter="priority"]').click();
+  assert(await page.locator('#board article.task').count() === 2, 'The priority filter should show priorities 4 and 5');
+  assert((await page.locator('#board').textContent()).includes('Overdue mine') && (await page.locator('#board').textContent()).includes('Someone else'), 'The priority filter should retain marked tasks');
+  await page.locator('[data-quick-filter="priority"]').click();
+  await page.locator('#sortFilter').selectOption('priority');
+  const priorityOrder = await page.locator('#board article.task').evaluateAll((cards) => cards.map((card) => card.dataset.id));
+  assert(priorityOrder[0] === '3' && priorityOrder[1] === '2' && priorityOrder[2] === '1', `Priority sort should order cards inside columns: ${priorityOrder}`);
+  await page.locator('article.task[data-id="2"] .priority-button').click();
+  await page.locator('#workspaceMenu [data-priority="5"]').click();
+  assert((await page.locator('#board article.task[data-id="2"] .priority-button').getAttribute('aria-label')).includes('5 из 5'), 'A task priority should be editable from the card');
+  await page.locator('#sortFilter').selectOption('source');
 
   // 1. Columns can be reordered and the order is saved per project.
   const columnOrder = () => page.locator('#board .column').evaluateAll((cols) => cols.map((c) => c.dataset.status));
