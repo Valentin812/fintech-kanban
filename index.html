@@ -1736,6 +1736,8 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel]) .priority-
   html[data-layout="rows"] #board .priority-button{order:5}
 }
 .priority-button:is(:hover,:focus-visible) .priority-mark{box-shadow:0 0 0 1px currentColor}
+.priority-value{color:var(--ink);font:600 12px/1 system-ui}
+@media(max-width:700px){.priority-button .priority-mark{width:24px}}
 #workspaceMenu .priority-heading{color:var(--ws-muted);font-size:12px;font-weight:600;padding:7px 12px}
 #workspaceMenu .priority-choice{display:flex;align-items:center;gap:10px;min-width:210px;min-height:42px;padding:7px 10px;font-size:14px}
 #workspaceMenu .priority-choice[aria-pressed=true]{background:var(--ws-tint);font-weight:600}
@@ -4004,30 +4006,33 @@ document.addEventListener('visibilitychange',refreshDeadlineView);
 const priorityLevels=[5,4,3,2,1],priorityLabels=['Не указан','Низкий','Ниже среднего','Обычный','Высокий','Критический'];
 const priorityOptions=priorityLevels.map(n=>`<option value="${n}">${n} · ${priorityLabels[n]}</option>`).join('');
 for(const id of ['newPriority','standalonePriority','dPriority'])$(id).innerHTML=priorityOptions;
-function taskPriority(t){
-  const n=Number(t.crm?t.crm.priority:t.important?5:t.priority);
-  return priorityLevels.includes(n)?n:t.crm?0:3;
+function priorityLevel(value){const n=Number(value);return priorityLevels.includes(n)?n:0}
+function chosenTaskPriority(t){return t.important?5:priorityLevel(t.priority)}
+function taskPriority(t){return chosenTaskPriority(t)||(t.crm?priorityLevel(t.crm.priority):3)}
+function taskCritical(t){return taskPriority(t)===5}
+function crmPriorityLabel(t){
+  const n=priorityLevel(t.crm.priority);
+  return 'Как в CRM: '+(n?n+' · ':'')+priorityLabels[n];
 }
-function taskCritical(t){return !!t.important||taskPriority(t)===5}
 // Прежний флаг «Важная» нужен также Джарвису и Telegram.
 function priorityFields(n){
   if(n===5)return {priority:5,important:true};
   return priorityLevels.includes(n)&&n!==3?{priority:n}:{};
 }
 function changeTaskPriority(t,n){
-  if(!t||t.crm||!priorityLevels.includes(n)||n===taskPriority(t))return;
+  if(!t||!(priorityLevels.includes(n)||t.crm&&n===0))return;
   delete t.priority;delete t.important;
   Object.assign(t,priorityFields(n));
+  if(n===3)t.priority=n;
   save();
   if(currentDrawerTask()===t)syncDrawerFlags();
   refreshAfterTaskChange();
 }
 function syncDrawerPriority(t){
-  const select=$('dPriority'),n=taskPriority(t);
-  select.disabled=!!t.crm;
-  select.labels[0].textContent=t.crm?'Приоритет в CRM':'Приоритет';
-  select.innerHTML=n?priorityOptions:'<option value="0">Не указан</option>';
-  select.value=String(n);
+  const select=$('dPriority');
+  select.labels[0].textContent=t.crm?'Мой приоритет':'Приоритет';
+  select.innerHTML=(t.crm?`<option value="0">${crmPriorityLabel(t)}</option>`:'')+priorityOptions;
+  select.value=String(t.crm?chosenTaskPriority(t):taskPriority(t));
 }
 $('dPriority').onchange=e=>changeTaskPriority(currentDrawerTask(),Number(e.target.value));
 function priorityMark(n){
@@ -4035,18 +4040,17 @@ function priorityMark(n){
   return `<svg class="priority-mark" data-level="${n}" viewBox="0 0 32 26" aria-hidden="true">${bars}</svg>`;
 }
 function priorityButton(t){
-  const n=taskPriority(t),label=`Приоритет${t.crm?' в CRM':''}: ${n?n+' из 5 · ':''}${priorityLabels[n]}`;
-  return `<button type="button" class="priority-button" data-row-action="priority" title="${label}" aria-label="${label}" aria-haspopup="true">${priorityMark(n)}</button>`;
+  const n=taskPriority(t),label=`${t.crm&&chosenTaskPriority(t)?'Мой приоритет':t.crm?'Приоритет в CRM':'Приоритет'}: ${n?n+' из 5 · ':''}${priorityLabels[n]}`;
+  return `<button type="button" class="priority-button" data-row-action="priority" title="${label} · Нажмите, чтобы изменить" aria-label="${label}" aria-haspopup="true">${priorityMark(n)}<span class="priority-value">${n||'—'}</span></button>`;
 }
 function showPriorityMenu(task,trigger,lookup){
-  const menu=$('workspaceMenu'),n=taskPriority(task);
-  menu.innerHTML=`<div class="priority-heading">${task.crm?'Приоритет в CRM':'Приоритет'}</div>`;
+  const menu=$('workspaceMenu'),n=task.crm?chosenTaskPriority(task):taskPriority(task);
+  menu.innerHTML=`<div class="priority-heading">${task.crm?'Мой приоритет · только в Канбане':'Приоритет задачи'}</div>`+
+    priorityLevels.map(level=>`<button type="button" class="priority-choice" data-priority="${level}" aria-label="${level} из 5 · ${priorityLabels[level]}" aria-pressed="${level===n}">${priorityMark(level)}${priorityLabels[level]}</button>`).join('');
   if(task.crm){
     const url=window.__crm?.taskLink(task.crm.id,task.crm.productId)||(task.linkTitle==='Открыть CRM'&&task.link);
-    menu.innerHTML+=`<div class="priority-choice">${priorityMark(n)}${priorityLabels[n]}</div>`+
-      (url&&/^https?:\/\//i.test(url)?`<a class="priority-source" href="${esc(url)}" target="_blank" rel="noopener">Открыть задачу в CRM ↗</a>`:'<div class="priority-heading">Меняется в CRM</div>');
-  }else{
-    menu.innerHTML+=priorityLevels.map(level=>`<button type="button" class="priority-choice" data-priority="${level}" aria-label="${level} из 5 · ${priorityLabels[level]}" aria-pressed="${level===n}">${priorityMark(level)}${priorityLabels[level]}</button>`).join('');
+    menu.innerHTML+=`<button type="button" class="priority-choice" data-priority="0" aria-pressed="${!n}">${crmPriorityLabel(task)}</button>`+
+      (url&&/^https?:\/\//i.test(url)?`<a class="priority-source" href="${esc(url)}" target="_blank" rel="noopener">Открыть задачу в CRM ↗</a>`:'');
   }
   menu.onclick=e=>{
     const choice=e.target.closest('button,a');if(!choice)return;
@@ -5908,16 +5912,19 @@ function renderMyDay(el,ctx) {
   const {all,mine,delegated,hidden,names}=ctx;
   mine.sort(workspaceByDate);
   const urgent = t => taskDueDays(t)<=0;
-  const critical = taskCritical;
-  const control=delegated.filter(t=>urgent(t)||critical(t)).sort(workspaceByDate);
+  const control=delegated.filter(t=>urgent(t)||taskCritical(t)).sort(workspaceByDate);
+  const inbox=all.filter(t=>!t.project&&isDayTaskOpen(t)&&!hidden.has(pinKey('',t.id))&&(!t.crm||assignedToCurrentUser(t,names))).sort(workspaceByDate);
+  const myUnassigned=all.filter(t=>!t.crm&&t.delegatedBy===cloudSession?.user?.id&&!t.owner&&!t.assigneeId&&!t.assignees?.length&&isDayTaskOpen(t)&&!hidden.has(pinKey(t.project,t.id)));
+  const priorities=[...new Set([...mine,...inbox,...myUnassigned])].filter(t=>taskPriority(t)>=4)
+    .sort((a,b)=>taskPriority(b)-taskPriority(a)||workspaceByDate(a,b));
   const groups = [
     ['urgent','Просрочено','Назначенные вам задачи, срок которых уже прошёл',mine.filter(t=>taskPastDue(t))],
     ['today','Сегодня','Ваши задачи до конца сегодняшнего дня',mine.filter(t=>taskDueDays(t)===0)],
     ['new','Новое мне','Сначала непросмотренные задачи из CRM (синяя точка) и изменения (оранжевая), затем задачи в очереди. Срок не обязателен.',dayIncoming(ctx)],
-    ['critical','Критичные','Задачи с важностью 5/5 в CRM и задачи, помеченные важными',mine.filter(critical)],
+    ['critical','Приоритет 4–5','Сначала критические, затем с высоким приоритетом. Нажмите шкалу у задачи, чтобы изменить оценку.',priorities],
     ['upcoming','Ближайшие 7 дней','Начиная с завтра. В CRM семь дней отсчитываются с сегодняшнего дня.',mine.filter(t=>{const days=taskDueDays(t);return days>0&&days<=(t.crm?6:7)})],
     ['control','На моём контроле','Просроченные, сегодняшние и важные поручения коллегам',control],
-    ['inbox','Без проекта','Открытые личные задачи без привязки к проекту',all.filter(t=>!t.project&&isDayTaskOpen(t)&&!hidden.has(pinKey('',t.id))&&(!t.crm||assignedToCurrentUser(t,names))).sort(workspaceByDate)]
+    ['inbox','Без проекта','Открытые личные задачи без привязки к проекту',inbox]
   ];
   const unique=new Set(groups.flatMap(g=>g[3].map(t=>pinKey(t.project,t.id))));
   const section = ([key,title,hint,tasks]) => `<section class="myday-card myday-${key}">
@@ -5926,10 +5933,12 @@ function renderMyDay(el,ctx) {
     ${tasks.length>5?`<button type="button" class="btn" data-day-more>Показать ещё · ${tasks.length-5}</button>`:''}
   </section>`;
   el.innerHTML = `<div class="ws-heading ws-day-heading"><div><h2>Мой день</h2><div class="mini" title="Одна задача может входить в несколько групп">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})} · Уникальных задач: <span id="dayUnique"></span></div></div>
+    <button class="btn" type="button" id="dayCalendar" aria-haspopup="dialog" aria-controls="agenda" title="Календарь на неделю: встречи и сроки задач">${wsIcon('calendar')}Календарь</button>
     <button class="btn" type="button" id="dayNote" aria-controls="qnPop" aria-expanded="${!$('qnPop').hidden}" title="Быстрая заметка">${wsIcon('note')}Заметка</button></div>
     <section class="myday-card myday-reminders" id="myDayReminders">${workspaceGroupTitle('day-reminders','Напоминания',dayReminderCount(),'','Вас попросили обновить статус задачи.')}<div class="myday-reminder-list"></div></section>
     ${groups.map(section).join('')}<p class="mini">Одна задача может быть в нескольких группах.</p>`;
   $('myDayReminders').dayTasks=unique;
+  $('dayCalendar').onclick=()=>window.workspaceAgenda.open();
   renderDayReminders($('myDayReminders'));
   el.querySelectorAll('[data-day-more]').forEach(b=>b.onclick=()=>{
     const more = [...b.parentElement.querySelectorAll('[data-day-task][hidden]')];
@@ -6366,9 +6375,10 @@ function confirmStandaloneTaskCreate(){
   const project=name?data.find(p=>p.name===name):null;
   if(name&&!project){$('standaloneTaskError').textContent='Проект недоступен. Выберите другой.';return}
   const task={id:freshTaskId(),title,start:todayRu(),end:$('standaloneEnd').value.trim(),status:'Очередь',
-    ...priorityFields($('standaloneCrm')?.checked?3:Number($('standalonePriority').value)),
+    ...priorityFields(Number($('standalonePriority').value)),
     owner:$('standaloneOwner').value.trim(),delegatedBy:cloudSession?.user?.id||'',
     description:$('standaloneDescription').value.trim(),comment:'',documents:[],extraLinks:[]};
+  if($('standaloneCrm')?.checked&&$('standalonePriority').value==='3')task.priority=3;
   (project?project.tasks:standaloneTasks).push(task);
   save();closeStandaloneTaskCreate();
   if(!project)renderInbox();
@@ -6613,7 +6623,8 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
- {v:'2026.12.22-03',date:'22.12.2026',title:'Отдельный раздел «Материалы» и ссылки на презентации',items:['Материалы теперь открываются прямо из бокового меню, на телефоне — через «Ещё». Сохранённые записи, вложения и связи остались на месте.','В материале можно сохранить веб-ссылку без файла. Google Презентации открываются на указанном слайде. Ссылки, уже вставленные в текст, тоже открываются из списка материалов, документов проекта и карточки задачи.']},
+ {v:'2026.12.22-05',date:'22.12.2026',title:'Отдельный раздел «Материалы» и ссылки на презентации',items:['Материалы теперь открываются прямо из бокового меню, на телефоне — через «Ещё». Сохранённые записи, вложения и связи остались на месте.','В материале можно сохранить веб-ссылку без файла. Google Презентации открываются на указанном слайде. Ссылки, уже вставленные в текст, тоже открываются из списка материалов, документов проекта и карточки задачи.']},
+ {v:'2026.12.22-04',date:'22.12.2026',title:'Приоритет у задачи и в «Моём дне»',items:['Нажмите шкалу у задачи и выберите оценку 1–5. Для задач CRM можно назначить личный приоритет или вернуться к значению из CRM.','В «Моём дне» задачи с оценками 5 и 4 собраны в отдельную группу. Кнопка «Календарь» открывает сроки задач и встречи на неделю.']},
  {v:'2026.12.22-02',date:'22.12.2026',title:'Материалы без обязательной задачи',items:['Открой «Заметки → Материалы»: сохрани текст или файл, отметь важное. Привязки к проектам и существующим задачам можно выбрать сразу или позже.','Материал остаётся личным. Привязанные записи доступны из документов проекта и карточки задачи.']},
  {v:'2026.12.22-01',date:'22.12.2026',title:'Гербарий и Обсерватория',items:['В меню «Аккаунт → Оформление → Ещё темы» появились две палитры: светлая льняная и тёмная с лавандовым акцентом. Выбор сохраняется на устройстве.','Высокий и критический приоритеты выделены цветом. На карте связей под схемой отмечен ближайший этап дорожной карты с датой.']},
  {v:'2026.12.21-01',date:'21.12.2026',title:'Приоритеты задач на доске',items:['У каждой задачи остаётся шкала приоритета от 1 до 5: нажми на значок приоритета в карточке или открой задачу.','В фильтрах доски появился список «Приоритет 4–5», а сортировка «Сначала высокий приоритет» собирает важные задачи в начале каждой колонки.']},
@@ -6927,7 +6938,7 @@ async function removeAvatar(){const id=cloudSession?.user?.id;if(!id)return;try{
   $('pinTask')?.addEventListener('click',()=>{const {standalone,t}=drawerInfo();if(!t)return;const on=togglePin(standalone?'':activeProject,t.id);toast(on?'Закреплено в «Моих задачах»':'Откреплено');syncDrawerFlags()});
   $('importantTask')?.addEventListener('click',()=>{
     const {t}=drawerInfo();if(!t)return;
-    if(t.important){delete t.important;if(!t.crm&&t.priority===5)delete t.priority}
+    if(t.important){delete t.important;if(t.priority===5)delete t.priority}
     else t.important=true;
     save();syncDrawerFlags();refreshAfterTaskChange();
   });
@@ -9956,7 +9967,13 @@ document.addEventListener('keydown',e=>{
     const f=$('standaloneEnd').closest('.field'),projectSelect=$('standaloneProject');
     const row=document.createElement('label');row.className='crm-create-row';row.hidden=true;
     row.innerHTML='<input type="checkbox" id="standaloneCrm"> Передать во внешнюю CRM';f.insertAdjacentElement('afterend',row);
-    const syncPriority=()=>{$('standalonePriority').closest('.field').hidden=$('standaloneCrm').checked};
+    const syncPriority=()=>{
+      const sel=$('standalonePriority'),value=sel.value,crm=$('standaloneCrm').checked;
+      sel.labels[0].textContent=crm?'Мой приоритет в Канбане':'Приоритет';
+      sel.innerHTML=(crm?'<option value="0">Как в CRM</option>':'')+priorityOptions;
+      if(crm&&value==='3')sel.value='0';
+      else sel.value=priorityLevel(value)?value:'3';
+    };
     $('standaloneCrm').addEventListener('change',syncPriority);
     const refresh=()=>{row.hidden=!(enabled()&&signed())||!!data.find(p=>p.name===projectSelect.value)?.shared;$('standaloneCrm').checked=false;syncPriority()};
     projectSelect.addEventListener('change',refresh);
