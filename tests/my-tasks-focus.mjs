@@ -322,7 +322,7 @@ try {
     storeHiddenTasks(dayHiddenKeys().add(pinKey(alpha.name,86)));
   });
   await page.locator('[data-my-day="yes"]').click();
-  assert((await page.locator('#taskStream .myday-card h4').allTextContents()).map(t=>t.replace(/\s+\d+$/,'')).join('|')==='Напоминания|Просрочено|Сегодня|Новое мне|Критичные|Ближайшие 7 дней|На моём контроле|Без проекта','My Day has the requested groups');
+  assert((await page.locator('#taskStream .myday-card h4').allTextContents()).map(t=>t.replace(/\s+\d+$/,'')).join('|')==='Напоминания|Просрочено|Сегодня|Новое мне|Приоритет 4–5|Ближайшие 7 дней|На моём контроле|Без проекта','My Day has the requested groups');
   assert((await page.locator('.myday-urgent').textContent()).includes('Просроченная'), 'Overdue task is urgent');
   assert((await page.locator('.myday-upcoming').textContent()).includes('На завтра'), 'Tomorrow appears in upcoming');
   assert((await page.locator('.myday-new').textContent()).includes('Критическая CRM') && (await page.locator('.myday-critical').textContent()).includes('Критическая CRM'), 'Task can be listed in multiple groups');
@@ -336,6 +336,19 @@ try {
   assert(await page.locator('.myday-new [data-day-task="84"] .crm-fresh').isVisible(),'Fresh project tasks appear above the fold in the group');
   assert(await scale(page.locator('.myday-new [data-day-task="84"] .priority-button'))==='00000','Missing CRM priority is distinct from a normal task');
   assert(await scale(page.locator('.myday-new [data-day-task="83"] .priority-button'))==='11111','My Day displays the critical CRM priority');
+  assert(await page.locator('.myday-critical .mytask-title',{hasText:'Создана из списка'}).count()===1,'My high-priority task stays in My Day when moved to a project without an assignee');
+  const dayPriority=page.locator('.myday-critical [data-day-task="84"]');
+  await page.locator('.myday-new [data-day-task="84"] .priority-button').click();
+  await page.locator('#workspaceMenu [data-priority="4"]').click();
+  assert(await dayPriority.locator('.priority-value').textContent()==='4','The chosen level is visible in My Day');
+  const levels=await page.locator('.myday-critical .priority-value').allTextContents();
+  assert(levels.join('')===levels.slice().sort().reverse().join(''),'Critical tasks precede high-priority ones in My Day');
+  await dayPriority.locator('.priority-button').click();
+  await page.locator('#workspaceMenu [data-priority="2"]').click();
+  assert(await dayPriority.count()===0,'Lowering the priority updates My Day immediately');
+  await page.locator('#dayCalendar').click();
+  await page.locator('#agenda[open] [data-day="0"]').waitFor();
+  await page.keyboard.press('Escape');
   await page.locator('.myday-new [data-day-task="83"] .mytask-title').click();
   await page.locator('#closeDrawer').click();
   assert(await page.locator('.myday-new [data-day-task="83"]').count()===1,'An opened CRM task in the new status stays in the queue');
