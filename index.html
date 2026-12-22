@@ -1551,14 +1551,14 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   body .app:not([hidden]){display:grid!important;grid-template-columns:clamp(238px,17vw,270px) minmax(0,1fr);height:100dvh;min-height:0;overflow:hidden}
   body .app.side-sized:not([hidden]){--side-shown:min(var(--side-w),40vw);grid-template-columns:var(--side-shown) minmax(0,1fr)!important}
   .app.side-sized .side-resizer{left:calc(var(--side-shown) - 4px)}
-  body .app .sidebar{display:flex!important;flex-direction:column!important;flex-wrap:nowrap;align-items:stretch;max-height:none;min-height:0;min-width:0;overflow:auto!important;padding:0 13px!important;gap:0;scrollbar-width:thin;--nav-height:40px}
+  body .app .sidebar{display:flex!important;flex-direction:column!important;flex-wrap:nowrap;align-items:stretch;max-height:none;min-height:0;min-width:0;overflow:auto!important;padding:0 13px!important;gap:0;scrollbar-width:thin;--nav-height:32px}
   body[data-theme="light"] .app .sidebar{background:#f5f7fb;border-color:#e4e8f0;box-shadow:none}
   .app .sidebar>*{flex:none!important;min-width:0}
-  .app .sidebar .brand{display:flex!important;height:68px;gap:10px;font-size:20px;font-weight:730;letter-spacing:-.8px;padding:0 6px 0 10px!important;margin:0 0 14px}
+  .app .sidebar .brand{display:flex!important;height:48px;gap:10px;font-size:20px;font-weight:730;letter-spacing:-.8px;padding:0 6px 0 10px!important;margin:0 0 4px}
   .app .brand-mark{width:31px;height:31px}
   body:is([data-theme="light"],[data-theme="lamp"]) .brand-mark rect:first-child{fill:var(--ws-accent)}
   #navFold{margin-left:auto}
-  .sidebar .myday-tabs,#workspaceTools{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:4px}
+  .sidebar .myday-tabs,#workspaceTools{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:1px}
   .sidebar .myday-tabs{container-type:inline-size}
   #delegatedNav .ws-nav-short{display:none}
   @container (max-width:205px){
@@ -1576,20 +1576,21 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   .app .sidebar .myday-tabs [aria-pressed=true] span{color:inherit}
   .sidebar .myday-tabs [aria-pressed=true]::after{content:'';position:absolute;left:0;width:3px;height:18px;border-radius:var(--ws-radius);background:currentColor}
   .sidebar .myday-tabs .btn>#dayCount{min-width:18px;padding:0 4px;line-height:17px;font-size:11px;font-weight:650;border-radius:calc(var(--ws-radius)*.67);text-align:center;background:var(--ws-accent);color:var(--selected-ink,#fff)}
-  .app .sidebar :is(.sidehead,.tool-label){display:flex;align-items:center;justify-content:space-between;padding:0 10px;margin:23px 0 8px;font-size:11px;font-weight:650;letter-spacing:.065em;text-transform:uppercase;min-height:24px;color:var(--ws-muted);border:0}
+  .app .sidebar :is(.sidehead,.tool-label){display:flex;align-items:center;justify-content:space-between;padding:0 10px;margin:8px 0 2px;font-size:11px;font-weight:650;letter-spacing:.065em;text-transform:uppercase;min-height:22px;color:var(--ws-muted);border:0}
   .app .sidebar .sidehead>span{font:inherit;letter-spacing:inherit;color:inherit}
-  .app .sidebar .sidehead{margin:23px 0 8px!important;padding:0 10px!important}
+  .app .sidebar .sidehead{margin:8px 0 2px!important;padding:0 10px!important}
   .sidebar .sidebar-transform-hint{display:none}
   .app .sidebar .project:not(.active) .count{color:var(--ws-muted)}
   .app .sidebar #newProject{background:transparent;color:var(--ws-muted);box-shadow:none}
   .app .sidebar #newProject:hover{color:var(--ws-accent);background:var(--ws-tint)}
-  .sidebar #projects{min-height:68px;flex:0 1 auto!important;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-  #projects .project{font-size:13.5px;font-weight:480;padding:7px 10px!important;min-height:calc(var(--nav-height) - 4px)!important;margin:4px 0!important;gap:8px}
+  .sidebar #projects{min-height:68px;flex:1 1 0%!important;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  #projects .project{font-size:13.5px;font-weight:480;padding:4px 10px!important;min-height:30px!important;margin:1px 0!important;gap:8px}
+  .sidebar #projects .proj-group-head{margin:5px 0 1px;min-height:26px}
+  .sidebar #projects .project.in-group-last{margin-bottom:3px!important}
   #projects .project>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .personal-workspace #projects .project.active{background:transparent;color:var(--ink);box-shadow:none}
   #workspaceTools .qn-top{width:100%}
-  #workspaceTools .tool-label{margin-bottom:4px}
-  #workspaceAccount{margin-top:auto;position:sticky;bottom:0;background:inherit;padding:12px 0;border-top:1px solid var(--line);z-index:2}
+  #workspaceAccount{margin-top:auto;position:sticky;bottom:0;background:inherit;padding:6px 0;border-top:1px solid var(--line);z-index:2}
   #workspaceAccount #cloudButton{width:100%;display:flex;max-width:none;gap:10px;box-shadow:none;border:0;background:transparent;color:var(--ink);padding:6px 9px;text-align:left}
   #workspaceAccount #cloudButton:hover{background:var(--ws-tint)}
   #workspaceAccount .account-chip-label{display:grid;min-width:0}
@@ -1982,16 +1983,15 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   #workspaceAside .ws-event{gap:7px}
   #workspaceAside small{font-size:11px}
 }
-@media(min-width:701px) and (max-height:850px){
-  #workspaceTools{--nav-height:34px;row-gap:2px}
+@media(min-width:701px) and (max-height:800px) and (pointer:fine){
+  body .app .sidebar{--nav-height:28px}
+  .app .sidebar :is(.myday-tabs .btn,#homeNav,#workspaceTools button){padding-block:4px!important}
+  .app .sidebar .brand{height:40px;margin-bottom:2px}
+  .app .sidebar :is(.sidehead,.tool-label){margin-top:4px!important}
+  #workspaceAccount{padding-block:4px}
 }
 @media(min-width:991px) and (max-height:765px){
-  body .app .sidebar{--nav-height:35px}
-  .app .sidebar .brand,.app .main>.top{height:56px}
-  .app .sidebar .brand{margin-bottom:8px}
-  .app .sidebar :is(.sidehead,.tool-label){margin-top:14px!important;margin-bottom:4px!important}
-  #projects .project{padding-block:5px!important;margin-block:3px!important}
-  #workspaceAccount{padding:7px 0}
+  .app .main>.top{height:56px}
   #workspaceAside{padding-block:15px}
   #workspaceMeetings{padding-block:16px}
   #workspaceAside .ws-event{margin-top:8px}
@@ -6646,6 +6646,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.22-07',date:'22.12.2026',title:'Больше места для списка проектов',items:['В боковом меню на компьютере уменьшены отступы между пунктами и группами. Свободную высоту занимает список проектов; он прокручивается отдельно от инструментов и аккаунта.']},
  {v:'2026.12.22-06',date:'22.12.2026',title:'Приоритет проекта',items:['В разделе «Обзор проекта» можно выбрать личную оценку от 1 до 5. Она видна рядом с названием в списке проектов. Приоритеты задач и ручной порядок проектов сохраняются.']},
  {v:'2026.12.22-05',date:'22.12.2026',title:'Отдельный раздел «Материалы» и ссылки на презентации',items:['Материалы теперь открываются прямо из бокового меню, на телефоне — через «Ещё». Сохранённые записи, вложения и связи остались на месте.','В материале можно сохранить веб-ссылку без файла. Google Презентации открываются на указанном слайде. Ссылки, уже вставленные в текст, тоже открываются из списка материалов, документов проекта и карточки задачи.']},
  {v:'2026.12.22-04',date:'22.12.2026',title:'Приоритет у задачи и в «Моём дне»',items:['Нажмите шкалу у задачи и выберите оценку 1–5. Для задач CRM можно назначить личный приоритет или вернуться к значению из CRM.','В «Моём дне» задачи с оценками 5 и 4 собраны в отдельную группу. Кнопка «Календарь» открывает сроки задач и встречи на неделю.']},
