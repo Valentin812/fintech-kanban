@@ -2655,7 +2655,10 @@ function workspaceColor(name){
 }
 function renderProjects(){
   $('standaloneCount').textContent=standaloneTasks.filter(isDayTaskOpen).length||'';
-  $('projects').innerHTML=data.map(p=>`<button type="button" class="project ${p.name===activeProject&&!['inbox','home','mytasks','people'].includes(activeView)?'active':''}" data-project="${esc(p.name)}" style="--ws-color:${workspaceColor(p.name)}"><span title="${esc(p.name)}">${p.shared?'<span class="shared-mark" title="Общий проект" aria-label="Общий проект">👥</span> ':''}${esc(p.name)}</span><span class="count" title="Открытые задачи · всего карточек: ${p.tasks.length}">${p.tasks.filter(isDayTaskOpen).length}</span></button>`).join('');
+  $('projects').innerHTML=data.map(p=>{
+    const level=projectPriority(p),badge=level?`<small class="project-priority" title="Приоритет проекта: ${level} из 5 · ${priorityLabels[level]}">${level}/5</small> `:'';
+    return `<button type="button" class="project ${p.name===activeProject&&!['inbox','home','mytasks','people'].includes(activeView)?'active':''}" data-project="${esc(p.name)}" style="--ws-color:${workspaceColor(p.name)}"><span title="${esc(p.name)}">${badge}${p.shared?'<span class="shared-mark" title="Общий проект" aria-label="Общий проект">👥</span> ':''}${esc(p.name)}</span><span class="count" title="Открытые задачи · всего карточек: ${p.tasks.length}">${p.tasks.filter(isDayTaskOpen).length}</span></button>`;
+  }).join('');
   document.querySelectorAll('[data-project]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();if(!cloudSession?.access_token){lockApp('Для работы с проектами войди в аккаунт.');return}activeProject=b.dataset.project;selectedId=null;renderAll();closeDrawer();switchView('tasks')});
 }
 function renderOwners(){let tasks=active().tasks;let owners=[...new Set(tasks.map(t=>t.owner).filter(Boolean))].sort();let old=$('ownerFilter').value;$('ownerFilter').innerHTML='<option value="">Все ответственные</option>'+owners.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('');$('ownerFilter').value=owners.includes(old)?old:''}
@@ -3064,7 +3067,27 @@ function closeDrawer(){$('overlay').classList.remove('show');$('drawer').classLi
 function openNew(st='Очередь'){const ns=projectStatuses().filter(s=>s!=='Готово');$('newStatus').innerHTML=ns.map(s=>`<option value="${esc(s)}">${esc(statusLabel(s))}</option>`).join('');$('newTitle').value='';$('newOwner').value='';$('newEnd').value='';$('newPriority').value='3';ownerMenuFor('newOwner').hidden=true;$('newStatus').value=st;$('modal').classList.add('show');$('newTitle').focus()}
 function closeNew(){$('modal').classList.remove('show')}
 function getMeta(){if(!projectMeta[activeProject])projectMeta[activeProject]={milestones:[],docs:[],links:[]};let m=projectMeta[activeProject];if(!Array.isArray(m.milestones))m.milestones=[];if(!Array.isArray(m.docs))m.docs=[];if(!Array.isArray(m.links))m.links=[];for(const k of ['projectDescription','projectEssence','expectedResult','keyMetrics','currentFocus'])if(typeof m[k]!=='string')m[k]='';return m}
-function renderOverview(){const m=getMeta();const fields=[['projectDescription','Описание проекта','Что делаем, для кого и в каком контуре?'],['projectEssence','Суть и цель','Какую проблему решаем и зачем?'],['expectedResult','Ожидаемый результат','Что должно измениться после реализации?'],['keyMetrics','Ключевые показатели','Например: выручка, количество операций, охват сети, конверсия, затраты.'],['currentFocus','Текущий фокус','На чём команда сосредоточена сейчас?']];$('overviewView').innerHTML=`<div class="overview-head"><div><h3>Обзор проекта</h3><div class="mini">Паспорт проекта «${esc(activeProject)}». Заполни ключевую информацию — она сохранится в этом браузере.</div></div><button class="btn primary" id="saveProjectOverview">Сохранить обзор</button></div><div class="overview-grid">${fields.map(([key,label,placeholder])=>`<label class="overview-field"><span>${label}</span><textarea data-overview-field="${key}" placeholder="${placeholder}">${esc(m[key])}</textarea></label>`).join('')}</div><div class="overview-note">Задачи, сроки и материалы остаются в своих разделах. Здесь хранится общий контекст проекта.</div>`;$('saveProjectOverview').onclick=()=>{const meta=getMeta();document.querySelectorAll('[data-overview-field]').forEach(el=>meta[el.dataset.overviewField]=el.value.trim());save();renderOverview();toast('Обзор проекта сохранён')}}
+function projectPriority(p){
+  const n=projectMeta.__projectPriorities__?.[projectMapKey(p)];
+  return priorityLevels.includes(n)?n:0;
+}
+function renderOverview(){
+  const m=getMeta(),project=active();
+  const fields=[['projectDescription','Описание проекта','Что делаем, для кого и в каком контуре?'],['projectEssence','Суть и цель','Какую проблему решаем и зачем?'],['expectedResult','Ожидаемый результат','Что должно измениться после реализации?'],['keyMetrics','Ключевые показатели','Например: выручка, количество операций, охват сети, конверсия, затраты.'],['currentFocus','Текущий фокус','На чём команда сосредоточена сейчас?']];
+  $('overviewView').innerHTML=`<div class="overview-head"><div><h3>Обзор проекта</h3><div class="mini">Паспорт проекта «${esc(activeProject)}». Заполни ключевую информацию — она сохранится в этом браузере.</div></div><button class="btn primary" id="saveProjectOverview">Сохранить обзор</button></div>
+    <label for="projectPriority">Мой приоритет проекта</label> <select class="btn" id="projectPriority"><option value="0">Не указан</option>${priorityOptions}</select>
+    <div class="overview-grid">${fields.map(([key,label,placeholder])=>`<label class="overview-field"><span>${label}</span><textarea data-overview-field="${key}" placeholder="${placeholder}">${esc(m[key])}</textarea></label>`).join('')}</div><div class="overview-note">Задачи, сроки и материалы остаются в своих разделах. Здесь хранится общий контекст проекта.</div>`;
+  const select=$('projectPriority');
+  select.value=String(projectPriority(project));
+  select.onchange=()=>{
+    if(active()!==project)return;
+    const level=Number(select.value);
+    if(priorityLevels.includes(level))(projectMeta.__projectPriorities__??={})[atlasProjectId(project)]=level;
+    else if(projectMeta.__projectPriorities__)delete projectMeta.__projectPriorities__[projectMapKey(project)];
+    save();renderProjects();
+  };
+  $('saveProjectOverview').onclick=()=>{const meta=getMeta();document.querySelectorAll('[data-overview-field]').forEach(el=>meta[el.dataset.overviewField]=el.value.trim());save();renderOverview();toast('Обзор проекта сохранён')};
+}
 function save(){
  if(!cloudStateReady)return;
  // Считаем и отмену/повтор: история вызывает сохранение в обход своих обёрток.
@@ -6607,6 +6630,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.22-05',date:'22.12.2026',title:'Приоритет проекта',items:['В разделе «Обзор проекта» можно выбрать личную оценку от 1 до 5. Она видна рядом с названием в списке проектов. Приоритеты задач и ручной порядок проектов сохраняются.']},
  {v:'2026.12.22-02',date:'22.12.2026',title:'Материалы без обязательной задачи',items:['Открой «Заметки → Материалы»: сохрани текст или файл, отметь важное. Привязки к проектам и существующим задачам можно выбрать сразу или позже.','Материал остаётся личным. Привязанные записи доступны из документов проекта и карточки задачи.']},
  {v:'2026.12.22-01',date:'22.12.2026',title:'Гербарий и Обсерватория',items:['В меню «Аккаунт → Оформление → Ещё темы» появились две палитры: светлая льняная и тёмная с лавандовым акцентом. Выбор сохраняется на устройстве.','Высокий и критический приоритеты выделены цветом. На карте связей под схемой отмечен ближайший этап дорожной карты с датой.']},
  {v:'2026.12.21-01',date:'21.12.2026',title:'Приоритеты задач на доске',items:['У каждой задачи остаётся шкала приоритета от 1 до 5: нажми на значок приоритета в карточке или открой задачу.','В фильтрах доски появился список «Приоритет 4–5», а сортировка «Сначала высокий приоритет» собирает важные задачи в начале каждой колонки.']},
