@@ -1559,7 +1559,12 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   body:is([data-theme="light"],[data-theme="lamp"]) .brand-mark rect:first-child{fill:var(--ws-accent)}
   #navFold{margin-left:auto}
   .sidebar .myday-tabs,#workspaceTools{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:1px}
-  .sidebar .myday-tabs{container-type:inline-size}
+  .sidebar .myday-tabs{container-type:inline-size;grid-template-columns:minmax(0,1fr) auto}
+  .myday-tabs :is(#myTasksNav,#delegatedNav){grid-column:1/-1}
+  .app.ws-rail .myday-tabs{grid-template-columns:minmax(0,1fr)}
+  @container (min-width:80px) and (max-width:230px){
+    #calendarNav .ws-icon,#dayNav:has(#dayCount:not([hidden])) .ws-icon{display:none}
+  }
   #delegatedNav .ws-nav-short{display:none}
   @container (max-width:205px){
     #delegatedNav .ws-nav-long{display:none}
@@ -1569,8 +1574,8 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   .sidebar :is(.myday-tabs,#homeNav,#workspaceTools) .ws-icon{color:var(--ws-muted);width:19px;height:19px}
   .sidebar :is(.myday-tabs [aria-pressed=true],#homeNav.active,#workspaceTools .active) .ws-icon{color:inherit}
   .app .sidebar :is(#homeNav:not(.active),#workspaceTools button:not(.active)){background:transparent;color:var(--ink)}
-  .app .sidebar .myday-tabs .btn[aria-pressed=false]{background:transparent;color:var(--ink)}
-  .app .sidebar :is(.myday-tabs .btn[aria-pressed=false],#homeNav:not(.active),#workspaceTools button:not(.active)):hover{background:var(--ws-tint)}
+  .app .sidebar .myday-tabs .btn:not([aria-pressed=true]){background:transparent;color:var(--ink)}
+  .app .sidebar :is(.myday-tabs .btn:not([aria-pressed=true]),#homeNav:not(.active),#workspaceTools button:not(.active)):hover{background:var(--ws-tint)}
   .sidebar .myday-tabs .btn>span[id],.sidebar .qn-nav-count{margin-left:auto;font-size:12px;font-weight:550;color:var(--ws-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
   .app .sidebar .myday-tabs .btn[aria-pressed=true]{background:var(--ws-selected);color:var(--ws-accent);--nav-weight:650}
   .app .sidebar .myday-tabs [aria-pressed=true] span{color:inherit}
@@ -2050,7 +2055,7 @@ body[data-density=compact] #taskStream .mytask-meta{font-size:11px}
   .main>.jarvis-popup{max-height:18dvh;margin:4px 0}
   .kb-open #myTasksView.aside-sheet :is(#workspaceAside,#workspaceShade){bottom:0}
   #workspaceAside #workspaceClose{width:40px;height:40px}
-  #mobileBar{grid-template-columns:1fr 1fr 50px 1fr 1fr;background:var(--ws-surface)}
+  #mobileBar{grid-template-columns:repeat(3,1fr) 44px repeat(2,1fr);background:var(--ws-surface)}
   #mobileBar button .ws-icon{width:20px;height:20px}
   #taskStream{padding-bottom:30px}
   .app #crmSyncInfo .ws-crm-panel{top:52px;right:12px}
@@ -2549,6 +2554,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
 <nav id="mobileBar" aria-label="Основная навигация">
   <button type="button" data-mb="day">День</button>
   <button type="button" data-mb="mytasks">Задачи<span class="mb-count" id="mbCount"></span></button>
+  <button type="button" data-mb="calendar" aria-haspopup="dialog" aria-controls="agenda">Календарь</button>
   <button type="button" class="mb-add" data-mb="add" aria-label="Новая задача"><span class="mb-icon" aria-hidden="true">+</span></button>
   <button type="button" data-mb="delegated">Поручения</button>
   <button type="button" data-mb="more" aria-expanded="false">Ещё<span class="mb-count mb-dot" id="mbDot" hidden></span></button>
@@ -2558,6 +2564,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2878f0"/><rect x="6.5" y="7" width="5" height="13" rx="1.6" fill="#fff"/><rect x="13.5" y="7" width="5" height="8" rx="1.6" fill="#fff" fill-opacity=".85"/><rect x="20.5" y="7" width="5" height="18" rx="1.6" fill="#fff" fill-opacity=".7"/></svg><span>Канбан</span><button id="navFold" type="button" aria-expanded="true" aria-label="Свернуть меню"></button></div>
   <nav class="myday-tabs" aria-label="Рабочее пространство">
     <button class="btn" type="button" id="dayNav" data-my-day="yes">Мой день <span id="dayCount" role="img" title="Напоминания" hidden></span></button>
+    <button class="btn" type="button" id="calendarNav" aria-haspopup="dialog" aria-controls="agenda" title="Календарь на неделю: встречи и сроки задач">Календарь</button>
     <button class="btn" type="button" id="myTasksNav" data-my-day="no">Мои задачи <span id="myTasksCount"></span></button>
     <button class="btn" type="button" id="delegatedNav" data-my-delegated="yes" title="Порученные мной"><span class="ws-nav-long">Порученные мной</span><span class="ws-nav-short">Поручения</span> <span id="delegatedCount"></span></button>
   </nav>
@@ -4176,13 +4183,13 @@ const workspace={
   board:false,aside:null,folded:new Set(),wide:matchMedia('(min-width:991px)'),phone:matchMedia('(max-width:700px)')
 };
 // До первой отрисовки задаём значения явно: одноимённые id у select тоже доступны через window.
-window.myTasksProject='';window.myTasksVisibility='visible';
+window.myTasksDay=true;window.myTasksProject='';window.myTasksVisibility='visible';
 function resetWorkspace(){
   window.workspaceAgenda?.reset();
   $('noteMaterials').close();$('noteMaterials').replaceChildren();
   window.__ai?.reset();
   $('productMap').close();$('productMap').replaceChildren();
-  activeView='mytasks';window.myTasksDay=window.myTasksDelegated=false;
+  activeView='mytasks';window.myTasksDay=true;window.myTasksDelegated=false;
   window.myTasksFilter='focus';window.myTasksVisibility='visible';window.myTasksProject=window.myTasksDelegatedOwner='';
   workspace.board=false;workspace.aside=null;workspace.folded.clear();
   clearTimeout(autosaveTimer);drawerSnapshot=null;selectedId=selectedStandaloneId=null;
@@ -5956,12 +5963,10 @@ function renderMyDay(el,ctx) {
     ${tasks.length>5?`<button type="button" class="btn" data-day-more>Показать ещё · ${tasks.length-5}</button>`:''}
   </section>`;
   el.innerHTML = `<div class="ws-heading ws-day-heading"><div><h2>Мой день</h2><div class="mini" title="Одна задача может входить в несколько групп">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})} · Уникальных задач: <span id="dayUnique"></span></div></div>
-    <button class="btn" type="button" id="dayCalendar" aria-haspopup="dialog" aria-controls="agenda" title="Календарь на неделю: встречи и сроки задач">${wsIcon('calendar')}Календарь</button>
     <button class="btn" type="button" id="dayNote" aria-controls="qnPop" aria-expanded="${!$('qnPop').hidden}" title="Быстрая заметка">${wsIcon('note')}Заметка</button></div>
     <section class="myday-card myday-reminders" id="myDayReminders">${workspaceGroupTitle('day-reminders','Напоминания',dayReminderCount(),'','Вас попросили обновить статус задачи.')}<div class="myday-reminder-list"></div></section>
     ${groups.map(section).join('')}<p class="mini">Одна задача может быть в нескольких группах.</p>`;
   $('myDayReminders').dayTasks=unique;
-  $('dayCalendar').onclick=()=>window.workspaceAgenda.open();
   renderDayReminders($('myDayReminders'));
   el.querySelectorAll('[data-day-more]').forEach(b=>b.onclick=()=>{
     const more = [...b.parentElement.querySelectorAll('[data-day-task][hidden]')];
@@ -6646,6 +6651,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.22-08',date:'22.12.2026',title:'Вход в «Мой день» и календарь в основном меню',items:['При обычном входе и перезагрузке открывается «Мой день». Прямые ссылки по-прежнему ведут к нужной карточке.','Календарь встреч и сроков теперь доступен рядом с «Моим днём» и «Моими задачами», а на телефоне — в нижней панели.']},
  {v:'2026.12.22-07',date:'22.12.2026',title:'Больше места для списка проектов',items:['В боковом меню на компьютере уменьшены отступы между пунктами и группами. Свободную высоту занимает список проектов; он прокручивается отдельно от инструментов и аккаунта.']},
  {v:'2026.12.22-06',date:'22.12.2026',title:'Приоритет проекта',items:['В разделе «Обзор проекта» можно выбрать личную оценку от 1 до 5. Она видна рядом с названием в списке проектов. Приоритеты задач и ручной порядок проектов сохраняются.']},
  {v:'2026.12.22-05',date:'22.12.2026',title:'Отдельный раздел «Материалы» и ссылки на презентации',items:['Материалы теперь открываются прямо из бокового меню, на телефоне — через «Ещё». Сохранённые записи, вложения и связи остались на месте.','В материале можно сохранить веб-ссылку без файла. Google Презентации открываются на указанном слайде. Ссылки, уже вставленные в текст, тоже открываются из списка материалов, документов проекта и карточки задачи.']},
@@ -6918,6 +6924,7 @@ async function removeAvatar(){const id=cloudSession?.user?.id;if(!id)return;try{
     if($('myTasksView').classList.contains('aside-sheet'))setWorkspaceAside(false);
     if(m!=='more')toggleTop(false);
     if(['day','mytasks','delegated'].includes(m))openPersonalSection(m);
+    else if(m==='calendar')window.workspaceAgenda.open();
     else if(m==='add'){if(activeView==='tasks')openNew('Очередь');else openStandaloneTaskCreate()}
     else if(m==='more')toggleTop();});
   const toggleTop=(force)=>{const open=force===undefined?!document.body.classList.contains('mb-top-open'):force;document.body.classList.toggle('mb-top-open',open);bar.querySelector('[data-mb="more"]').setAttribute('aria-expanded',String(open));};
@@ -10275,7 +10282,7 @@ document.addEventListener('keydown',e=>{
   };
   themeToggle.after(swatches);themeToggle.hidden=true;markTheme();themeToggle.addEventListener('change',markTheme);
   $('cloudButton').addEventListener('click',()=>{$('coachMode').value=jarvisMode();themeDetails.open=false;markTheme()});
-  const icons={navFold:'panel',dayNav:'day',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',productMapButton:'board',
+  const icons={navFold:'panel',dayNav:'day',calendarNav:'calendar',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',productMapButton:'board',
     releasesNav:'releases',materialsNav:'folder',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
     workspaceToggle:'panel',mobileProjects:'more',workspaceClose:'close',addInboxTask:'plus'};
   for(const [id,key] of Object.entries(icons)){
@@ -10324,6 +10331,7 @@ document.addEventListener('keydown',e=>{
   });
   for(const id of ['drawer','aiPanel'])dismissSheet.observe($(id),{attributeFilter:['class']});
   $('dayNav').onclick=()=>openPersonalSection('day');
+  $('calendarNav').onclick=()=>window.workspaceAgenda.open();
   $('myTasksNav').onclick=()=>openPersonalSection('mytasks');
   $('delegatedNav').onclick=()=>openPersonalSection('delegated');
   $('mobileBoard').onclick=()=>{switchView('tasks');renderAll()};

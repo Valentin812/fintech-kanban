@@ -118,6 +118,8 @@ try {
       assert.deepEqual(writes, []);
     } finally { releaseRest(); }
     await app.waitFor();
+    await page.locator('#myDayReminders').waitFor();
+    await page.locator('#myTasksNav').click();
     assert.ok(fullReads === 2 && pages > 3, 'A broken full response falls back to multiple small reads');
     assert.ok(largePackets > 0, 'An oversized batch is retried in smaller pieces');
     const loaded = await state();
@@ -174,6 +176,7 @@ try {
   // Полный ответ по-прежнему обрывается на HTTP 200: при ручном повторе читаем по частям.
   const beforeRetry = pages, checksBeforeRetry = versionReads;
   await retry.click();
+  await page.locator('#myTasksNav').click();
   await page.locator('#taskStream .mytask-title', { hasText: 'Изменено в облаке' }).waitFor();
   assert.ok(pages > beforeRetry);
   assert.equal(versionReads, checksBeforeRetry, 'Retry bypasses the rejected cached version');
@@ -247,7 +250,7 @@ try {
   stamp = '2026-12-16T08:30:00Z';
   board.standaloneTasks = [task(888, session.user.email)];
   await page.reload();
-  await page.locator('#taskStream [data-my-open="888"]').waitFor({ timeout: 18000 });
+  await page.locator('.myday-inbox [data-my-open="888"]').waitFor({ timeout: 18000 });
   assert.equal(await page.evaluate(() => window.stalledReads), 1, 'On timeout go directly to smaller requests');
 
   // Полный ответ идёт дольше 10 с, но данные продолжают поступать.
@@ -260,7 +263,7 @@ try {
   await page.locator('#authStatus').filter({ hasText: /Получено \d+ КБ/ }).waitFor({ timeout: 9500 });
   assert.match(await preview.textContent(), /Задача 888/, 'Keep a labelled read-only copy while the new version is incomplete');
   assert.ok(await app.isHidden(), 'Keep the board locked while the stream is incomplete');
-  await page.locator('#taskStream [data-my-open="889"]').waitFor({ timeout: 12000 });
+  await page.locator('.myday-inbox [data-my-open="889"]').waitFor({ timeout: 12000 });
   assert.equal(await preview.textContent(), '');
   assert.deepEqual((await state()).data, board.data);
   assert.equal(pages, beforeSlow, 'A slow but progressing response must not be discarded');

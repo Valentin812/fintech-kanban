@@ -81,7 +81,7 @@ try {
   const st = Array.isArray(lastState) ? lastState[0] : lastState;
   assert(JSON.stringify(st?.state?.data?.[0]?.tasks?.[0]?.attachments || []).includes('photo.png'), 'Attachments are saved with the state');
   // Окно «Новая задача без проекта»: файл не вставляется путём в поле, а прикрепляется к созданной задаче.
-  await page.evaluate(() => { closeDrawer(); switchView('mytasks'); openStandaloneTaskCreate(); });
+  await page.evaluate(() => { closeDrawer(); openPersonalSection('mytasks'); openStandaloneTaskCreate(); });
   await page.locator('#standaloneTitle').fill('Договор с УЦ');
   const upBefore = uploads.length;
   await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(['doc'], 'Анкета.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })); const ta = document.getElementById('standaloneDescription'); ta.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true })); ta.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); });

@@ -72,6 +72,13 @@ try {
     const box=await filterMenu.boundingBox();
     assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=page.viewportSize().width&&box.y+box.height<=page.viewportSize().height);
   };
+  assert.equal(await $('#dayNav').getAttribute('aria-pressed'),'true');
+  assert.equal(await $('#taskStream h2').textContent(),'Мой день');
+  await $('.myday-tabs').getByRole('button',{name:'Календарь',exact:true}).click();
+  await $('#agenda[open] [data-day="0"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await $('#calendarNav').evaluate(b=>b===document.activeElement));
+  await $('#myTasksNav').click();
   assert.equal(await $('#myTasksNav').getAttribute('aria-pressed'),'true');
   assert.equal(await $('#workspaceAside .ws-event').count(),2);
   assert.match(await $('.ws-event').first().textContent(),/Планёрка/);
@@ -125,6 +132,7 @@ try {
   assert.ok(await streamWidth()>width+250);
   await $('#navFold').click();
   assert.ok((await $('.sidebar').boundingBox()).width<75);
+  assert.ok(await $('#calendarNav .ws-icon').isVisible(),'The calendar is identifiable in the collapsed sidebar');
   await $('#navFold').click();
   const grip=$('.side-resizer');
   await grip.hover();
@@ -393,6 +401,10 @@ try {
     return name.right<=stats.left&&stats.top<name.bottom&&name.top<stats.bottom;
   }),'Employee and counters share a line');
   await $('[data-mb="mytasks"]').click();
+  await $('[data-mb="calendar"]').click();
+  await $('#agenda[open] [data-day="0"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await $('#taskStream h2').textContent(),'Мои задачи','Calendar closes back to the same section on a phone');
   await $('[data-mb="add"]').click();
   assert.equal(await $('#standaloneProject').inputValue(),'');
   await $('#standaloneTitle').fill('Задача с телефона');
@@ -425,6 +437,10 @@ try {
   await $('#mobileProjects').click();
   await $('#projects .project').first().click();
   assert.ok(await $('#board').isVisible());
+  await $('[data-mb="calendar"]').click();
+  await $('#agenda[open]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await $('#board').isVisible(),'Opening the calendar from a project preserves the board');
   assert.deepEqual(requests,[]);
   assert.deepEqual(errors,[]);
   console.log('Workspace OK: navigation, deadlines, board drag, undo, actions, notes, meetings, search and responsive panels');

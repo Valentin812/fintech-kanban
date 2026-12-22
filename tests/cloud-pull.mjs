@@ -80,6 +80,7 @@ try {
   await page.evaluate(() => window.__pullPersonal());
   assert((await notes()).includes('Локальная'), 'Local unsaved edit is not overwritten');
   // Отмена завершения во время отправки должна сохраниться и на другом устройстве.
+  await page.locator('#myTasksNav').click();
   await page.locator('[data-my-filter="all"]').click();
   const isSave = r => r.method()==='POST' && r.url().includes('/rest/v1/kanban_state');
   const first = page.waitForRequest(r=>isSave(r)&&r.postDataJSON().state.data[0].tasks[0].archived);

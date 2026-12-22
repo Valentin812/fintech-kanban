@@ -56,7 +56,7 @@ try {
   await page.addInitScript((saved) => localStorage.setItem('fintech-kanban-session', JSON.stringify(saved)), session);
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
-  await page.evaluate(() => { activeProject = 'Alpha'; switchView('mytasks'); renderAll(); });
+  await page.evaluate(() => { activeProject = 'Alpha'; openPersonalSection('mytasks'); renderAll(); });
 
   // Old data is repaired: the glued text becomes two separate entries.
   const legacy = await page.evaluate(() => ({ raw: active().tasks.find((t) => t.id === 2).comment, entries: commentEntries(active().tasks.find((t) => t.id === 2).comment).length }));

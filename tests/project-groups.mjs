@@ -135,7 +135,7 @@ try {
   assert(await page.locator('#newChecklistItem').inputValue() === '' && await page.locator('#drawer.open').count() === 1, 'Esc clears the input and keeps the card open');
   assert(await page.locator('#checklistItems .checklist-row').count() === 1, 'Esc adds nothing');
   // Ширина списка ограничена доступным местом, заметки остаются в своей колонке.
-  await page.evaluate(() => { standaloneTasks.push({ id: 9001, title: 'Без проекта', status: 'Очередь', owner: '', end: '', description: '', comment: '' }); window.myTasksFilter = 'focus'; switchView('mytasks'); renderMyTasks(); window.renderQuickNotes && window.renderQuickNotes(); });
+  await page.evaluate(() => { standaloneTasks.push({ id: 9001, title: 'Без проекта', status: 'Очередь', owner: '', end: '', description: '', comment: '' }); window.myTasksFilter = 'focus'; openPersonalSection('mytasks'); window.renderQuickNotes && window.renderQuickNotes(); });
   await page.keyboard.press('Escape');
   const edges = () => page.evaluate(() => {
     const stream=document.querySelector('#taskStream'), style=getComputedStyle(stream);

@@ -160,7 +160,7 @@ try {
   await page.mouse.move(2, 400);
   await page.locator('#taskPeek').waitFor({ state: 'hidden', timeout: 5000 });
   // My tasks rows have the card too.
-  await page.evaluate(() => switchView('mytasks'));
+  await page.locator('#myTasksNav').click();
   const row = page.locator('#myTasksView .mytask-row', { hasText: 'Задача по клику мимо' });
   if (await row.count()) {
     await row.locator('.mytask-title').hover();

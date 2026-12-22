@@ -122,6 +122,7 @@ try {
   await loginPage.locator('#authSubmit').click();
   await loginPage.locator('.app').waitFor({ state: 'visible' });
   await initialSave;
+  await loginPage.locator('#myDayReminders').waitFor({state:'visible'});
   if (await loginPage.locator('#authScreen').isVisible()) {
     throw new Error('The sign-in screen remained visible after mocked sign-in');
   }

@@ -233,7 +233,7 @@ try {
   const destination=page.locator('#board .column[data-status="В работе"] .cards');
   await dragOnBoard(queue.locator('article.task').first(),destination);
   if(!await destination.locator('article.task').count())throw new Error('Card drop failed during timer tick');
-  await page.evaluate(()=>{window.myTasksFilter='focus';switchView('mytasks')});
+  await page.evaluate(()=>{window.myTasksFilter='focus';openPersonalSection('mytasks')});
   const grip=page.locator('#myTasksView [data-my-grip]').first();
   await grip.hover();
   await page.mouse.down();
