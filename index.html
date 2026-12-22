@@ -2188,6 +2188,15 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 @media(max-height:480px){#aiPanel .ai-hint,#aiPanel #aiChips{display:none}#aiPanel .ai-head{padding:4px 10px}#aiPanel #aiForm{margin:6px}}
 .ws-dialog{box-sizing:border-box;width:min(670px,calc(100vw - 24px));max-width:none;max-height:min(90dvh,960px);padding:0 clamp(14px,3vw,26px) 22px;border:1px solid;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .ws-dialog::backdrop{background:rgb(17 28 51/.3)}
+#noteMaterials fieldset{min-width:0;margin:0;padding:0;border:0;display:grid;gap:12px}
+#noteMaterials :is(textarea,input[type=search],input[type=file]){width:100%;max-width:100%;display:block}
+#noteMaterials textarea{min-height:88px;resize:vertical}
+#noteMaterials summary{cursor:pointer}
+#materialTargets{max-height:24dvh;overflow:auto;margin-top:8px}
+#materialTargets label{display:block;padding:4px}
+#noteMaterials .material-list{display:grid;gap:6px;margin-top:8px}
+#noteMaterials .material-list button{text-align:left;overflow-wrap:anywhere;white-space:normal}
+#noteMaterials [role=alert]{color:var(--ws-bad)}
 .ws-dialog>header{border-bottom:1px solid var(--line);margin:0 0 16px}
 .ws-dialog>header h2{flex:1;font-size:20px;letter-spacing:-.4px;margin:0;line-height:1.25}
 .ws-dialog>header>.ws-icon{color:var(--ws-accent);width:22px;height:22px}
@@ -2525,6 +2534,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="workspaceMenu" popover></div>
 <dialog class="ws-dialog" id="agenda" aria-labelledby="agendaTitle"></dialog>
+<dialog class="ws-dialog" id="noteMaterials" aria-labelledby="materialTitle"></dialog>
 <dialog class="ws-dialog" id="productMap" aria-labelledby="productMapTitle"></dialog>
 <div id="qnPop" class="qn-pop" role="region" aria-label="Все заметки" hidden></div><div class="qn-shade"></div>
 <div class="app" hidden>
@@ -4136,6 +4146,7 @@ const workspace={
 window.myTasksProject='';window.myTasksVisibility='visible';
 function resetWorkspace(){
   window.workspaceAgenda?.reset();
+  $('noteMaterials').close();$('noteMaterials').replaceChildren();
   window.__ai?.reset();
   $('productMap').close();$('productMap').replaceChildren();
   activeView='mytasks';window.myTasksDay=window.myTasksDelegated=false;
@@ -4218,9 +4229,11 @@ function moveWorkspaceTask(task,from,to){
   for(const t of group){
     const old=pinKey(from?.name||'',t.id);
     const linked=atlasList(atlasData().projectLinks).filter(l=>l.task&&l.task.project===(from?projectMapKey(from):'')&&String(l.task.id)===String(t.id));
+    const materialLinks=personalMaterials().flatMap(m=>atlasList(m.links)).filter(l=>l.id!=null&&l.project===(from?projectMapKey(from):'')&&String(l.id)===String(t.id));
     t.id=freshTaskId();
     // Задача может переехать, а сама зависимость остаётся между исходными проектами.
     for(const l of linked)l.task={project:to?atlasProjectId(to):'',id:t.id};
+    for(const l of materialLinks){l.project=to?atlasProjectId(to):'';l.id=t.id}
     if(to)t.status=moveTargetStatus(t,to);
     if(t===task)delete t.parent;else t.parent=String(task.id);
     keys.set(old,pinKey(to?.name||'',t.id));
@@ -6594,6 +6607,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.22-02',date:'22.12.2026',title:'Материалы без обязательной задачи',items:['Открой «Заметки → Материалы»: сохрани текст или файл, отметь важное. Привязки к проектам и существующим задачам можно выбрать сразу или позже.','Материал остаётся личным. Привязанные записи доступны из документов проекта и карточки задачи.']},
  {v:'2026.12.22-01',date:'22.12.2026',title:'Гербарий и Обсерватория',items:['В меню «Аккаунт → Оформление → Ещё темы» появились две палитры: светлая льняная и тёмная с лавандовым акцентом. Выбор сохраняется на устройстве.','Высокий и критический приоритеты выделены цветом. На карте связей под схемой отмечен ближайший этап дорожной карты с датой.']},
  {v:'2026.12.21-01',date:'21.12.2026',title:'Приоритеты задач на доске',items:['У каждой задачи остаётся шкала приоритета от 1 до 5: нажми на значок приоритета в карточке или открой задачу.','В фильтрах доски появился список «Приоритет 4–5», а сортировка «Сначала высокий приоритет» собирает важные задачи в начале каждой колонки.']},
  {v:'2026.12.17-03',date:'17.12.2026',title:'Структура внутри каждого проекта',items:['Открой вкладку «Структура» в проекте, чтобы видеть его этапы, задачи, подзадачи, чек-листы и пересечения, не покидая доску.','Поиск и фильтры помогают найти работу внутри дерева. Карточка открывается в исходном проекте; просмотр структуры не меняет задачи.']},
@@ -7280,7 +7294,7 @@ window.__releasesApi={buildCard,parseQuery,extractText,matchesDate,visibleItems,
 }};
 })();
 /* ===== Вложения задач: из Telegram и свои файлы (перетаскивание или «＋ Файл») ===== */
-(function(){
+const boardFiles=(function(){
 const urlCache=new Map();
 const objPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
 async function signed(path){
@@ -7304,6 +7318,16 @@ const sizeText=n=>n>=1048576?(n/1048576).toFixed(1).replace('.0','')+' МБ':Mat
 const isAudio=a=>a.kind==='voice'||String(a.type).startsWith('audio/');
 const isImage=a=>a.kind==='image'||String(a.type).startsWith('image/');
 const safeName=n=>{const m=String(n||'file').match(/^(.*?)(\.[A-Za-z0-9]{1,8})?$/);const base=(m[1]||'file').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^[_.]+|[_.]+$/g,'').slice(0,60)||'file';return base+(m[2]||'')};
+async function storeFile(f,signal){
+  const type=fileType(f);
+  if(!type)throw new Error('такой тип файла не поддерживается');
+  if(f.size>MAX_FILE)throw new Error('больше 20 МБ');
+  if(!f.size)throw new Error('пустой файл');
+  // HTML храним как текстовый исходник с сохранением байтов и кодировки.
+  const html=htmlName(f.name),path=`${cloudSession.user.id}/${crypto.randomUUID()}/${html?'source.txt':safeName(f.name)}`;
+  await cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'POST',headers:{'Content-Type':type,'x-upsert':'false'},body:html?f.slice(0,f.size,type):f,signal});
+  return {path,name:html?f.name:String(f.name).slice(0,120),type,size:f.size,kind:type.startsWith('image/')?'image':type.startsWith('audio/')?'voice':'file'};
+}
 function render(){
   const el=host();if(!el)return;const t=currentDrawerTask();if(!t){el.hidden=true;el.innerHTML='';return}
   const list=Array.isArray(t.attachments)?t.attachments.filter(a=>a&&a.path):[];
@@ -7319,18 +7343,11 @@ async function upload(files,target){
   const note=()=>host()?.querySelector('.attach-note');
   let added=0;
   for(const f of [...files]){
-    const type=fileType(f);
-    if(!type){toast(`«${f.name}»: такой тип файла не поддерживается`);continue}
-    if(f.size>MAX_FILE){toast(`«${f.name}»: больше 20 МБ`);continue}
-    if(!f.size){toast(`«${f.name}»: пустой файл`);continue}
     const n=note();if(n){n.hidden=false;n.textContent='Загружаю «'+f.name+'»…'}
-    // В хранилище HTML — текстовый исходник. Срез сохраняет исходные байты и кодировку.
-    const html=htmlName(f.name);
-    const path=`${cloudSession.user.id}/${crypto.randomUUID()}/${html?'source.txt':safeName(f.name)}`;
     try{
-      await cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'POST',headers:{'Content-Type':type,'x-upsert':'false'},body:html?f.slice(0,f.size,type):f});
+      const attachment=await storeFile(f);
       if(!Array.isArray(t.attachments))t.attachments=[];
-      t.attachments.push({path,name:html?f.name:String(f.name).slice(0,120),type,size:f.size,kind:type.startsWith('image/')?'image':type.startsWith('audio/')?'voice':'file'});
+      t.attachments.push(attachment);
       added++;
     }catch(err){toast(`Не удалось загрузить «${f.name}»: ${err.message}`)}
   }
@@ -7387,6 +7404,12 @@ async function downloadHtml(a){
   try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
 }
 ['openTask','openStandaloneTask'].forEach(name=>{const o=window[name];if(typeof o!=='function')return;window[name]=function(){const r=o.apply(this,arguments);try{render()}catch(e){console.warn('Attachments render failed',e)}return r}});
+async function downloadFile(a){
+  if(htmlName(a.name))return downloadHtml(a);
+  const u=await signed(a.path),link=document.createElement('a');
+  link.href=u+(u.includes('?')?'&':'?')+'download='+encodeURIComponent(a.name||'file');link.rel='noopener';
+  document.body.appendChild(link);link.click();link.remove();
+}
 document.addEventListener('click',async e=>{
   const b=e.target.closest?.('#dAttachments [data-att-open],#dAttachments [data-att-download],#dAttachments [data-att-remove]');if(!b)return;e.preventDefault();
   const t=currentDrawerTask();if(!t||!Array.isArray(t.attachments))return;
@@ -7396,9 +7419,133 @@ document.addEventListener('click',async e=>{
     try{await downloadHtml(a)}catch{toast('Не удалось скачать HTML. Попробуйте ещё раз.')}
     return;
   }
-  try{const u=await signed(a.path);if(b.dataset.attOpen!==undefined){window.open(u,'_blank','noopener')}else{const l=document.createElement('a');l.href=u+(u.includes('?')?'&':'?')+'download='+encodeURIComponent(a.name||'file');l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(err){toast('Не удалось открыть файл: '+err.message)}
+  try{if(b.dataset.attOpen!==undefined){window.open(await signed(a.path),'_blank','noopener')}else await downloadFile(a)}catch(err){toast('Не удалось открыть файл: '+err.message)}
 });
+return {store:storeFile,download:downloadFile,hint:fileHint,discard:path=>cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'DELETE'})};
 })();
+/* Личные материалы. Связи хранятся у автора, а не в данных общей задачи или проекта. */
+function personalMaterials(){return atlasList(projectMeta.__materials__?.list)}
+function materialLabel(m){return m.text?.split('\n')[0].slice(0,120)||m.files?.[0]?.name||'Материал'}
+function linkedMaterials(project,id=null){
+  const key=project?projectMapKey(project):'';
+  return personalMaterials().filter(m=>atlasList(m.links).some(l=>l.project===key&&(id==null||String(l.id)===String(id))));
+}
+function materialButton(m){
+  return `<button type="button" class="btn" data-material-note="${esc(m.id)}">${m.important?'★ Важно · ':''}${esc(materialLabel(m))}${m.files?.length?` · 📎 ${m.files.length}`:''}</button>`;
+}
+function openMaterials(id){
+  if(!cloudStateReady||!cloudSession?.user?.id)return toast('Дождись загрузки доски.');
+  const dialog=$('noteMaterials'),owner=cloudSession.user.id,epoch=cloudEpoch;
+  const controller=new AbortController();
+  dialog.addEventListener('close',()=>controller.abort(),{once:true});
+  const live=()=>dialog.open&&!controller.signal.aborted&&cloudStateReady&&cloudEpoch===epoch&&cloudSession?.user?.id===owner;
+  const header=title=>`<header><h3 id="materialTitle">${title}</h3><button class="btn" type="button" data-material-close>Закрыть</button></header>`;
+  const close=()=>dialog.close();
+  function showList(){
+    const list=personalMaterials().slice().sort((a,b)=>Number(!!b.important)-Number(!!a.important));
+    dialog.innerHTML=header('Материалы')+`<p>Личные записи и оригиналы файлов. Проект или задачу можно привязать позже.</p>
+      <button type="button" class="btn primary" data-material-new>＋ Материал</button>
+      <div class="material-list">${list.map(materialButton).join('')||'<span class="mini">Пока нет материалов</span>'}</div>`;
+    dialog.querySelector('[data-material-close]').onclick=close;
+    dialog.querySelector('[data-material-new]').onclick=()=>edit();
+  }
+  function targets(){
+    const options=[];
+    for(const row of portfolio(true,true)){
+      const p=row.p.loose?null:row.p,project=p?projectMapRef(p):'';
+      if(p)options.push({project,id:null,label:p.name});
+      for(const t of [...row.activeTasks,...row.done,...[...row.children.values()].flat()]){
+        options.push({project,id:t.id,label:`${p?.name||'Без проекта'} → ${t.title}`});
+      }
+    }
+    return options;
+  }
+  const same=(a,b)=>a.project===b.project&&a.id===b.id;
+  function edit(note){
+    const options=targets(),links=atlasList(note?.links),files=atlasList(note?.files),version=JSON.stringify(note);
+    const selected=new Set(options.filter(o=>links.some(l=>same(l,o))));
+    dialog.innerHTML=header(note?'Материал':'Новый материал')+`<form id="materialForm"><fieldset>
+      <label>Текст записи<textarea id="materialText" placeholder="Что нужно сохранить?">${esc(note?.text||'')}</textarea></label>
+      <label><input id="materialImportant" type="checkbox"${note?.important?' checked':''}> Отметить как важное</label>
+      <div>${files.map((f,i)=>`<button class="btn" type="button" data-material-file="${i}">Скачать · ${esc(f.name)}</button>`).join('')}</div>
+      <label>Прикрепить файл<input type="file" id="materialFile"><small>${esc(boardFiles.hint)}</small></label>
+      <div class="mini" id="materialBindings"></div>
+      <details><summary>Связать с проектами или задачами</summary>
+        <input type="search" id="materialSearch" aria-label="Найти проект или задачу" placeholder="Найти проект или задачу">
+        <div id="materialTargets"></div></details>
+      <div role="alert"></div><div><button class="btn primary" type="submit">Сохранить</button>
+      <button class="btn" type="button" data-material-back>Назад</button></div>
+      </fieldset></form>`;
+    const form=$('materialForm'),fields=form.querySelector('fieldset'),error=form.querySelector('[role=alert]');
+    const unavailable=links.filter(l=>!options.some(o=>same(l,o)));
+    const showBindings=()=>{
+      const names=[...selected].map(o=>o.label);
+      if(unavailable.length)names.push(`Сейчас недоступны: ${unavailable.length}`);
+      $('materialBindings').textContent=names.length?'Связано: '+names.join('; '):'Без привязки';
+    };
+    const paint=()=>{
+      const q=$('materialSearch').value.trim().toLocaleLowerCase();
+      $('materialTargets').innerHTML=options.map((o,i)=>o.label.toLocaleLowerCase().includes(q)?
+        `<label><input type="checkbox" value="${i}" ${selected.has(o)?'checked':''}> ${esc(o.label)}</label>`:'').join('')||'Совпадений нет';
+    };
+    paint();showBindings();$('materialSearch').oninput=paint;
+    $('materialTargets').onchange=e=>{
+      const o=options[e.target.value];if(e.target.checked)selected.add(o);else selected.delete(o);
+      showBindings();
+    };
+    dialog.querySelector('[data-material-close]').onclick=close;
+    form.querySelector('[data-material-back]').onclick=showList;
+    form.querySelectorAll('[data-material-file]').forEach(b=>b.onclick=async()=>{
+      if(!live())return;
+      try{await boardFiles.download(files[Number(b.dataset.materialFile)])}catch{error.textContent='Не удалось скачать файл.'}
+    });
+    form.onsubmit=async e=>{
+      e.preventDefault();if(!live()||fields.disabled)return;
+      const text=$('materialText').value.trim(),important=$('materialImportant').checked,file=$('materialFile').files[0];
+      if(!text&&!file&&!files.length){error.textContent='Введи текст или выбери файл.';return}
+      const current=()=>!note||version===JSON.stringify(personalMaterials().find(m=>m.id===note.id));
+      const available=()=>{
+        const now=targets();
+        return [...selected].every(o=>now.some(c=>same(c,o)));
+      };
+      fields.disabled=true;
+      let attachment;
+      try{
+        if(!current()||!available())throw new Error('Запись или связи изменились. Открой материал заново.');
+        error.textContent=file?'Загружаю файл…':'';
+        if(file)attachment=await boardFiles.store(file,controller.signal);
+        if(!live()||!form.isConnected)throw new Error('Окно закрыто.');
+        if(!current()||!available())throw new Error('Запись или связи изменились. Открой материал заново.');
+        const projects=new Map(data.map(p=>[projectMapRef(p),p]));
+        const savedLinks=[...unavailable,...[...selected].map(o=>({project:o.project?atlasProjectId(projects.get(o.project)):'',id:o.id}))];
+        const record={id:note?.id||crypto.randomUUID(),text,important,links:savedLinks,files:attachment?[...files,attachment]:files};
+        const bucket=projectMeta.__materials__??={};
+        const list=bucket.list??=[];
+        if(note)list[list.findIndex(m=>m.id===note.id)]=record;else list.unshift(record);
+        attachment=null;
+        save();
+        if(activeView==='documents')renderResources('documents');
+        if($('drawer').classList.contains('open')&&currentDrawerTask())renderTaskLinks(currentDrawerTask());
+        showList();toast('Материал сохранён');
+      }catch(err){
+        if(live())error.textContent='Не удалось сохранить: '+err.message;
+        if(attachment&&cloudSession?.user?.id===owner)await boardFiles.discard(attachment.path).catch(()=>{});
+      }finally{if(form.isConnected)fields.disabled=false}
+    };
+    $('materialText').focus();
+  }
+  if(!$('qnPop').hidden)$('qnPop').querySelector('[data-qn-close]')?.click();
+  if(!dialog.open)dialog.showModal();
+  dialog.onclick=e=>{
+    const b=e.target.closest('[data-material-note]');if(b&&live())edit(personalMaterials().find(m=>m.id===b.dataset.materialNote));
+  };
+  const note=id&&personalMaterials().find(m=>m.id===id);
+  if(note)edit(note);else showList();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-open-materials],[data-material-note]');
+  if(b&&!b.closest('#noteMaterials'))openMaterials(b.dataset.materialNote);
+});
 /* ===== Быстрые заметки ===== */
 (function(){
 const DAY=24*3600*1000;
@@ -7442,6 +7589,7 @@ function panel(where){
       <textarea class="qn-input" rows="1" placeholder="Новая заметка…" maxlength="2000" autocomplete="off" aria-label="Новая заметка" title="Сохранить · Ctrl+Enter"></textarea>
       <button class="qn-icon" type="submit" aria-label="Добавить заметку" title="Добавить заметку · Ctrl+Enter">${wsIcon('plus')}</button>
     </form>
+    <button class="btn" type="button" data-open-materials>Материалы · текст и файлы</button>
     ${short?'':list}
     ${done.length?`<details class="qn-finished"><summary>${wsIcon('down')}Выполненные <span class="qn-count">${done.length}</span></summary>
       <ul class="qn-list">${done.map(item).join('')}</ul>
@@ -8052,7 +8200,9 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':doneDateFormat.fo
   window.renderResources=function(kind){
     const meta=getMeta(),title=kind==='documents'?'Документы проекта':'Ссылки проекта',icon=ICON[kind],key=KEY(kind),rows=rowsFor(kind);
     let html=`<div class="viewhead"><div><h3>${title}</h3><div class="mini">Материалы проекта «${esc(activeProject)}». Название можно изменить (✎), а материал привязать к другим проектам и задачам (⛓).</div></div></div><div class="resource-form"><input id="resTitle" placeholder="Название материала"><input id="resUrl" placeholder="URL или ссылка на Google Drive"><button class="btn primary" id="addResource">＋ Добавить в проект</button></div>`;
-    if(!rows.length)html+='<div class="empty-state">Пока материалов нет. Добавь ссылку к задаче или в общий реестр проекта.</div>';
+    const notes=kind==='documents'?linkedMaterials(active()):[];
+    if(notes.length)html+=`<section><h4>Личные материалы</h4><div class="material-list">${notes.map(materialButton).join(' ')}</div></section>`;
+    if(!rows.length&&!notes.length)html+='<div class="empty-state">Пока материалов нет. Добавь ссылку к задаче или в общий реестр проекта.</div>';
     const taskNames=ids=>(ids||[]).map(id=>taskById(id)?.title).filter(Boolean);
     html+=rows.map((x,i)=>{
       const where=x.src==='foreign'?`из проекта «${esc(x.project)}»`:(x.task?'Задача: '+esc(x.task):'Общий материал проекта');
@@ -8094,6 +8244,8 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':doneDateFormat.fo
     }
     const box=$('dLinks');
     box.innerHTML=items.length?items.map((x,n)=>`<div class="task-link-row"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)} ↗${x.kind==='bound'?' <span class="mini">· привязано</span>':''}</a><button type="button" class="task-link-remove" data-edit-link="${n}" title="Изменить название">✎</button><button type="button" class="task-link-remove" data-remove-link="${n}" title="${x.kind==='bound'?'Отвязать от задачи':'Удалить ссылку'}">×</button></div>`).join(''):'<span class="mini" style="margin:0">Нет ссылок</span>';
+    const notes=linkedMaterials(project,t.id);
+    if(notes.length)box.insertAdjacentHTML('beforeend',`<div class="material-list"><b>Личные материалы</b> ${notes.map(materialButton).join(' ')}</div>`);
     box.querySelectorAll('[data-edit-link]').forEach(b=>b.onclick=()=>{const x=items[Number(b.dataset.editLink)];
       rename(x.title,name=>{
         if(x.kind==='bound')x.item.title=name;
