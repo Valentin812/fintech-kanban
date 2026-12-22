@@ -97,6 +97,21 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.locator('#projects [data-project="Extras project"]').click();
 
+  const projectTasksBefore=await page.evaluate(()=>JSON.stringify(active().tasks));
+  await page.locator('#tabs [data-view="overview"]').click();
+  const projectLevel=page.getByLabel('Мой приоритет проекта');
+  assert(await projectLevel.inputValue()==='0','Older projects have no explicit priority');
+  await projectLevel.selectOption('4');
+  const badge=page.locator('#projects [data-project="Extras project"] .project-priority');
+  assert(await badge.textContent()==='4/5','The sidebar shows project priority independently of its task count');
+  await page.evaluate(()=>cloudWriteNow());
+  const savedMeta=writes.at(-1).state.projectMeta;
+  assert(savedMeta.__projectPriorities__[savedMeta['Extras project'].mapId]===4,'Priority is part of the personal cloud state');
+  assert(await page.evaluate(()=>JSON.stringify(active().tasks))===projectTasksBefore,'Setting project priority does not change any task');
+  await projectLevel.selectOption('0');
+  assert(await badge.count()===0,'Removing project priority clears the badge');
+  await page.locator('#tabs [data-view="tasks"]').click();
+
   // 0. Priority can be marked, filtered and used for board ordering.
   assert(await page.locator('[data-quick-filter="priority"]').isVisible(), 'The board should expose the high-priority filter');
   await page.locator('[data-quick-filter="priority"]').click();
