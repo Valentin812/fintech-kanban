@@ -2189,13 +2189,16 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .ws-dialog{box-sizing:border-box;width:min(670px,calc(100vw - 24px));max-width:none;max-height:min(90dvh,960px);padding:0 clamp(14px,3vw,26px) 22px;border:1px solid;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .ws-dialog::backdrop{background:rgb(17 28 51/.3)}
 #noteMaterials fieldset{min-width:0;margin:0;padding:0;border:0;display:grid;gap:12px}
-#noteMaterials :is(textarea,input[type=search],input[type=file]){width:100%;max-width:100%;display:block}
+#noteMaterials :is(textarea,input[type=url],input[type=search],input[type=file]){width:100%;max-width:100%;display:block}
 #noteMaterials textarea{min-height:88px;resize:vertical}
 #noteMaterials summary{cursor:pointer}
 #materialTargets{max-height:24dvh;overflow:auto;margin-top:8px}
 #materialTargets label{display:block;padding:4px}
 #noteMaterials .material-list{display:grid;gap:6px;margin-top:8px}
 #noteMaterials .material-list button{text-align:left;overflow-wrap:anywhere;white-space:normal}
+.material-web-links{display:flex;flex-wrap:wrap;gap:4px 12px}
+.material-web-links:empty{display:none}
+.material-web-links a{color:var(--ws-accent);padding:4px 0;overflow-wrap:anywhere}
 #noteMaterials [role=alert]{color:var(--ws-bad)}
 .ws-dialog>header{border-bottom:1px solid var(--line);margin:0 0 16px}
 .ws-dialog>header h2{flex:1;font-size:20px;letter-spacing:-.4px;margin:0;line-height:1.25}
@@ -2558,7 +2561,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   <div class="sidebar-transform-hint">Преобразовать проект в задачу</div>
   <button class="home-nav" id="homeNav" data-view="home" title="Обзор портфеля">Все проекты</button>
   <div id="projects"></div>
-  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button></div>
+  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button><button class="btn" id="materialsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Материалы</button></div>
   <div id="workspaceAccount"></div>
 </aside>
 <main class="main"><div class="top">
@@ -6607,6 +6610,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.22-03',date:'22.12.2026',title:'Отдельный раздел «Материалы» и ссылки на презентации',items:['Материалы теперь открываются прямо из бокового меню, на телефоне — через «Ещё». Сохранённые записи, вложения и связи остались на месте.','В материале можно сохранить веб-ссылку без файла. Google Презентации открываются на указанном слайде. Ссылки, уже вставленные в текст, тоже открываются из списка материалов, документов проекта и карточки задачи.']},
  {v:'2026.12.22-02',date:'22.12.2026',title:'Материалы без обязательной задачи',items:['Открой «Заметки → Материалы»: сохрани текст или файл, отметь важное. Привязки к проектам и существующим задачам можно выбрать сразу или позже.','Материал остаётся личным. Привязанные записи доступны из документов проекта и карточки задачи.']},
  {v:'2026.12.22-01',date:'22.12.2026',title:'Гербарий и Обсерватория',items:['В меню «Аккаунт → Оформление → Ещё темы» появились две палитры: светлая льняная и тёмная с лавандовым акцентом. Выбор сохраняется на устройстве.','Высокий и критический приоритеты выделены цветом. На карте связей под схемой отмечен ближайший этап дорожной карты с датой.']},
  {v:'2026.12.21-01',date:'21.12.2026',title:'Приоритеты задач на доске',items:['У каждой задачи остаётся шкала приоритета от 1 до 5: нажми на значок приоритета в карточке или открой задачу.','В фильтрах доски появился список «Приоритет 4–5», а сортировка «Сначала высокий приоритет» собирает важные задачи в начале каждой колонки.']},
@@ -6929,11 +6933,16 @@ async function removeAvatar(){const id=cloudSession?.user?.id;if(!id)return;try{
 
 /* ===== Комментарии: правка, удаление, ссылки ===== */
 let commentEditIndex=-1,commentDeleteIndex=-1;
+function* webLinksInText(text){
+  for(const match of text.matchAll(/https?:\/\/[^\s<>"']+/gi)){
+    const url=match[0].replace(/[.,;:!?)\]»”]+$/u,'');
+    yield {url,index:match.index};
+  }
+}
 function linkifyText(raw){
-  const re=/https?:\/\/[^\s<>"']+/g;let out='',last=0,m;const text=String(raw||'');
-  while((m=re.exec(text))){
-    let url=m[0],tail='';while(/[.,;:!?)\]»”]$/.test(url)){tail=url.slice(-1)+tail;url=url.slice(0,-1)}
-    out+=esc(text.slice(last,m.index))+`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`+esc(tail);last=m.index+m[0].length;
+  const text=String(raw||'');let out='',last=0;
+  for(const {url,index} of webLinksInText(text)){
+    out+=esc(text.slice(last,index))+`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;last=index+url.length;
   }
   return out+esc(text.slice(last));
 }
@@ -7425,13 +7434,25 @@ return {store:storeFile,download:downloadFile,hint:fileHint,discard:path=>cloudR
 })();
 /* Личные материалы. Связи хранятся у автора, а не в данных общей задачи или проекта. */
 function personalMaterials(){return atlasList(projectMeta.__materials__?.list)}
-function materialLabel(m){return m.text?.split('\n')[0].slice(0,120)||m.files?.[0]?.name||'Материал'}
+function materialLabel(m){return m.text?.split('\n')[0].slice(0,120)||m.files?.[0]?.name||m.url?.slice(0,120)||'Материал'}
+function materialWebLinks(text,url){
+  const urls=new Set([atlasUrl(url)]);
+  for(const match of webLinksInText(text||''))urls.add(atlasUrl(match.url));
+  urls.delete('');
+  return [...urls].map(href=>{
+    const {hostname,pathname}=new URL(href);
+    const label=hostname==='docs.google.com'&&pathname.startsWith('/presentation/')?'Открыть презентацию':'Открыть ссылку · '+hostname;
+    return `<a href="${esc(href)}" title="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+  }).join('');
+}
 function linkedMaterials(project,id=null){
   const key=project?projectMapKey(project):'';
   return personalMaterials().filter(m=>atlasList(m.links).some(l=>l.project===key&&(id==null||String(l.id)===String(id))));
 }
 function materialButton(m){
-  return `<button type="button" class="btn" data-material-note="${esc(m.id)}">${m.important?'★ Важно · ':''}${esc(materialLabel(m))}${m.files?.length?` · 📎 ${m.files.length}`:''}</button>`;
+  const edit=`<button type="button" class="btn" data-material-note="${esc(m.id)}">${m.important?'★ Важно · ':''}${esc(materialLabel(m))}${m.files?.length?` · 📎 ${m.files.length}`:''}</button>`;
+  const links=materialWebLinks(m.text,m.url);
+  return links?`<div>${edit}<div class="material-web-links">${links}</div></div>`:edit;
 }
 function openMaterials(id){
   if(!cloudStateReady||!cloudSession?.user?.id)return toast('Дождись загрузки доски.');
@@ -7443,7 +7464,7 @@ function openMaterials(id){
   const close=()=>dialog.close();
   function showList(){
     const list=personalMaterials().slice().sort((a,b)=>Number(!!b.important)-Number(!!a.important));
-    dialog.innerHTML=header('Материалы')+`<p>Личные записи и оригиналы файлов. Проект или задачу можно привязать позже.</p>
+    dialog.innerHTML=header('Материалы')+`<p>Личные записи, ссылки и файлы. Проект или задачу можно привязать позже.</p>
       <button type="button" class="btn primary" data-material-new>＋ Материал</button>
       <div class="material-list">${list.map(materialButton).join('')||'<span class="mini">Пока нет материалов</span>'}</div>`;
     dialog.querySelector('[data-material-close]').onclick=close;
@@ -7466,6 +7487,8 @@ function openMaterials(id){
     const selected=new Set(options.filter(o=>links.some(l=>same(l,o))));
     dialog.innerHTML=header(note?'Материал':'Новый материал')+`<form id="materialForm"><fieldset>
       <label>Текст записи<textarea id="materialText" placeholder="Что нужно сохранить?">${esc(note?.text||'')}</textarea></label>
+      <label>Ссылка на презентацию или документ<input id="materialUrl" type="url" placeholder="https://…" value="${esc(note?.url||'')}"></label>
+      <div class="material-web-links" id="materialWebLinks"></div>
       <label><input id="materialImportant" type="checkbox"${note?.important?' checked':''}> Отметить как важное</label>
       <div>${files.map((f,i)=>`<button class="btn" type="button" data-material-file="${i}">Скачать · ${esc(f.name)}</button>`).join('')}</div>
       <label>Прикрепить файл<input type="file" id="materialFile"><small>${esc(boardFiles.hint)}</small></label>
@@ -7477,6 +7500,8 @@ function openMaterials(id){
       <button class="btn" type="button" data-material-back>Назад</button></div>
       </fieldset></form>`;
     const form=$('materialForm'),fields=form.querySelector('fieldset'),error=form.querySelector('[role=alert]');
+    const previewLinks=()=>{$('materialWebLinks').innerHTML=materialWebLinks($('materialText').value,$('materialUrl').value.trim())};
+    $('materialText').oninput=previewLinks;$('materialUrl').oninput=previewLinks;previewLinks();
     const unavailable=links.filter(l=>!options.some(o=>same(l,o)));
     const showBindings=()=>{
       const names=[...selected].map(o=>o.label);
@@ -7502,7 +7527,9 @@ function openMaterials(id){
     form.onsubmit=async e=>{
       e.preventDefault();if(!live()||fields.disabled)return;
       const text=$('materialText').value.trim(),important=$('materialImportant').checked,file=$('materialFile').files[0];
-      if(!text&&!file&&!files.length){error.textContent='Введи текст или выбери файл.';return}
+      const rawUrl=$('materialUrl').value.trim(),url=atlasUrl(rawUrl);
+      if(rawUrl&&!url){error.textContent='Укажи веб-ссылку http:// или https:// без логина и пароля.';$('materialUrl').focus();return}
+      if(!text&&!url&&!file&&!files.length){error.textContent='Введи текст, укажи ссылку или выбери файл.';return}
       const current=()=>!note||version===JSON.stringify(personalMaterials().find(m=>m.id===note.id));
       const available=()=>{
         const now=targets();
@@ -7519,6 +7546,7 @@ function openMaterials(id){
         const projects=new Map(data.map(p=>[projectMapRef(p),p]));
         const savedLinks=[...unavailable,...[...selected].map(o=>({project:o.project?atlasProjectId(projects.get(o.project)):'',id:o.id}))];
         const record={id:note?.id||crypto.randomUUID(),text,important,links:savedLinks,files:attachment?[...files,attachment]:files};
+        if(url)record.url=url;
         const bucket=projectMeta.__materials__??={};
         const list=bucket.list??=[];
         if(note)list[list.findIndex(m=>m.id===note.id)]=record;else list.unshift(record);
@@ -7543,7 +7571,7 @@ function openMaterials(id){
   if(note)edit(note);else showList();
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-open-materials],[data-material-note]');
+  const b=e.target.closest?.('#materialsNav,[data-material-note]');
   if(b&&!b.closest('#noteMaterials'))openMaterials(b.dataset.materialNote);
 });
 /* ===== Быстрые заметки ===== */
@@ -7589,7 +7617,6 @@ function panel(where){
       <textarea class="qn-input" rows="1" placeholder="Новая заметка…" maxlength="2000" autocomplete="off" aria-label="Новая заметка" title="Сохранить · Ctrl+Enter"></textarea>
       <button class="qn-icon" type="submit" aria-label="Добавить заметку" title="Добавить заметку · Ctrl+Enter">${wsIcon('plus')}</button>
     </form>
-    <button class="btn" type="button" data-open-materials>Материалы · текст и файлы</button>
     ${short?'':list}
     ${done.length?`<details class="qn-finished"><summary>${wsIcon('down')}Выполненные <span class="qn-count">${done.length}</span></summary>
       <ul class="qn-list">${done.map(item).join('')}</ul>
@@ -10204,7 +10231,7 @@ document.addEventListener('keydown',e=>{
   themeToggle.after(swatches);themeToggle.hidden=true;markTheme();themeToggle.addEventListener('change',markTheme);
   $('cloudButton').addEventListener('click',()=>{$('coachMode').value=jarvisMode();themeDetails.open=false;markTheme()});
   const icons={navFold:'panel',dayNav:'day',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',productMapButton:'board',
-    releasesNav:'releases',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
+    releasesNav:'releases',materialsNav:'folder',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
     workspaceToggle:'panel',mobileProjects:'more',workspaceClose:'close',addInboxTask:'plus'};
   for(const [id,key] of Object.entries(icons)){
     const b=$(id);
@@ -10219,7 +10246,7 @@ document.addEventListener('keydown',e=>{
     const mobile=workspace.phone.matches;
     $('globalSearch').placeholder=mobile?'Поиск':'Поиск задач и проектов';
     const host=mobile?$('mobileTools'):$('workspaceTools');
-    host.append($('productMapButton'),$('teamTopButton'),$('qnTopButton').parentElement);
+    host.append($('productMapButton'),$('materialsNav'),$('teamTopButton'),$('qnTopButton').parentElement);
     (mobile?host:$('workspaceAccount')).append($('cloudButton'));
     if(mobile)host.append($('meetingsTopButton'));
     else document.body.classList.remove('mb-top-open','mb-projects-open');
