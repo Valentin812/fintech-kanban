@@ -20,7 +20,13 @@ let board={
   ],
   projectMeta:{Чеки:{group:'Касса',docs:[{title:'Контракт API',url:'https://example.test/contract',also:['Почта'],taskIds:[1,5,7],movedTaskKeys:['Почта\u00011']},
     {title:'Некорректный адрес',url:'javascript:alert(1)'}],keyNotes:[{text:'Раздельный учёт'}]},
-    Почта:{group:'Уведомления'},Кабинет:{milestones:[{name:'Доступ партнёров',status:'В работе',taskIds:[1]}]},__jarvis__:{mode:'quiet'},__crm__:{enabled:true},
+    Почта:{group:'Уведомления'},Кабинет:{milestones:[
+      {name:'После запуска',start:'2027-01-20'},
+      {name:'Доступ партнёров',status:'В работе',start:'10.12.2026',end:'19.12.2026',taskIds:[1]},
+      {name:'Закрытый этап',status:'Готово',end:'18.12.2026'},
+      {name:'Прошедший этап',end:'16.12.2026'},
+      {name:'Без точной даты'},
+    ]},__jarvis__:{mode:'quiet'},__crm__:{enabled:true},
     __meetings__:{list:[{id:'m',title:'Протокол',summary:'Договорились о сроке',projects:['Чеки','Почта'],date:'2026-11-02',status:'done'}]}},
   standaloneTasks:[task(11,'Задача направления',{crm:{id:123,st:'new',productId:7,pn:'Касса'}})],members:[]
 };
@@ -105,6 +111,14 @@ try{
   assert.doesNotMatch(await $('.atlas-banner').innerText(),/Запущен/);
   assert.match(await view(),/Доступ партнёров/);assert.match(await view(),/Будущий релиз/);
   assert.doesNotMatch(await view(),/Задача направления/,'Equal task IDs in different CRM products are independent');
+  await tab('graph');
+  await page.evaluate(()=>applyTheme('observatory'));
+  const milestone=$('.atlas-map .atlas-milestone');
+  assert.ok(await milestone.isVisible());
+  assert.equal(await milestone.innerText(),'Ближайший этап · Доступ партнёров · 19.12.2026');
+  await page.evaluate(()=>applyTheme('light'));
+  assert.ok(await milestone.isHidden());
+  await tab('overview');
   await $('#atlasProduct').selectOption('касса');
   assert.deepEqual(writes,[]);
   await click('#atlasStage');await $('#atlasStageValue').selectOption('Пилот');
