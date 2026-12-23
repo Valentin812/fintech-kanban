@@ -1564,6 +1564,7 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   .app.ws-rail .myday-tabs{grid-template-columns:minmax(0,1fr)}
   @container (min-width:80px) and (max-width:230px){
     #calendarNav .ws-icon,#dayNav:has(#dayCount:not([hidden])) .ws-icon{display:none}
+    .app .sidebar .myday-tabs :is(#dayNav,#calendarNav){padding-inline:6px!important;gap:4px}
   }
   #delegatedNav .ws-nav-short{display:none}
   @container (max-width:205px){
