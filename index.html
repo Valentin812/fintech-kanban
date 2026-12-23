@@ -1562,13 +1562,6 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   body:is([data-theme="light"],[data-theme="lamp"]) .brand-mark rect:first-child{fill:var(--ws-accent)}
   #navFold{margin-left:auto}
   .sidebar .myday-tabs,#workspaceTools{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:1px}
-  .app:not(.ws-rail) #workspaceTools{container-type:inline-size;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
-  #workspaceTools>:not(#topicsNav,#materialsNav){grid-column:1/-1}
-  @container (min-width:80px) and (max-width:275px){
-    #workspaceTools :is(#topicsNav,#materialsNav) .ws-icon{display:none}
-    .app .sidebar #workspaceTools :is(#topicsNav,#materialsNav){padding-inline:6px!important}
-    #workspaceTools :is(#topicsNav,#materialsNav){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;gap:0}
-  }
   .sidebar .myday-tabs{container-type:inline-size;grid-template-columns:minmax(0,1fr) auto}
   .myday-tabs :is(#myTasksNav,#delegatedNav){grid-column:1/-1}
   .app.ws-rail .myday-tabs{grid-template-columns:minmax(0,1fr)}
@@ -2586,7 +2579,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   <div class="sidebar-transform-hint">Преобразовать проект в задачу</div>
   <button class="home-nav" id="homeNav" data-view="home" title="Обзор портфеля">Все проекты</button>
   <div id="projects"></div>
-  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button><button class="btn" id="materialsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Материалы</button><button class="btn" id="topicsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Сквозные темы</button></div>
+  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button><button class="btn" id="topicsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Главные темы</button></div>
   <div id="workspaceAccount"></div>
 </aside>
 <main class="main"><div class="top">
@@ -6666,6 +6659,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.23-03',date:'23.12.2026',title:'Главные темы вместо отдельных «Материалов»',items:['Раздел «Сквозные темы» стал «Главными темами», а отдельная кнопка «Материалы» убрана: все сохранённые записи, ссылки, файлы и привязки теперь находятся в одном списке тем.','Встречи по-прежнему можно привязывать к теме без проекта, например к годовой стратегии. Новые темы создаются кнопкой «＋ Новая тема».']},
  {v:'2026.12.23-02',date:'23.12.2026',title:'Проекты и сквозные темы встреч',items:['Открытая встреча начинается с краткого обзора. Задачи, подробности и редактирование можно раскрыть отдельно.','В Канбане можно привязать встречу, в том числе из Meeting Hub, к нескольким проектам. Подсказка показывает цитату; связь появляется после подтверждения.','В меню появился отдельный раздел «Сквозные темы» с поиском. Создайте тему или выберите существующий материал, чтобы собрать все связанные встречи в одном месте.']},
  {v:'2026.12.23-01',date:'23.12.2026',title:'Названия и файлы в «Важном по проекту»',items:['Нажмите на название, чтобы раскрыть текст, открыть ссылку или посмотреть вложения. У записи без текста показывается имя файла. Это работает и для ранее добавленных записей.','Перетащите файл, в том числе Word, в новую или редактируемую запись. Вложения загружаются при сохранении.']},
  {v:'2026.12.22-08',date:'22.12.2026',title:'Вход в «Мой день» и календарь в основном меню',items:['При обычном входе и перезагрузке открывается «Мой день». Прямые ссылки по-прежнему ведут к нужной карточке.','Календарь встреч и сроков теперь доступен рядом с «Моим днём» и «Моими задачами», а на телефоне — в нижней панели.']},
@@ -7506,7 +7500,7 @@ function personalMaterials(){return atlasList(projectMeta.__materials__?.list)}
 function meetingTopicIds(){
   const meetings=projectMeta.__meetings__||{};
   const sources=[...atlasList(meetings.list),...Object.values(meetings.hubLinks||{})];
-  return new Set([...personalMaterials().filter(m=>m.topic).map(m=>m.id),...sources.flatMap(m=>atlasList(m.topicIds))]);
+  return new Set([...personalMaterials().map(m=>m.id),...sources.flatMap(m=>atlasList(m.topicIds))]);
 }
 function materialLabel(m){return m.text?.split('\n')[0].slice(0,120)||m.files?.[0]?.name||m.url?.slice(0,120)||'Материал'}
 function webLinkLabel(href){
@@ -7530,7 +7524,7 @@ function materialButton(m){
   const links=materialWebLinks(m.text,m.url);
   return links?`<div>${edit}<div class="material-web-links">${links}</div></div>`:edit;
 }
-function openMaterials(id,topicDirectory=false){
+function openMaterials(id){
   if(!cloudStateReady||!cloudSession?.user?.id)return toast('Дождись загрузки доски.');
   const dialog=$('noteMaterials'),owner=cloudSession.user.id,epoch=cloudEpoch;
   const controller=new AbortController();
@@ -7538,45 +7532,28 @@ function openMaterials(id,topicDirectory=false){
   const live=()=>dialog.open&&!controller.signal.aborted&&cloudStateReady&&cloudEpoch===epoch&&cloudSession?.user?.id===owner;
   const header=title=>`<header><h3 id="materialTitle">${title}</h3><button class="btn" type="button" data-material-close>Закрыть</button></header>`;
   const close=()=>dialog.close();
-  let onlyTopics=topicDirectory,topicQuery='';
-  function showTopics(picking=false){
-    const topics=meetingTopicIds(),items=personalMaterials().filter(m=>picking?!topics.has(m.id):topics.has(m.id))
+  let topicQuery='';
+  function showTopics(){
+    const items=personalMaterials().slice()
       .sort((a,b)=>Number(!!b.important)-Number(!!a.important)||materialLabel(a).localeCompare(materialLabel(b),'ru'));
-    dialog.innerHTML=header(picking?'Добавить тему из материалов':'Сквозные темы')+`
-      <p>${picking?'Выберите существующую запись. Её файлы, ссылки и привязки сохранятся.':'Годовая стратегия и другие темы, к которым возвращаются на встречах. Проект не обязателен.'}</p>
-      <div>${picking?'<button class="btn" type="button" data-topic-back>Назад к темам</button>':'<button class="btn primary" type="button" data-material-new>＋ Новая тема</button> <button class="btn" type="button" data-topic-pick>Из материалов</button>'}</div>
-      <input id="topicSearch" type="search" aria-label="${picking?'Найти материал':'Найти тему'}" placeholder="${picking?'Найти материал…':'Найти тему…'}">
+    dialog.innerHTML=header('Главные темы')+`
+      <p>Стратегии и долгие темы, к которым возвращаются на встречах. Проект не обязателен: тема собирает встречи из разных проектов.</p>
+      <div><button class="btn primary" type="button" data-material-new>＋ Новая тема</button></div>
+      <input id="topicSearch" type="search" aria-label="Найти тему" placeholder="Найти тему…">
       <div class="material-list" id="topicList"></div>`;
     const input=$('topicSearch');
-    input.value=picking?'':topicQuery;
+    input.value=topicQuery;
     function paint(){
       const q=input.value.trim().toLocaleLowerCase('ru');
       const matches=items.filter(m=>materialLabel(m).toLocaleLowerCase('ru').includes(q));
-      $('topicList').innerHTML=matches.map(m=>picking?
-        `<button class="btn" type="button" data-topic-use="${esc(m.id)}">${esc(materialLabel(m))}</button>`:
-        `<div class="topic-row">${materialButton(m)}<button class="btn" type="button" data-material-meetings="${esc(m.id)}">Встречи по теме</button></div>`).join('')||
-        `<span class="mini">${q?'Совпадений нет.':picking?'Нет материалов для добавления.':'Тем пока нет. Создайте тему или выберите запись из материалов.'}</span>`;
+      $('topicList').innerHTML=matches.map(m=>`<div class="topic-row">${materialButton(m)}<button class="btn" type="button" data-material-meetings="${esc(m.id)}">Встречи по теме</button></div>`).join('')||
+        `<span class="mini">${q?'Совпадений нет.':'Тем пока нет. Создайте первую.'}</span>`;
     }
-    input.oninput=()=>{if(!picking)topicQuery=input.value;paint()};paint();
-    dialog.querySelector('[data-material-close]').onclick=close;
-    if(picking)dialog.querySelector('[data-topic-back]').onclick=()=>showTopics();
-    else{
-      dialog.querySelector('[data-material-new]').onclick=()=>edit();
-      dialog.querySelector('[data-topic-pick]').onclick=()=>showTopics(true);
-    }
-  }
-  function showList(){
-    if(topicDirectory){showTopics();return}
-    const topics=meetingTopicIds();
-    const list=personalMaterials().filter(m=>!onlyTopics||topics.has(m.id)).sort((a,b)=>Number(!!b.important)-Number(!!a.important));
-    dialog.innerHTML=header('Материалы')+`<p>Личные записи, ссылки и файлы. Сквозная тема объединяет встречи из разных проектов или без проекта.</p>
-      <button type="button" class="btn primary" data-material-new>＋ Материал</button>
-      <label><input type="checkbox" data-material-topics${onlyTopics?' checked':''}> Только сквозные темы</label>
-      <div class="material-list">${list.map(m=>`<div>${materialButton(m)} ${topics.has(m.id)?`<button type="button" class="btn" data-material-meetings="${esc(m.id)}">Встречи по теме</button>`:''}</div>`).join('')||`<span class="mini">${onlyTopics?'Тем пока нет. Отметьте материал как сквозную тему или привяжите его к встрече.':'Пока нет материалов'}</span>`}</div>`;
+    input.oninput=()=>{topicQuery=input.value;paint()};paint();
     dialog.querySelector('[data-material-close]').onclick=close;
     dialog.querySelector('[data-material-new]').onclick=()=>edit();
-    dialog.querySelector('[data-material-topics]').onchange=e=>{onlyTopics=e.target.checked;showList()};
   }
+  const showList=showTopics;
   function targets(){
     const options=[];
     for(const row of portfolio(true,true)){
@@ -7592,13 +7569,12 @@ function openMaterials(id,topicDirectory=false){
   function edit(note){
     const options=targets(),links=atlasList(note?.links),files=atlasList(note?.files),version=JSON.stringify(note);
     const selected=new Set(options.filter(o=>links.some(l=>same(l,o))));
-    const title=topicDirectory?(note?'Сквозная тема':'Новая тема'):(note?'Материал':'Новый материал');
+    const title=note?'Главная тема':'Новая тема';
     dialog.innerHTML=header(title)+`<form id="materialForm"><fieldset>
-      <label>Текст записи<textarea id="materialText" placeholder="Что нужно сохранить?">${esc(note?.text||'')}</textarea></label>
+      <label>Название и описание темы<textarea id="materialText" placeholder="Первая строка станет названием">${esc(note?.text||'')}</textarea></label>
       <label>Ссылка на презентацию или документ<input id="materialUrl" type="url" placeholder="https://…" value="${esc(note?.url||'')}"></label>
       <div class="material-web-links" id="materialWebLinks"></div>
       <label><input id="materialImportant" type="checkbox"${note?.important?' checked':''}> Отметить как важное</label>
-      <label${topicDirectory&&!note?' hidden':''}><input id="materialTopic" type="checkbox"${(note?note.topic:onlyTopics)?' checked':''}> Показывать в сквозных темах даже без встреч</label>
       <div>${files.map((f,i)=>`<button class="btn" type="button" data-material-file="${i}">Скачать · ${esc(f.name)}</button>`).join('')}</div>
       <label>Прикрепить файл<input type="file" id="materialFile"><small>${esc(boardFiles.hint)}</small></label>
       <div class="mini" id="materialBindings"></div>
@@ -7655,7 +7631,6 @@ function openMaterials(id,topicDirectory=false){
         const projects=new Map(data.map(p=>[projectMapRef(p),p]));
         const savedLinks=[...unavailable,...[...selected].map(o=>({project:o.project?atlasProjectId(projects.get(o.project)):'',id:o.id}))];
         const record={...note,id:note?.id||crypto.randomUUID(),text,important,links:savedLinks,files:attachment?[...files,attachment]:files};
-        if($('materialTopic').checked)record.topic=true;else delete record.topic;
         if(url)record.url=url;else delete record.url;
         const bucket=projectMeta.__materials__??={};
         const list=bucket.list??=[];
@@ -7664,8 +7639,8 @@ function openMaterials(id,topicDirectory=false){
         save();
         if(activeView==='documents')renderResources('documents');
         if($('drawer').classList.contains('open')&&currentDrawerTask())renderTaskLinks(currentDrawerTask());
-        if(topicDirectory)topicQuery='';
-        showList();toast(topicDirectory?'Тема сохранена':'Материал сохранён');
+        topicQuery='';
+        showList();toast('Тема сохранена');
       }catch(err){
         if(live())error.textContent='Не удалось сохранить: '+err.message;
         if(attachment&&cloudSession?.user?.id===owner)await boardFiles.discard(attachment.path).catch(()=>{});
@@ -7676,12 +7651,6 @@ function openMaterials(id,topicDirectory=false){
   if(!$('qnPop').hidden)$('qnPop').querySelector('[data-qn-close]')?.click();
   if(!dialog.open)dialog.showModal();
   dialog.onclick=e=>{
-    const add=e.target.closest('[data-topic-use]');
-    if(add&&live()){
-      const current=personalMaterials().find(m=>m.id===add.dataset.topicUse);
-      if(!current){showTopics(true);return}
-      current.topic=true;save();topicQuery='';showTopics();toast('Материал добавлен в сквозные темы');return
-    }
     const topic=e.target.closest('[data-material-meetings]');if(topic&&live()){close();window.__meetings.openTopic(topic.dataset.materialMeetings);return}
     const b=e.target.closest('[data-material-note]');if(b&&live())edit(personalMaterials().find(m=>m.id===b.dataset.materialNote));
   };
@@ -7689,8 +7658,8 @@ function openMaterials(id,topicDirectory=false){
   if(note)edit(note);else showList();
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest?.('#topicsNav,#materialsNav,[data-material-note]');
-  if(b&&!b.closest('#noteMaterials'))openMaterials(b.dataset.materialNote,b.id==='topicsNav');
+  const b=e.target.closest?.('#topicsNav,[data-material-note]');
+  if(b&&!b.closest('#noteMaterials'))openMaterials(b.dataset.materialNote);
 });
 /* ===== Быстрые заметки ===== */
 (function(){
@@ -9278,9 +9247,9 @@ function jarvisDayProposals(request,apply) {
       ${available.length?`<select class="mt-padd" data-mt-padd aria-label="Добавить проект"><option value="">＋ Добавить проект…</option>${available.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}</div></div>
       ${m.hub?`<label>Основной проект в Meeting Hub <select data-mt-hproj><option value="">— не указан —</option>${[...new Set([m.project,...projNames()].filter(Boolean))].map(n=>`<option${m.project===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
       <div data-mt-hints>${hintButtons(m)}</div>
-      <div><b>Сквозные темы</b><div class="mini">Выбери тему или личный материал. История встреч будет доступна в разделе «Сквозные темы».</div>
+      <div><b>Главные темы</b><div class="mini">Выбери тему, например годовую стратегию. Все встречи по ней собраны в разделе «Главные темы».</div>
       <div class="mt-projs">${materials.filter(t=>ids.includes(t.id)).map(t=>`<span class="mt-pchip"><button class="btn" type="button" data-material-note="${esc(t.id)}">${esc(materialLabel(t))}</button><button type="button" class="mt-pchip-x" data-mt-untopic="${esc(t.id)}" aria-label="Убрать тему ${esc(materialLabel(t))}">×</button></span>`).join('')}
-      ${options.length?`<select data-mt-topic-add aria-label="Привязать тему"><option value="">＋ Выбрать тему…</option>${options.map(t=>`<option value="${esc(t.id)}">${topics.has(t.id)?'':'Из материалов: '}${esc(materialLabel(t))}</option>`).join('')}</select>`:''}
+      ${options.length?`<select data-mt-topic-add aria-label="Привязать тему"><option value="">＋ Выбрать тему…</option>${options.map(t=>`<option value="${esc(t.id)}">${esc(materialLabel(t))}</option>`).join('')}</select>`:''}
       <button type="button" class="btn" data-mt-topic-new>＋ Новая тема</button></div></div></div></details>`;
   }
   function overview(m){
@@ -9376,10 +9345,10 @@ function jarvisDayProposals(request,apply) {
     const unlink=t.closest('[data-mt-untopic]');if(unlink){writeLinks(m,'topicIds',topicIds(m).filter(id=>id!==unlink.dataset.mtUntopic));save();render();return}
     if(t.closest('[data-mt-topic-new]')){
       const epoch=cloudEpoch;
-      friendlyFormDialog({title:'Новая сквозная тема',description:'Тема появится в личных материалах и будет связана с этой встречей.',fields:[{label:'Название темы',required:true}],submitLabel:'Привязать тему',onSubmit:([raw])=>{
+      friendlyFormDialog({title:'Новая главная тема',description:'Тема появится в разделе «Главные темы» и будет связана с этой встречей.',fields:[{label:'Название темы',required:true}],submitLabel:'Привязать тему',onSubmit:([raw])=>{
         const name=one(raw,120),meeting=byId(m.id);if(!name||epoch!==cloudEpoch||!meeting||!cloudStateReady)return false;
         let topic=personalMaterials().find(x=>materialLabel(x).toLocaleLowerCase('ru')===name.toLocaleLowerCase('ru'));
-        if(!topic){topic={id:crypto.randomUUID(),text:name,topic:true,important:false,links:[],files:[]};const bucket=projectMeta.__materials__??={};(bucket.list??=[]).unshift(topic)}
+        if(!topic){topic={id:crypto.randomUUID(),text:name,important:false,links:[],files:[]};const bucket=projectMeta.__materials__??={};(bucket.list??=[]).unshift(topic)}
         writeLinks(meeting,'topicIds',[...new Set([...topicIds(meeting),topic.id])]);save();render();return true;
       }});return
     }
@@ -10569,7 +10538,7 @@ document.addEventListener('keydown',e=>{
   themeToggle.after(swatches);themeToggle.hidden=true;markTheme();themeToggle.addEventListener('change',markTheme);
   $('cloudButton').addEventListener('click',()=>{$('coachMode').value=jarvisMode();themeDetails.open=false;markTheme()});
   const icons={navFold:'panel',dayNav:'day',calendarNav:'calendar',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',productMapButton:'board',
-    releasesNav:'releases',materialsNav:'folder',topicsNav:'graph',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
+    releasesNav:'releases',topicsNav:'flag',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
     workspaceToggle:'panel',mobileProjects:'more',workspaceClose:'close',addInboxTask:'plus'};
   for(const [id,key] of Object.entries(icons)){
     const b=$(id);
@@ -10584,7 +10553,7 @@ document.addEventListener('keydown',e=>{
     const mobile=workspace.phone.matches;
     $('globalSearch').placeholder=mobile?'Поиск':'Поиск задач и проектов';
     const host=mobile?$('mobileTools'):$('workspaceTools');
-    host.append($('productMapButton'),$('topicsNav'),$('materialsNav'),$('teamTopButton'),$('qnTopButton').parentElement);
+    host.append($('productMapButton'),$('topicsNav'),$('teamTopButton'),$('qnTopButton').parentElement);
     (mobile?host:$('workspaceAccount')).append($('cloudButton'));
     if(mobile)host.append($('meetingsTopButton'));
     else document.body.classList.remove('mb-top-open','mb-projects-open');

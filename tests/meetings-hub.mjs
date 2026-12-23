@@ -147,15 +147,12 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   const proj = await page.evaluate(() => data[0].name);
   const topics=page.locator('#noteMaterials');
-  await page.getByRole('button',{name:'Сквозные темы',exact:true}).click();
-  await topics.getByRole('heading',{name:'Сквозные темы'}).waitFor();
-  assert.equal(await topics.locator('[data-material-note]').count(),0,'Ordinary materials do not fill the topic directory');
-  await topics.getByRole('button',{name:'Из материалов'}).click();
-  await topics.getByRole('searchbox',{name:'Найти материал'}).fill('стратег');
-  await topics.getByRole('button',{name:'Стратегия сервиса'}).click();
-  assert.deepEqual(await page.evaluate(()=>personalMaterials()),[{...strategy,topic:true}],'Promotion reuses the original record and all its links');
-  await topics.getByRole('button',{name:'Из материалов'}).click();
-  assert.equal(await topics.locator('[data-topic-use]').count(),0,'Cannot add a second copy of this material');
+  await page.getByRole('button',{name:'Главные темы',exact:true}).click();
+  await topics.getByRole('heading',{name:'Главные темы'}).waitFor();
+  assert.equal(await page.locator('#materialsNav').count(),0,'No separate Materials button');
+  await topics.getByRole('searchbox',{name:'Найти тему'}).fill('стратег');
+  assert.equal(await topics.locator('[data-material-note]').count(),1,'Existing material is already listed as a topic');
+  assert.deepEqual(await page.evaluate(()=>personalMaterials()),[strategy],'Existing record and all its links are untouched');
   await topics.getByRole('button',{name:'Закрыть'}).click();
   await page.locator('#meetingsNav').click();
   const view = page.locator('#meetingsView');
@@ -238,7 +235,7 @@ try {
   olderThanWindow=true;
   await page.reload();
   await page.locator('.app').waitFor({state:'visible'});
-  await page.getByRole('button',{name:'Сквозные темы',exact:true}).click();
+  await page.getByRole('button',{name:'Главные темы',exact:true}).click();
   assert.equal(await page.locator('#noteMaterials [data-material-note]').count(),2,'A named topic also remains available without meetings');
   await topics.getByRole('searchbox',{name:'Найти тему'}).fill('СТРАТЕГ');
   assert.equal(await topics.locator('[data-material-note]').count(),1);
@@ -252,7 +249,7 @@ try {
     local:window.__meetings.get('mprior').projects,
     forProject:window.__meetings.forProject(name).map(m=>m.id),
   }),extra);
-  assert.deepEqual(persisted.material,{...strategy,topic:true},'Original material, file, URL and old bindings unchanged');
+  assert.deepEqual(persisted.material,strategy,'Original material, file, URL and old bindings unchanged');
   assert.deepEqual(persisted.hub,[proj,extra]);
   assert.deepEqual(persisted.local,[proj,extra],'Old singular project survived linking a second one');
   assert.deepEqual(persisted.forProject.sort(),['11111111-1111-4111-8111-111111111111','mprior']);
