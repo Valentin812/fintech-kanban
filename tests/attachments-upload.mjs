@@ -161,6 +161,7 @@ try {
   const saveMaterial=()=>materials.getByRole('button',{name:'Сохранить',exact:true}).click();
   await materials.locator('[data-material-new]').click();
   await materials.locator('#materialImportant').check();
+  await materials.locator('#materialTopic').check();
   const beforeMaterials=uploads.length;
   await materials.locator('#materialFile').setInputFiles({name:'bad.exe',mimeType:'application/octet-stream',buffer:Buffer.from('x')});
   await saveMaterial();
@@ -192,6 +193,7 @@ try {
   await page.evaluate(()=>{activeProject='Бета';switchView('documents');renderAll()});
   assert(await openSlides(page.locator('#documentsView')).getAttribute('href')===slides,'Text with no URL field works on the project after reload');
   await page.locator('#documentsView [data-material-note]').click();
+  assert(await materials.locator('#materialTopic').isChecked(),'An existing material can be kept as a topic without a meeting');
   const [materialDownload]=await Promise.all([page.waitForEvent('download'),materials.getByRole('button',{name:/Скачать · Общая справка/}).click()]);
   assert(materialDownload.suggestedFilename()==='Общая справка.html'&&bytes.equals(await readFile(await materialDownload.path())),'Linked document downloads original bytes after reload');
   await materials.locator('[data-material-close]').click();
@@ -211,6 +213,9 @@ try {
   await page.setViewportSize({width:360,height:740});
   assert(await materials.evaluate(el=>el.clientWidth>=el.scrollWidth-1),'Material editor fits the phone screen');
   await materials.locator('[data-material-back]').click();
+  await materials.locator('[data-material-topics]').check();
+  assert(await materials.locator('[data-material-meetings]').isVisible(),'Topic-only materials list offers meeting history');
+  await materials.locator('[data-material-topics]').uncheck();
   await materials.locator('[data-material-new]').click();
   await materials.locator('#materialText').fill('Личная запись без вложения');
   await saveMaterial();
@@ -237,6 +242,18 @@ try {
   await page.locator('#mobileTools').getByRole('button',{name:'Материалы',exact:true}).click();
   await materials.getByRole('button',{name:'Обновлённый план',exact:true}).waitFor();
   assert(await page.locator('#qnPop').isHidden(),'Materials open directly from the phone menu');
+  await materials.locator('[data-material-close]').click();
+  await page.locator('#mobileBar [data-mb="more"]').click();
+  await page.locator('#mobileTools').getByRole('button',{name:'Сквозные темы',exact:true}).click();
+  await materials.getByRole('button',{name:'＋ Новая тема'}).click();
+  await materials.locator('#materialText').fill('Стандарты обслуживания');
+  await saveMaterial();
+  await materials.getByRole('searchbox',{name:'Найти тему'}).fill('стандарты');
+  await materials.getByRole('button',{name:'Стандарты обслуживания',exact:true}).waitFor();
+  assert(await materials.evaluate(el=>el.clientWidth>=el.scrollWidth-1),'Searchable topic directory fits the phone screen');
+  await materials.getByRole('button',{name:'Встречи по теме'}).click();
+  await page.getByText('По этой теме встреч не найдено.').waitFor();
+  assert(await page.locator('#mobileTools').isHidden(),'The phone menu does not cover the meetings opened from a topic');
   assert(!errors.length, 'Page errors: ' + errors.join('; '));
   console.log('Attachments and personal materials OK: upload, download, links, reload and mobile layout');
 } finally {
