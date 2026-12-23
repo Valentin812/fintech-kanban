@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -23,6 +24,12 @@ const browser = await chromium.launch(launchOptions);
 try {
   const page = await browser.newPage();
   const pageErrors = [];
+  const strategy = {id:'topic-1',text:'Стратегия сервиса\nГодовой обзор',important:true,url:'https://example.test/plan',files:[{name:'Исходник.pdf',path:'mock/original.pdf'}],links:[{project:'legacy-project',id:10}]};
+  const extra = 'Витрина услуг', evidence = 'Проверили сроки проекта «Витрина услуг».';
+  const fixture = {data:[{name:'Платежи',tasks:[]},{name:extra,tasks:[]}],projectMeta:{
+    __materials__:{list:[strategy]},__meetings__:{list:[{id:'mprior',title:'Январская сверка',date:'2026-01-15',status:'done',prep:'',summary:evidence,transcript:'',project:'Платежи',tasks:[]}]}
+  }};
+  let olderThanWindow=false;
   page.on('dialog', (d) => d.accept());
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -50,8 +57,9 @@ try {
       });
       return;
     }
+    if(url.pathname==='/auth/v1/user')return route.fulfill({json:{id:'00000000-0000-4000-8000-000000000001'}});
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      await route.fulfill({json:[globalThis.__lastState||{state:fixture}]});
       return;
     }
     if ((url.pathname === '/rest/v1/telegram_inbox' || url.pathname === '/rest/v1/kanban_avatars') && request.method() === 'GET') {
@@ -99,7 +107,11 @@ try {
         { id: '22222222-2222-4222-8222-222222222222', title: 'Планёрка', held_at: '2026-10-20T07:00:00Z', duration_sec: 600, meeting_app: 'Teams', description: '', summary: [], decisions: [], tasks: [], open_questions: [], project_name: 'Автооплата ГП' },
       ];
       const q = url.searchParams.get('search') || '';
-      const rows = q.includes('банк') ? all.slice(0, 1) : all;
+      all[0].summary.push(evidence);
+      all[0].project_name=globalThis.__patch?.body.project_name||'';
+      const byId=url.searchParams.get('id');
+      const recent=olderThanWindow?all.slice(1):all;
+      const rows=byId?all.filter(r=>byId.includes(r.id)):q.includes('банк')?recent.filter(r=>r.title.includes('банком')):recent;
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
       return;
     }
@@ -134,6 +146,17 @@ try {
   await page.locator('#authSubmit').click();
   await page.locator('.app').waitFor({ state: 'visible' });
   const proj = await page.evaluate(() => data[0].name);
+  const topics=page.locator('#noteMaterials');
+  await page.getByRole('button',{name:'Сквозные темы',exact:true}).click();
+  await topics.getByRole('heading',{name:'Сквозные темы'}).waitFor();
+  assert.equal(await topics.locator('[data-material-note]').count(),0,'Ordinary materials do not fill the topic directory');
+  await topics.getByRole('button',{name:'Из материалов'}).click();
+  await topics.getByRole('searchbox',{name:'Найти материал'}).fill('стратег');
+  await topics.getByRole('button',{name:'Стратегия сервиса'}).click();
+  assert.deepEqual(await page.evaluate(()=>personalMaterials()),[{...strategy,topic:true}],'Promotion reuses the original record and all its links');
+  await topics.getByRole('button',{name:'Из материалов'}).click();
+  assert.equal(await topics.locator('[data-topic-use]').count(),0,'Cannot add a second copy of this material');
+  await topics.getByRole('button',{name:'Закрыть'}).click();
   await page.locator('#meetingsNav').click();
   const view = page.locator('#meetingsView');
   await view.locator('.mt-card.hub').first().waitFor();
@@ -153,14 +176,18 @@ try {
   await view.locator('.mt-card.hub', { hasText: 'Созвон с банком' }).locator('.mt-head').click();
   const card = view.locator('.mt-card.hub.open');
   for (const t of ['Обсудили тарифы', 'Запуск в декабре', 'Подготовить договор', 'Кто согласует?']) if (!(await card.textContent()).includes(t)) throw new Error('Card must show: ' + t);
-  await card.locator('details summary').click();
+  if (await card.locator('.mt-panel[open]').count() || !(await card.locator('.mt-overview').isVisible())) throw new Error('Hub card must open with just an overview');
+  await card.locator('[data-mt-panel="notes"] > summary').click();
+  await card.locator('[data-mt-tr] > summary').click();
   await card.locator('.mt-tr', { hasText: 'Здравствуйте' }).waitFor();
   // «Разобрать с ИИ»: the assistant gets the Hub meeting content (summary, decisions, tasks).
   await page.evaluate(() => { window.__ai = { ask: (txt) => { window.__askedText = txt; } }; });
+  await card.locator('[data-mt-panel="actions"] > summary').click();
   await card.locator('[data-mt-hai]').click();
   const asked = await page.evaluate(() => window.__askedText || '');
   if (!asked.includes('Подготовить договор') || !asked.includes('Запуск в декабре') || !asked.includes('Обсудили тарифы')) throw new Error('AI text must carry the Hub meeting: ' + asked.slice(0, 300));
   // «На доску»: project, owner, deadline, evidence and a link to the meeting.
+  await card.locator('[data-mt-panel="tasks"] > summary').click();
   await card.locator('li', { hasText: 'Подготовить договор' }).locator('select').selectOption(proj);
   await card.locator('li', { hasText: 'Подготовить договор' }).locator('[data-mt-hadd]').click();
   const task = await page.evaluate((name) => data.find((p) => p.name === name).tasks.find((t) => t.title === 'Подготовить договор'), proj);
@@ -170,10 +197,18 @@ try {
   await card.locator('[data-mt-hall]').click();
   const cnt = await page.evaluate((name) => data.find((p) => p.name === name).tasks.filter((t) => t.title === 'Подготовить договор').length, proj);
   if (cnt !== 1) throw new Error('Task must not be duplicated: ' + cnt);
-  // Link to a project: PATCH project_name; shown in the project card.
-  await card.locator('[data-mt-hproj]').selectOption(proj);
-  await page.waitForTimeout(300);
-  if (!globalThis.__patch || globalThis.__patch.body.project_name !== proj || !globalThis.__patch.q.includes('id=eq.11111111')) throw new Error('PATCH expected: ' + JSON.stringify(globalThis.__patch));
+  // Both links are set in Kanban without changing the source record.
+  await card.locator('[data-mt-panel="links"] > summary').click();
+  await card.getByLabel('Добавить проект',{exact:true}).selectOption(proj);
+  const hint=card.locator('[data-mt-suggest]',{hasText:extra});
+  assert((await hint.locator('..').textContent()).includes(evidence),'Hub hint must quote this meeting');
+  assert(!(await card.locator('.mt-head').textContent()).includes(extra),'Suggestion is separate from project links');
+  await hint.click();
+  await card.locator('[data-mt-topic-add]').selectOption(strategy.id);
+  assert.equal(globalThis.__patch,undefined,'Kanban project links do not write to Hub');
+  await view.locator('#mtProj').selectOption(extra);
+  assert.equal(await view.locator('.mt-card').count(),1,'Filter includes a Hub meeting via its second project');
+  await view.locator('#mtProj').selectOption('');
   await page.evaluate((name) => { activeProject = name; switchView('tasks'); }, proj);
   await page.locator('#keyNotes .kn-head').click();
   await page.locator('#keyNotes [data-kn-meeting]', { hasText: 'Созвон с банком' }).waitFor();
@@ -183,6 +218,62 @@ try {
   const st = globalThis.__lastState;
   const meta = (Array.isArray(st) ? st[0] : st)?.state?.projectMeta;
   if (!meta?.__meetings__?.hubAdded?.['11111111-1111-4111-8111-111111111111']?.includes('Подготовить договор')) throw new Error('hubAdded must be saved');
+  await page.evaluate(()=>window.__meetings.open('mprior'));
+  const local=view.locator('[data-mt="mprior"]');
+  assert.equal(await local.locator('.mt-panel[open]').count(),0,'Existing local meeting starts compact');
+  await local.locator('[data-mt-panel="links"] > summary').click();
+  await local.locator('[data-mt-suggest]',{hasText:extra}).click();
+  await local.locator('[data-mt-topic-add]').selectOption(strategy.id);
+  await local.locator('[data-mt-topic-new]').click();
+  await page.locator('.friendly-dialog input').fill('Работа с регионами');
+  await page.locator('.friendly-dialog button[type="submit"]').click();
+  const ids=await page.evaluate(()=>window.__meetings.get('mprior').topicIds);
+  assert.equal(ids.length,2);
+  await local.locator(`[data-mt-untopic="${ids[1]}"]`).click();
+  await local.locator('[data-mt-panel="tasks"] > summary').click();
+  await local.locator('#mtNewTask').fill('Неоконченная задача');
+  await page.evaluate(()=>renderMeetings());
+  assert.equal(await local.locator('#mtNewTask').inputValue(),'Неоконченная задача','Hub refresh must preserve a draft on the open card');
+  await page.evaluate(()=>cloudWriteNow());
+  olderThanWindow=true;
+  await page.reload();
+  await page.locator('.app').waitFor({state:'visible'});
+  await page.getByRole('button',{name:'Сквозные темы',exact:true}).click();
+  assert.equal(await page.locator('#noteMaterials [data-material-note]').count(),2,'A named topic also remains available without meetings');
+  await topics.getByRole('searchbox',{name:'Найти тему'}).fill('СТРАТЕГ');
+  assert.equal(await topics.locator('[data-material-note]').count(),1);
+  await page.locator(`[data-material-meetings="${strategy.id}"]`).click();
+  await view.locator('.mt-card.hub',{hasText:'Созвон с банком'}).waitFor();
+  assert.equal(await view.locator('#mtTopic').inputValue(),strategy.id);
+  assert.equal(await view.locator('.mt-card').count(),2,'One local and one older Hub meeting belong to the same material');
+  const persisted=await page.evaluate(name=>({
+    material:personalMaterials().find(m=>m.id==='topic-1'),
+    hub:window.__meetings.get('11111111-1111-4111-8111-111111111111').projects,
+    local:window.__meetings.get('mprior').projects,
+    forProject:window.__meetings.forProject(name).map(m=>m.id),
+  }),extra);
+  assert.deepEqual(persisted.material,{...strategy,topic:true},'Original material, file, URL and old bindings unchanged');
+  assert.deepEqual(persisted.hub,[proj,extra]);
+  assert.deepEqual(persisted.local,[proj,extra],'Old singular project survived linking a second one');
+  assert.deepEqual(persisted.forProject.sort(),['11111111-1111-4111-8111-111111111111','mprior']);
+  // The separate, explicit Hub primary-project control still works.
+  await view.locator('.mt-card.hub .mt-head').click();
+  await card.locator('[data-mt-panel="links"] > summary').click();
+  const patchResponse=page.waitForResponse(r=>r.request().method()==='PATCH'&&r.url().includes('/rest/v1/meetings'));
+  await card.locator('[data-mt-hproj]').selectOption(proj);
+  await patchResponse;
+  assert.equal(globalThis.__patch.body.project_name,proj);
+  assert(globalThis.__patch.q.includes('id=eq.11111111'));
+  await view.locator('#mtTopic').selectOption(ids[1]);
+  await view.getByText('По этой теме встреч не найдено.').waitFor();
+  await view.locator('[data-mt-new]').click();
+  assert.deepEqual(await page.evaluate(()=>window.__meetings.list()[0].projects),[],'A topic-only meeting needs no project');
+  assert.deepEqual(await page.evaluate(()=>window.__meetings.list()[0].topicIds),[ids[1]]);
+  await view.locator('#mtFilter').selectOption('plan');
+  await view.locator('#mtFiles').setInputFiles({name:'Итоги января.txt',mimeType:'text/plain',buffer:Buffer.from('Принято решение по региону.')});
+  await view.locator('.mt-card.open .mt-title',{hasText:'Итоги января'}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.__meetings.list()[0].topicIds),[ids[1]],'Imported meeting is filed under the current topic');
+  await view.locator('#mtTopic').selectOption('');
   // Tokens: list and revoke.
   await page.evaluate(() => switchView('meetings'));
   await view.locator('.mt-tokens', { hasText: 'Рабочий ноутбук' }).waitFor();
@@ -192,18 +283,21 @@ try {
   if (await view.locator('[data-mt-revoke]').count()) throw new Error('Revoked token must disappear');
   // Delete a Hub meeting.
   await view.locator('.mt-card.hub', { hasText: 'Планёрка' }).locator('.mt-head').click();
+  await card.locator('[data-mt-panel="actions"] > summary').click();
   await view.locator('[data-mt-hdel]').click();
   await page.waitForTimeout(300);
   if (!String(globalThis.__del || '').includes('id=eq.22222222')) throw new Error('DELETE of the meeting expected');
   // «Разобрать с ИИ» знает, какие задачи из этой встречи уже на доске, и просит не создавать их заново.
   await page.evaluate(() => { window.__ai = { ask: (txt) => { window.__askedText2 = txt; } }; switchView('meetings'); });
   if (!(await view.locator('.mt-card.hub.open').count())) await view.locator('.mt-card.hub', { hasText: 'Созвон с банком' }).locator('.mt-head').click();
+  await card.locator('[data-mt-panel="actions"] > summary').click();
   await view.locator('.mt-card.hub.open [data-mt-hai]').click();
   const asked2 = await page.evaluate(() => window.__askedText2 || '');
   if (!asked2.includes('Уже созданы на доске') || !asked2.includes('Подготовить договор')) throw new Error('Existing meeting tasks must be listed for the assistant: ' + asked2);
   // Объединение своей встречи (заметки) с записью из Meeting Hub.
   await page.evaluate(() => { const m = projectMeta.__meetings__ = projectMeta.__meetings__ || {}; m.list = m.list || []; m.list.push({ id: 'mloc1', title: 'Моя встреча с банком', date: '2026-10-27', time: '', status: 'planned', prep: 'Вопросы по тарифам', summary: 'Мои заметки', transcript: '', projects: [], tasks: [], created: Date.now() }); window.__meetings?.open?.('mloc1'); switchView('meetings'); });
   await view.locator('.mt-card.open[data-mt="mloc1"]').waitFor();
+  await view.locator('[data-mt-panel="actions"] > summary').click();
   await view.locator('[data-mt-merge]').click();
   await page.locator('.friendly-dialog select').selectOption('11111111-1111-4111-8111-111111111111');
   await page.locator('.friendly-dialog button[type="submit"], .friendly-dialog .btn.primary').first().click();
@@ -212,9 +306,12 @@ try {
   if (!mm.summary.includes('Мои заметки') || !mm.summary.includes('Обсудили тарифы') || !mm.transcript.includes('Здравствуйте') || !mm.tasks.some((x) => x.title.startsWith('Подготовить договор')) || mm.status !== 'done') throw new Error('Merge result: ' + JSON.stringify(mm));
   if (await view.locator('.mt-card.hub', { hasText: 'Созвон с банком' }).count()) throw new Error('Merged Hub meeting must be hidden');
   if (mm.title !== 'Созвон с банком') throw new Error('Merged meeting takes the Meeting Hub title: ' + mm.title);
+  assert.deepEqual(mm.topicIds,[strategy.id],'A merged Hub meeting remains reachable by topic');
+  assert.deepEqual(mm.projects,[proj,extra]);
   // Подготовка сворачивается и остаётся свёрнутой после перерисовки.
   await view.locator('.mt-card[data-mt="mloc1"] .mt-head').click().catch(() => {});
   if (!(await view.locator('.mt-card[data-mt="mloc1"].open').count())) await view.locator('.mt-card[data-mt="mloc1"] .mt-head').click();
+  await view.locator('[data-mt-panel="notes"] > summary').click();
   await view.locator('.mt-card.open details[data-mt-prep] > summary').click();
   if (await view.locator('.mt-card.open details[data-mt-prep]').evaluate((d) => d.open)) throw new Error('Prep block must collapse');
   await page.evaluate(() => { switchView('meetings'); });
@@ -224,6 +321,7 @@ try {
   // Все задачи встречи — в один проект одним выбором.
   await page.evaluate(() => { projectMeta.__meetings__.list.push({ id: 'mlocal2', title: 'Много задач', date: '2026-10-28', time: '', status: 'done', prep: '', summary: '', transcript: '', projects: [], tasks: [{ id: 'k1', title: 'Первая из встречи', project: '', state: '' }, { id: 'k2', title: 'Вторая из встречи', project: '', state: '' }, { id: 'k3', title: 'Третья из встречи', project: '', state: '' }], created: Date.now() }); window.__meetings.open('mlocal2'); });
   await view.locator('.mt-card.open[data-mt="mlocal2"]').waitFor();
+  await view.locator('[data-mt-panel="tasks"] > summary').click();
   await view.locator('select[data-mt-tallproj]').selectOption(proj);
   await page.waitForFunction((p) => projectMeta.__meetings__.list.find((x) => x.id === 'mlocal2').tasks.every((t) => t.project === p), proj, { timeout: 3000 });
   await view.locator('[data-mt-tall]').click();

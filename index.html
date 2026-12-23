@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232878f0'/><rect x='6.5' y='7' width='5' height='13' rx='1.6' fill='white'/><rect x='13.5' y='7' width='5' height='8' rx='1.6' fill='white' fill-opacity='.85'/><rect x='20.5' y='7' width='5' height='18' rx='1.6' fill='white' fill-opacity='.7'/></svg>">
 <title>FinTech — Канбан проектов</title>
@@ -1335,6 +1335,7 @@ html.list-w-set[data-layout="rows"] .board .column{max-width:var(--list-w)}
 .mt-grid input,.mt-grid select,.mt-field textarea,.mt-addrow input,.mt-tasks select{border:1px solid var(--line,#d7deea);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px;color:inherit;background:transparent;box-sizing:border-box;width:100%}
 .mt-field textarea{resize:vertical;line-height:1.4}
 .mt-projs{display:flex;flex-wrap:wrap;gap:6px}
+.mt-panel{border-top:1px solid var(--line,#d7deea);padding-top:7px;min-width:0}.mt-panel>summary{cursor:pointer;font-weight:600}.mt-panel[open]>summary{margin-bottom:8px}.mt-context{display:grid;gap:8px;overflow-wrap:anywhere}.mt-context select,.mt-tools select{max-width:min(100%,260px)}.mt-context blockquote{margin:3px 0 6px;padding-left:9px;border-left:2px solid var(--line,#d7deea)}.mt-overview{margin:0;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.mt-head .mt-chip{overflow-wrap:anywhere;max-width:100%}
 .mt-pchip-x{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;padding:0 2px;color:inherit;opacity:.6}.mt-pchip-x:hover{opacity:1}.sel-pop{position:fixed;z-index:80;background:#fff;border:1px solid #cfd7e2;border-radius:12px;box-shadow:0 14px 34px rgba(16,24,40,.18);padding:6px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
 .sel-pop input{width:100%;box-sizing:border-box;border:1px solid #d6dde8;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;margin:0 0 4px;background:#f7f9fc;color:#1f2a3c}
 .sel-pop-list{overflow:auto;display:flex;flex-direction:column;gap:1px;scrollbar-width:thin}
@@ -1561,6 +1562,13 @@ body:is([data-theme=dark],[data-theme=cappuccino],[data-theme=pixel],[data-theme
   body:is([data-theme="light"],[data-theme="lamp"]) .brand-mark rect:first-child{fill:var(--ws-accent)}
   #navFold{margin-left:auto}
   .sidebar .myday-tabs,#workspaceTools{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:1px}
+  .app:not(.ws-rail) #workspaceTools{container-type:inline-size;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  #workspaceTools>:not(#topicsNav,#materialsNav){grid-column:1/-1}
+  @container (min-width:80px) and (max-width:275px){
+    #workspaceTools :is(#topicsNav,#materialsNav) .ws-icon{display:none}
+    .app .sidebar #workspaceTools :is(#topicsNav,#materialsNav){padding-inline:6px!important}
+    #workspaceTools :is(#topicsNav,#materialsNav){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;gap:0}
+  }
   .sidebar .myday-tabs{container-type:inline-size;grid-template-columns:minmax(0,1fr) auto}
   .myday-tabs :is(#myTasksNav,#delegatedNav){grid-column:1/-1}
   .app.ws-rail .myday-tabs{grid-template-columns:minmax(0,1fr)}
@@ -2209,6 +2217,8 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 #materialTargets label{display:block;padding:4px}
 #noteMaterials .material-list{display:grid;gap:6px;margin-top:8px}
 #noteMaterials .material-list button{text-align:left;overflow-wrap:anywhere;white-space:normal}
+#topicSearch{margin-top:12px}
+#topicList .topic-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 .material-web-links{display:flex;flex-wrap:wrap;gap:4px 12px}
 .material-web-links:empty{display:none}
 .material-web-links a{color:var(--ws-accent);padding:4px 0;overflow-wrap:anywhere}
@@ -2576,7 +2586,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   <div class="sidebar-transform-hint">Преобразовать проект в задачу</div>
   <button class="home-nav" id="homeNav" data-view="home" title="Обзор портфеля">Все проекты</button>
   <div id="projects"></div>
-  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button><button class="btn" id="materialsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Материалы</button></div>
+  <div id="workspaceTools"><div class="tool-label">Инструменты</div><button class="sidebar-inbox" id="releasesNav" type="button">Релизы</button><button class="sidebar-inbox" id="productMapButton" type="button">Карта продуктов</button><button class="btn" id="materialsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Материалы</button><button class="btn" id="topicsNav" type="button" aria-haspopup="dialog" aria-controls="noteMaterials">Сквозные темы</button></div>
   <div id="workspaceAccount"></div>
 </aside>
 <main class="main"><div class="top">
@@ -2934,6 +2944,7 @@ function applyProjectRename(p,old,name){
  if(window.myTasksProject===old)window.myTasksProject=name;
  projectOrder=(projectOrder||[]).map(n=>n===old?name:n);
  const ml=projectMeta.__meetings__?.list;if(Array.isArray(ml))ml.forEach(m=>{if(m.project===old)m.project=name;if(Array.isArray(m.projects))m.projects=m.projects.map(n=>n===old?name:n)});
+ for(const links of Object.values(projectMeta.__meetings__?.hubLinks||{}))if(Array.isArray(links.projects))links.projects=links.projects.map(n=>n===old?name:n);
  if(activeProject===old)activeProject=name;
  save();renderProjects();renderAll();toast(`Проект переименован: «${name}»`);
  renameProjectInCloud(old,name);
@@ -4189,6 +4200,7 @@ const workspace={
 window.myTasksDay=true;window.myTasksProject='';window.myTasksVisibility='visible';
 function resetWorkspace(){
   window.workspaceAgenda?.reset();
+  window.__meetings?.reset();
   $('noteMaterials').close();$('noteMaterials').replaceChildren();
   window.__ai?.reset();
   $('productMap').close();$('productMap').replaceChildren();
@@ -6654,6 +6666,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.23-02',date:'23.12.2026',title:'Проекты и сквозные темы встреч',items:['Открытая встреча начинается с краткого обзора. Задачи, подробности и редактирование можно раскрыть отдельно.','В Канбане можно привязать встречу, в том числе из Meeting Hub, к нескольким проектам. Подсказка показывает цитату; связь появляется после подтверждения.','В меню появился отдельный раздел «Сквозные темы» с поиском. Создайте тему или выберите существующий материал, чтобы собрать все связанные встречи в одном месте.']},
  {v:'2026.12.23-01',date:'23.12.2026',title:'Названия и файлы в «Важном по проекту»',items:['Нажмите на название, чтобы раскрыть текст, открыть ссылку или посмотреть вложения. У записи без текста показывается имя файла. Это работает и для ранее добавленных записей.','Перетащите файл, в том числе Word, в новую или редактируемую запись. Вложения загружаются при сохранении.']},
  {v:'2026.12.22-08',date:'22.12.2026',title:'Вход в «Мой день» и календарь в основном меню',items:['При обычном входе и перезагрузке открывается «Мой день». Прямые ссылки по-прежнему ведут к нужной карточке.','Календарь встреч и сроков теперь доступен рядом с «Моим днём» и «Моими задачами», а на телефоне — в нижней панели.']},
  {v:'2026.12.22-07',date:'22.12.2026',title:'Больше места для списка проектов',items:['В боковом меню на компьютере уменьшены отступы между пунктами и группами. Свободную высоту занимает список проектов; он прокручивается отдельно от инструментов и аккаунта.']},
@@ -7490,6 +7503,11 @@ return {store:storeFile,download:downloadFile,hint:fileHint,typeForExtension,dis
 })();
 /* Личные материалы. Связи хранятся у автора, а не в данных общей задачи или проекта. */
 function personalMaterials(){return atlasList(projectMeta.__materials__?.list)}
+function meetingTopicIds(){
+  const meetings=projectMeta.__meetings__||{};
+  const sources=[...atlasList(meetings.list),...Object.values(meetings.hubLinks||{})];
+  return new Set([...personalMaterials().filter(m=>m.topic).map(m=>m.id),...sources.flatMap(m=>atlasList(m.topicIds))]);
+}
 function materialLabel(m){return m.text?.split('\n')[0].slice(0,120)||m.files?.[0]?.name||m.url?.slice(0,120)||'Материал'}
 function webLinkLabel(href){
   const {hostname,pathname}=new URL(href);
@@ -7512,7 +7530,7 @@ function materialButton(m){
   const links=materialWebLinks(m.text,m.url);
   return links?`<div>${edit}<div class="material-web-links">${links}</div></div>`:edit;
 }
-function openMaterials(id){
+function openMaterials(id,topicDirectory=false){
   if(!cloudStateReady||!cloudSession?.user?.id)return toast('Дождись загрузки доски.');
   const dialog=$('noteMaterials'),owner=cloudSession.user.id,epoch=cloudEpoch;
   const controller=new AbortController();
@@ -7520,13 +7538,44 @@ function openMaterials(id){
   const live=()=>dialog.open&&!controller.signal.aborted&&cloudStateReady&&cloudEpoch===epoch&&cloudSession?.user?.id===owner;
   const header=title=>`<header><h3 id="materialTitle">${title}</h3><button class="btn" type="button" data-material-close>Закрыть</button></header>`;
   const close=()=>dialog.close();
+  let onlyTopics=topicDirectory,topicQuery='';
+  function showTopics(picking=false){
+    const topics=meetingTopicIds(),items=personalMaterials().filter(m=>picking?!topics.has(m.id):topics.has(m.id))
+      .sort((a,b)=>Number(!!b.important)-Number(!!a.important)||materialLabel(a).localeCompare(materialLabel(b),'ru'));
+    dialog.innerHTML=header(picking?'Добавить тему из материалов':'Сквозные темы')+`
+      <p>${picking?'Выберите существующую запись. Её файлы, ссылки и привязки сохранятся.':'Годовая стратегия и другие темы, к которым возвращаются на встречах. Проект не обязателен.'}</p>
+      <div>${picking?'<button class="btn" type="button" data-topic-back>Назад к темам</button>':'<button class="btn primary" type="button" data-material-new>＋ Новая тема</button> <button class="btn" type="button" data-topic-pick>Из материалов</button>'}</div>
+      <input id="topicSearch" type="search" aria-label="${picking?'Найти материал':'Найти тему'}" placeholder="${picking?'Найти материал…':'Найти тему…'}">
+      <div class="material-list" id="topicList"></div>`;
+    const input=$('topicSearch');
+    input.value=picking?'':topicQuery;
+    function paint(){
+      const q=input.value.trim().toLocaleLowerCase('ru');
+      const matches=items.filter(m=>materialLabel(m).toLocaleLowerCase('ru').includes(q));
+      $('topicList').innerHTML=matches.map(m=>picking?
+        `<button class="btn" type="button" data-topic-use="${esc(m.id)}">${esc(materialLabel(m))}</button>`:
+        `<div class="topic-row">${materialButton(m)}<button class="btn" type="button" data-material-meetings="${esc(m.id)}">Встречи по теме</button></div>`).join('')||
+        `<span class="mini">${q?'Совпадений нет.':picking?'Нет материалов для добавления.':'Тем пока нет. Создайте тему или выберите запись из материалов.'}</span>`;
+    }
+    input.oninput=()=>{if(!picking)topicQuery=input.value;paint()};paint();
+    dialog.querySelector('[data-material-close]').onclick=close;
+    if(picking)dialog.querySelector('[data-topic-back]').onclick=()=>showTopics();
+    else{
+      dialog.querySelector('[data-material-new]').onclick=()=>edit();
+      dialog.querySelector('[data-topic-pick]').onclick=()=>showTopics(true);
+    }
+  }
   function showList(){
-    const list=personalMaterials().slice().sort((a,b)=>Number(!!b.important)-Number(!!a.important));
-    dialog.innerHTML=header('Материалы')+`<p>Личные записи, ссылки и файлы. Проект или задачу можно привязать позже.</p>
+    if(topicDirectory){showTopics();return}
+    const topics=meetingTopicIds();
+    const list=personalMaterials().filter(m=>!onlyTopics||topics.has(m.id)).sort((a,b)=>Number(!!b.important)-Number(!!a.important));
+    dialog.innerHTML=header('Материалы')+`<p>Личные записи, ссылки и файлы. Сквозная тема объединяет встречи из разных проектов или без проекта.</p>
       <button type="button" class="btn primary" data-material-new>＋ Материал</button>
-      <div class="material-list">${list.map(materialButton).join('')||'<span class="mini">Пока нет материалов</span>'}</div>`;
+      <label><input type="checkbox" data-material-topics${onlyTopics?' checked':''}> Только сквозные темы</label>
+      <div class="material-list">${list.map(m=>`<div>${materialButton(m)} ${topics.has(m.id)?`<button type="button" class="btn" data-material-meetings="${esc(m.id)}">Встречи по теме</button>`:''}</div>`).join('')||`<span class="mini">${onlyTopics?'Тем пока нет. Отметьте материал как сквозную тему или привяжите его к встрече.':'Пока нет материалов'}</span>`}</div>`;
     dialog.querySelector('[data-material-close]').onclick=close;
     dialog.querySelector('[data-material-new]').onclick=()=>edit();
+    dialog.querySelector('[data-material-topics]').onchange=e=>{onlyTopics=e.target.checked;showList()};
   }
   function targets(){
     const options=[];
@@ -7543,11 +7592,13 @@ function openMaterials(id){
   function edit(note){
     const options=targets(),links=atlasList(note?.links),files=atlasList(note?.files),version=JSON.stringify(note);
     const selected=new Set(options.filter(o=>links.some(l=>same(l,o))));
-    dialog.innerHTML=header(note?'Материал':'Новый материал')+`<form id="materialForm"><fieldset>
+    const title=topicDirectory?(note?'Сквозная тема':'Новая тема'):(note?'Материал':'Новый материал');
+    dialog.innerHTML=header(title)+`<form id="materialForm"><fieldset>
       <label>Текст записи<textarea id="materialText" placeholder="Что нужно сохранить?">${esc(note?.text||'')}</textarea></label>
       <label>Ссылка на презентацию или документ<input id="materialUrl" type="url" placeholder="https://…" value="${esc(note?.url||'')}"></label>
       <div class="material-web-links" id="materialWebLinks"></div>
       <label><input id="materialImportant" type="checkbox"${note?.important?' checked':''}> Отметить как важное</label>
+      <label${topicDirectory&&!note?' hidden':''}><input id="materialTopic" type="checkbox"${(note?note.topic:onlyTopics)?' checked':''}> Показывать в сквозных темах даже без встреч</label>
       <div>${files.map((f,i)=>`<button class="btn" type="button" data-material-file="${i}">Скачать · ${esc(f.name)}</button>`).join('')}</div>
       <label>Прикрепить файл<input type="file" id="materialFile"><small>${esc(boardFiles.hint)}</small></label>
       <div class="mini" id="materialBindings"></div>
@@ -7603,8 +7654,9 @@ function openMaterials(id){
         if(!current()||!available())throw new Error('Запись или связи изменились. Открой материал заново.');
         const projects=new Map(data.map(p=>[projectMapRef(p),p]));
         const savedLinks=[...unavailable,...[...selected].map(o=>({project:o.project?atlasProjectId(projects.get(o.project)):'',id:o.id}))];
-        const record={id:note?.id||crypto.randomUUID(),text,important,links:savedLinks,files:attachment?[...files,attachment]:files};
-        if(url)record.url=url;
+        const record={...note,id:note?.id||crypto.randomUUID(),text,important,links:savedLinks,files:attachment?[...files,attachment]:files};
+        if($('materialTopic').checked)record.topic=true;else delete record.topic;
+        if(url)record.url=url;else delete record.url;
         const bucket=projectMeta.__materials__??={};
         const list=bucket.list??=[];
         if(note)list[list.findIndex(m=>m.id===note.id)]=record;else list.unshift(record);
@@ -7612,7 +7664,8 @@ function openMaterials(id){
         save();
         if(activeView==='documents')renderResources('documents');
         if($('drawer').classList.contains('open')&&currentDrawerTask())renderTaskLinks(currentDrawerTask());
-        showList();toast('Материал сохранён');
+        if(topicDirectory)topicQuery='';
+        showList();toast(topicDirectory?'Тема сохранена':'Материал сохранён');
       }catch(err){
         if(live())error.textContent='Не удалось сохранить: '+err.message;
         if(attachment&&cloudSession?.user?.id===owner)await boardFiles.discard(attachment.path).catch(()=>{});
@@ -7623,14 +7676,21 @@ function openMaterials(id){
   if(!$('qnPop').hidden)$('qnPop').querySelector('[data-qn-close]')?.click();
   if(!dialog.open)dialog.showModal();
   dialog.onclick=e=>{
+    const add=e.target.closest('[data-topic-use]');
+    if(add&&live()){
+      const current=personalMaterials().find(m=>m.id===add.dataset.topicUse);
+      if(!current){showTopics(true);return}
+      current.topic=true;save();topicQuery='';showTopics();toast('Материал добавлен в сквозные темы');return
+    }
+    const topic=e.target.closest('[data-material-meetings]');if(topic&&live()){close();window.__meetings.openTopic(topic.dataset.materialMeetings);return}
     const b=e.target.closest('[data-material-note]');if(b&&live())edit(personalMaterials().find(m=>m.id===b.dataset.materialNote));
   };
   const note=id&&personalMaterials().find(m=>m.id===id);
   if(note)edit(note);else showList();
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest?.('#materialsNav,[data-material-note]');
-  if(b&&!b.closest('#noteMaterials'))openMaterials(b.dataset.materialNote);
+  const b=e.target.closest?.('#topicsNav,#materialsNav,[data-material-note]');
+  if(b&&!b.closest('#noteMaterials'))openMaterials(b.dataset.materialNote,b.id==='topicsNav');
 });
 /* ===== Быстрые заметки ===== */
 (function(){
@@ -9016,7 +9076,9 @@ function jarvisDayProposals(request,apply) {
   const topBtn=document.createElement('button');topBtn.className='btn';topBtn.id='meetingsTopButton';topBtn.type='button';topBtn.textContent='📅 Встречи';
   const team=$('teamTopButton');if(team)team.insertAdjacentElement('beforebegin',topBtn);
   topBtn.addEventListener('click',()=>{document.body.classList.remove('mb-top-open');nav.click()});
-  const S={openId:null,q:'',filter:'all',proj:'',hub:[],hubAt:0,hubErr:'',tokens:[],tr:{},prepClosed:new Set()};
+  const initialState=()=>({openId:null,q:'',filter:'all',proj:'',topic:'',hub:[],hubMatches:null,hubAt:0,hubErr:'',tokens:[],tr:{},prepClosed:new Set()});
+  const S=initialState();
+  let hubRequest=0;
   const HUB_SEL='id,title,held_at,duration_sec,meeting_app,description,summary,decisions,tasks,open_questions,project_name';
   const signedIn=()=>!!cloudSession?.access_token;
   const arr=v=>Array.isArray(v)?v:[];
@@ -9031,21 +9093,43 @@ function jarvisDayProposals(request,apply) {
       tasks:arr(r.tasks).map(x=>({task:str(x&&x.task,300),owner:str(x&&x.owner,100),deadline:str(x&&x.deadline,40),evidence:str(x&&x.evidence,1000),confidence:['high','medium','low'].includes(x&&x.confidence)?x.confidence:''})).filter(x=>x.task),
       questions:arr(r.open_questions).map(x=>({question:str(x&&x.question,1000),evidence:str(x&&x.evidence,1000)})).filter(x=>x.question),
       project:str(r.project_name,200),
-      get summary(){return this.summaryList.join('\n')},prep:'',projects:r.project_name?[str(r.project_name,200)]:[],status:'done'}}
+      get summary(){return this.summaryList.join('\n')},prep:'',get projects(){return [...new Set([this.project,...arr(hubLinks(this.id).projects)].filter(Boolean))]},status:'done'}}
   async function loadHub(force){
     if(!signedIn())return;if(!force&&Date.now()-S.hubAt<8000)return;S.hubAt=Date.now();
-    const q=S.q.trim();
+    const request=++hubRequest,q=S.q.trim(),search=q.length>=2?`&search=wfts(russian).${encodeURIComponent(q)}`:'';
     try{
-      const rows=await cloudRequest(`/rest/v1/meetings?select=${HUB_SEL}&order=held_at.desc.nullslast&limit=200`+(q.length>=2?`&search=wfts(russian).${encodeURIComponent(q)}`:''),{method:'GET'});
-      S.hub=arr(rows).map(normHub);S.hubErr='';
-    }catch(e){S.hubErr=String(e&&e.message||'ошибка загрузки')}
-    try{const t=await cloudRequest('/rest/v1/meeting_tokens?select=id,label,created_at,last_used_at&order=created_at.desc',{method:'GET'});S.tokens=arr(t)}catch(e){S.tokens=[]}
+      const rows=await cloudRequest(`/rest/v1/meetings?select=${HUB_SEL}&order=held_at.desc.nullslast&limit=200`+search,{method:'GET'});
+      if(request!==hubRequest)return;
+      const found=new Map(arr(rows).map(r=>[r.id,r]));
+      // Связанная запись за начало года может не входить в последние 200 встреч.
+      const ids=Object.keys(projectMeta[KEY]?.hubLinks||{});
+      if(S.openId&&!list().some(m=>m.id===S.openId))ids.push(S.openId);
+      const missing=[...new Set(ids)].filter(id=>/^[0-9a-f-]{36}$/i.test(id)&&!found.has(id));
+      for(let i=0;i<missing.length;i+=50){
+        const more=await cloudRequest(`/rest/v1/meetings?select=${HUB_SEL}&id=in.(${missing.slice(i,i+50).join(',')})`+search,{method:'GET'});
+        if(request!==hubRequest)return;
+        for(const r of arr(more))found.set(r.id,r);
+      }
+      S.hubMatches=search?new Set(found.keys()):null;
+      const keep=search?S.hub.filter(m=>!found.has(m.id)):[];
+      S.hub=[...keep,...[...found.values()].map(normHub)];S.hubErr='';
+    }catch(e){if(request!==hubRequest)return;S.hubErr=String(e&&e.message||'ошибка загрузки')}
+    try{const t=await cloudRequest('/rest/v1/meeting_tokens?select=id,label,created_at,last_used_at&order=created_at.desc',{method:'GET'});if(request!==hubRequest)return;S.tokens=arr(t)}catch(e){if(request!==hubRequest)return;S.tokens=[]}
     if(!view.hidden)render();
   }
   const hubAdded=()=>{const m=projectMeta[KEY]=projectMeta[KEY]||{};if(!m.hubAdded||typeof m.hubAdded!=='object')m.hubAdded={};return m.hubAdded};
   const isAdded=(id,task)=>arr((projectMeta[KEY]||{}).hubAdded?.[id]).includes(task);
   const store=()=>{const m=projectMeta[KEY]=projectMeta[KEY]||{};if(!Array.isArray(m.list))m.list=[];return m.list};
   const list=()=>{const m=projectMeta[KEY];return m&&Array.isArray(m.list)?m.list:[]};
+  const hubLinks=id=>projectMeta[KEY]?.hubLinks?.[id]||{};
+  const meetingProjects=m=>Array.isArray(m.projects)?m.projects:(m.project?[m.project]:[]);
+  const topicIds=m=>arr((m.hub?hubLinks(m.id):m).topicIds);
+  function writeLinks(m,field,values){
+    if(!m.hub){m[field]=values;return}
+    const meta=projectMeta[KEY]??={},links=meta.hubLinks??={};
+    (links[m.id]??={})[field]=values;
+    if(!links[m.id].projects?.length&&!links[m.id].topicIds?.length)delete links[m.id];
+  }
   const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   const cut=(v,n)=>String(v??'').replace(/\r\n?/g,'\n').slice(0,n);
   const one=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
@@ -9077,7 +9161,9 @@ function jarvisDayProposals(request,apply) {
     return{title:one(title,200),summary:typeof sum==='string'?cut(sum,20000):Array.isArray(sum)?sum.map(x=>'• '+one(x,500)).join('\n'):'',transcript:typeof tr==='string'?cut(tr,60000):'',tasks,date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:''};
   }
   async function importFiles(files){
-    const m={id:rid('m'),title:'',date:today(),time:'',status:'done',prep:'',summary:'',transcript:'',projects:[],tasks:[],created:Date.now()};
+    const epoch=cloudEpoch;
+    const m={id:rid('m'),title:'',date:today(),time:'',status:'done',prep:'',summary:'',transcript:'',projects:S.proj?[S.proj]:[],tasks:[],created:Date.now()};
+    if(S.topic)m.topicIds=[S.topic];
     const names=[];
     for(const f of files){
       if(f.size>3*1024*1024){toast('Файл больше 3 МБ пропущен: '+f.name);continue}
@@ -9090,11 +9176,11 @@ function jarvisDayProposals(request,apply) {
       else if(kind==='tasks')parseTasks(text).forEach(t=>m.tasks.push(t));
       else{m.summary=m.summary?m.summary+'\n\n'+cut(text,20000):cut(text,20000);const h=text.match(/^\s*#\s+(.+)$/m);if(h&&!m.title)m.title=one(h[1],200)}
     }
-    if(!names.length)return;
+    if(!names.length||epoch!==cloudEpoch||!cloudStateReady)return;
     m.title=m.title||one(names[0].replace(/\.[^.]+$/,''),200)||'Встреча';
     m.tasks=[...new Set(m.tasks)].slice(0,60).map(t=>({id:rid('t'),title:t,project:'',state:'new'}));
     m.summary=m.summary.trim();
-    store().unshift(m);S.openId=m.id;save();render();toast('Встреча создана из файлов: '+names.length+' · задач найдено: '+m.tasks.length);
+    store().unshift(m);S.openId=m.id;S.q='';S.filter='all';save();render();toast('Встреча создана из файлов: '+names.length+' · задач найдено: '+m.tasks.length);
   }
   // ---- добавление задач в проекты ----
   function place(base,projName){
@@ -9114,12 +9200,18 @@ function jarvisDayProposals(request,apply) {
     place({id:freshTaskId(),title:one(t.task,200),start:todayRu(),end:deadline(t.deadline),status:'Очередь',owner:one(t.owner,100),description:desc,comment:'',link:link(m.id),linkTitle:`Встреча «${one(m.title,120)}»`,mt:'',documents:[],extraLinks:[],source:'meeting',meetingId:m.id},projName);
     const ha=hubAdded();(ha[m.id]=arr(ha[m.id])).push(t.task);return true;
   }
-  function setMtProjects(m,projects){m.projects=projects;m.tasks.forEach(tk=>{if(tk.state!=='added'&&!tk.project&&m.projects.length===1)tk.project=m.projects[0]});save();render()}
+  function setMtProjects(m,projects){
+    writeLinks(m,'projects',m.hub?projects.filter(n=>n!==m.project):projects);
+    if(!m.hub&&projects.length===1)arr(m.tasks).forEach(t=>{if(t.state!=='added'&&!t.project)t.project=projects[0]});
+    save();render();
+  }
   // ---- объединение своей встречи (заметки) с записью из Meeting Hub ----
   async function mergeWithHub(m,h){
-    const before=JSON.stringify({title:m.title,summary:m.summary,transcript:m.transcript,tasks:m.tasks,hubId:m.hubId,status:m.status,time:m.time,projects:m.projects});
+    const before=JSON.stringify({title:m.title,summary:m.summary,transcript:m.transcript,tasks:m.tasks,hubId:m.hubId,status:m.status,time:m.time,projects:m.projects,topicIds:m.topicIds});
+    const epoch=cloudEpoch;
     let tr='';
     try{const r=await cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(h.id)+'&select=transcript',{method:'GET'});tr=String(arr(r)[0]?.transcript||'')}catch(e){toast('Не удалось загрузить расшифровку: '+e.message);return}
+    if(epoch!==cloudEpoch||byId(m.id)!==m)return;
     const parts=[];
     if(h.summaryList.length)parts.push('Итог:\n'+h.summaryList.map(x=>'• '+x).join('\n'));
     if(h.decisions.length)parts.push('Решения:\n'+h.decisions.map(x=>'• '+x.text).join('\n'));
@@ -9129,9 +9221,10 @@ function jarvisDayProposals(request,apply) {
     const have=new Set((m.tasks||[]).map(x=>one(x.title,300).toLowerCase()));if(!Array.isArray(m.tasks))m.tasks=[];
     h.tasks.forEach(t=>{const title=one(t.task+(t.owner?' — '+t.owner:''),300);if(have.has(title.toLowerCase()))return;m.tasks.push({id:rid('t'),title,project:h.project||'',state:isAdded(h.id,t.task)?'added':''})});
     m.hubId=h.id;m.status='done';if(h.title)m.title=one(h.title,200);if(!m.time&&h.time)m.time=h.time;
-    if(h.project&&!(m.projects||[]).includes(h.project)&&projNames().includes(h.project))m.projects=[...(m.projects||[]),h.project];
+    m.projects=[...new Set([...meetingProjects(m),...h.projects])];
+    m.topicIds=[...new Set([...topicIds(m),...topicIds(h)])];
     save();render();
-    undoToast('Встреча объединена с Meeting Hub',()=>{const b=JSON.parse(before);m.title=b.title;m.summary=b.summary;m.transcript=b.transcript;m.tasks=b.tasks;m.status=b.status;m.time=b.time;m.projects=b.projects;if(b.hubId===undefined)delete m.hubId;else m.hubId=b.hubId;save();render()});
+    undoToast('Встреча объединена с Meeting Hub',()=>{const b=JSON.parse(before);m.title=b.title;m.summary=b.summary;m.transcript=b.transcript;m.tasks=b.tasks;m.status=b.status;m.time=b.time;m.projects=b.projects;m.topicIds=b.topicIds;if(b.hubId===undefined)delete m.hubId;else m.hubId=b.hubId;save();render()});
   }
   function mergeDialog(m){
     const used=new Set(list().map(x=>x.hubId).filter(Boolean));
@@ -9141,23 +9234,79 @@ function jarvisDayProposals(request,apply) {
     friendlyFormDialog({title:'Объединить с Meeting Hub',description:'Итог, решения, задачи и расшифровка из Meeting Hub добавятся к вашей встрече (ваши заметки сохранятся), а отдельная запись из Meeting Hub скроется.',fields:[{label:'Встреча из Meeting Hub',type:'select',value:c[0].id,options:c.map(h=>({value:h.id,label:`${ruDate(h.date)||'без даты'}${h.time?' '+h.time:''} · ${h.title||'Без названия'}`}))}],submitLabel:'Объединить',onSubmit:vals=>{const h=c.find(x=>x.id===vals[0]);if(h)mergeWithHub(m,h);return true}});
   }
   // ---- отображение ----
-  const chips=m=>(m.projects||[]).filter(n=>projNames().includes(n)).map(n=>`<span class="mt-chip">${esc(n)}</span>`).join('');
+  const chips=m=>[
+    ...meetingProjects(m),
+    ...personalMaterials().filter(t=>topicIds(m).includes(t.id)).map(t=>'Тема: '+materialLabel(t))
+  ].map(n=>`<span class="mt-chip">${esc(n)}</span>`).join('');
+  function projectHints(m){
+    const fields=[m.title,m.summary,m.prep,m.description,...arr(m.decisions).flatMap(d=>[d.text,d.evidence]),
+      ...arr(m.tasks).flatMap(t=>[t.title||t.task,t.evidence]),...arr(m.questions).flatMap(q=>[q.question,q.evidence]),m.transcript||S.tr[m.id]];
+    const words=s=>String(s).toLocaleLowerCase('ru').replace(/ё/g,'е').match(/[\p{L}\p{N}]+/gu)||[];
+    const stem=w=>w.replace(/(?:иями|ами|ями|ого|ому|ов|ам|ом|ах|ой|ая|ую|ы|и|а|у|е)$/u,'');
+    const generic=new Set(['проект','сервис','продукт','команд','развити','запуск','работ','направлени','стратеги','продаж','партнер','клиент']);
+    const names=projNames().map(name=>({name,words:words(name)}));
+    const owners=new Map();
+    for(const p of names)for(const key of new Set(p.words.map(stem)))owners.set(key,(owners.get(key)||0)+1);
+    const lines=fields.filter(Boolean).flatMap(s=>String(s).split(/(?<=[.!?])\s+|\n+/)).map(text=>{
+      const tokens=[...text.toLocaleLowerCase('ru').replace(/ё/g,'е').matchAll(/[\p{L}\p{N}]+/gu)];
+      const normalized=tokens.map(t=>t[0]);
+      return {text,tokens,normalized,phrase:' '+normalized.join(' ')+' ',stems:normalized.map(stem)};
+    });
+    const hints=[];
+    for(const p of names){
+      if(meetingProjects(m).includes(p.name)||!p.words.length)continue;
+      const exact=lines.find(l=>l.phrase.includes(' '+p.words.join(' ')+' '));
+      const keys=p.words.map(stem).filter(k=>k.length>=5&&!generic.has(k)&&owners.get(k)===1);
+      const line=exact||lines.find(l=>keys.some(k=>l.stems.includes(k)));
+      if(!line)continue;
+      const word=exact?line.normalized.findIndex((_,i)=>p.words.every((w,j)=>line.normalized[i+j]===w)):line.stems.findIndex(k=>keys.includes(k));
+      const start=Math.max(0,line.tokens[word].index-65);
+      hints.push({name:p.name,exact:!!exact,quote:(start?'…':'')+line.text.slice(start,start+220)+(line.text.length>start+220?'…':'')});
+    }
+    return hints.sort((a,b)=>Number(b.exact)-Number(a.exact)).slice(0,4);
+  }
+  function hintButtons(m){
+    const hints=projectHints(m);
+    return hints.length?`<b>Возможные проекты · из текста встречи</b>${hints.map(h=>`<blockquote>«${esc(h.quote)}» <button class="btn" type="button" data-mt-suggest="${esc(h.name)}">Привязать: ${esc(h.name)}</button></blockquote>`).join('')}`:'';
+  }
+  function contextPanel(m){
+    const names=meetingProjects(m),available=projNames().filter(n=>!names.includes(n)),ids=topicIds(m),materials=personalMaterials();
+    const topics=meetingTopicIds(),options=materials.filter(t=>!ids.includes(t.id))
+      .sort((a,b)=>Number(topics.has(b.id))-Number(topics.has(a.id))||materialLabel(a).localeCompare(materialLabel(b),'ru'));
+    return `<details class="mt-panel" data-mt-panel="links"><summary>Привязать проекты и темы</summary><div class="mt-context">
+      <div><b>Проекты в Канбане · можно выбрать несколько</b><div class="mt-projs">${names.map(n=>`<span class="mt-pchip">${esc(n)}${m.hub&&n===m.project?' · Meeting Hub':`<button type="button" class="mt-pchip-x" data-mt-premove="${esc(n)}" aria-label="Убрать проект ${esc(n)}">×</button>`}</span>`).join('')}
+      ${available.length?`<select class="mt-padd" data-mt-padd aria-label="Добавить проект"><option value="">＋ Добавить проект…</option>${available.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}</div></div>
+      ${m.hub?`<label>Основной проект в Meeting Hub <select data-mt-hproj><option value="">— не указан —</option>${[...new Set([m.project,...projNames()].filter(Boolean))].map(n=>`<option${m.project===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+      <div data-mt-hints>${hintButtons(m)}</div>
+      <div><b>Сквозные темы</b><div class="mini">Выбери тему или личный материал. История встреч будет доступна в разделе «Сквозные темы».</div>
+      <div class="mt-projs">${materials.filter(t=>ids.includes(t.id)).map(t=>`<span class="mt-pchip"><button class="btn" type="button" data-material-note="${esc(t.id)}">${esc(materialLabel(t))}</button><button type="button" class="mt-pchip-x" data-mt-untopic="${esc(t.id)}" aria-label="Убрать тему ${esc(materialLabel(t))}">×</button></span>`).join('')}
+      ${options.length?`<select data-mt-topic-add aria-label="Привязать тему"><option value="">＋ Выбрать тему…</option>${options.map(t=>`<option value="${esc(t.id)}">${topics.has(t.id)?'':'Из материалов: '}${esc(materialLabel(t))}</option>`).join('')}</select>`:''}
+      <button type="button" class="btn" data-mt-topic-new>＋ Новая тема</button></div></div></div></details>`;
+  }
+  function overview(m){
+    const text=String(m.summary||m.prep||m.description||'').trim();
+    return `<p class="mt-overview">${text?esc(text.slice(0,220))+(text.length>220?'…':''):'Пока нет итога или заметок.'}</p>`;
+  }
   const conf={high:'уверенно',medium:'возможно',low:'неточно'};
   const dur=s=>s?Math.max(1,Math.round(s/60))+' мин':'';
   function hubCard(m){
     const open=S.openId===m.id;
-    const head=`<div class="mt-head" data-mt-toggle="${esc(m.id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="mt-date">${esc(ruDate(m.date)||'без даты')}${m.time?' · '+esc(m.time):''}</span><b class="mt-title">${esc(m.title)}</b>${m.project?`<span class="mt-chip">${esc(m.project)}</span>`:''}${m.duration?`<span class="mt-meta">${esc(dur(m.duration))}</span>`:''}<span class="mt-meta">задач: ${m.tasks.length}</span><span class="mt-badge hub">Meeting Hub</span></div>`;
+    const head=`<div class="mt-head" data-mt-toggle="${esc(m.id)}" role="button" tabindex="0" aria-expanded="${open}"><span class="mt-date">${esc(ruDate(m.date)||'без даты')}${m.time?' · '+esc(m.time):''}</span><b class="mt-title">${esc(m.title)}</b>${chips(m)}${m.duration?`<span class="mt-meta">${esc(dur(m.duration))}</span>`:''}<span class="mt-meta">задач: ${m.tasks.length}</span><span class="mt-badge hub">Meeting Hub</span></div>`;
     if(!open){const sum=m.summaryList[0]||m.description||'';return`<article class="mt-card hub" data-mt="${esc(m.id)}">${head}${sum?`<div class="mt-prev">${esc(sum.slice(0,160))}</div>`:''}</article>`}
     const sec=(t,h)=>h?`<div class="mt-field"><span>${t}</span>${h}</div>`:'';
     const pending=m.tasks.filter(t=>!isAdded(m.id,t.task)).length;
     return`<article class="mt-card hub open" data-mt="${esc(m.id)}">${head}<div class="mt-body">
+      ${overview(m)}${contextPanel(m)}
+      <details class="mt-panel" data-mt-panel="notes"><summary>Итоги, решения и расшифровка</summary>
       ${m.app||m.description?`<div class="mt-sub">${esc([m.app,m.description].filter(Boolean).join(' · '))}</div>`:''}
       ${sec('Резюме',m.summaryList.length?`<ul class="mt-ul">${m.summaryList.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')}
       ${sec('Решения',m.decisions.length?`<ul class="mt-ul">${m.decisions.map(x=>`<li>${esc(x.text)}${x.evidence?`<div class="mt-ev">«${esc(x.evidence)}»</div>`:''}</li>`).join('')}</ul>`:'')}
-      ${sec('Задачи'+(m.tasks.length?` · не на доске: ${pending}`:''),m.tasks.length?`${pending>1?`<label class="mt-inline mt-allproj">Все задачи в проект <select data-mt-hallsel="1"><option value="">выбрать…</option><option value="__my">Мои задачи</option>${projNames().map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>`:''}<ul class="mt-tasks">${m.tasks.map((t,i)=>`<li class="${isAdded(m.id,t.task)?'added':''}"><div class="mt-ttitle"><b>${esc(t.task)}</b><div class="mt-ev">${[t.owner?'ответственный: '+esc(t.owner):'',t.deadline?'срок: '+esc(t.deadline):'',t.confidence?esc(conf[t.confidence]):''].filter(Boolean).join(' · ')}</div>${t.evidence?`<div class="mt-ev">«${esc(t.evidence)}»</div>`:''}</div>${isAdded(m.id,t.task)?'<span class="mt-added">✓ на доске</span>':`<select data-mt-hsel="${i}" aria-label="Проект"><option value="">Мои задачи</option>${projNames().map(n=>`<option${(m.project||'')===n?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn" type="button" data-mt-hadd="${i}">На доску</button>`}</li>`).join('')}</ul>`:'')}
       ${sec('Открытые вопросы',m.questions.length?`<ul class="mt-ul">${m.questions.map(x=>`<li>${esc(x.question)}${x.evidence?`<div class="mt-ev">«${esc(x.evidence)}»</div>`:''}</li>`).join('')}</ul>`:'')}
-      <details class="mt-field" data-mt-tr="${esc(m.id)}"><summary>Расшифровка</summary><pre class="mt-tr">${S.tr[m.id]===undefined?'Откройте, чтобы загрузить…':esc(S.tr[m.id]||'Расшифровки нет')}</pre></details>
-      <div class="mt-addrow"><label class="mt-inline">Проект встречи <select data-mt-hproj="1"><option value="">— не привязана —</option>${projNames().map(n=>`<option${m.project===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>${pending?`<button class="btn primary" type="button" data-mt-hall="1">Все задачи на доску (${pending})</button>`:''}<button class="btn" type="button" data-mt-hai="1" title="Джарвис прочитает итог, решения и задачи встречи">🤖 Разобрать с ИИ</button><button class="btn" type="button" data-mt-hdel="1">Удалить встречу</button></div></div></article>`;
+      <details class="mt-field" data-mt-panel="transcript" data-mt-tr="${esc(m.id)}"><summary>Расшифровка</summary><pre class="mt-tr">${S.tr[m.id]===undefined?'Откройте, чтобы загрузить…':esc(S.tr[m.id]||'Расшифровки нет')}</pre></details>
+      </details><details class="mt-panel" data-mt-panel="tasks"><summary>Задачи · ${m.tasks.length}</summary>
+      ${sec('Задачи'+(m.tasks.length?` · не на доске: ${pending}`:''),m.tasks.length?`${pending>1?`<label class="mt-inline mt-allproj">Все задачи в проект <select data-mt-hallsel="1"><option value="">выбрать…</option><option value="__my">Мои задачи</option>${projNames().map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>`:''}<ul class="mt-tasks">${m.tasks.map((t,i)=>`<li class="${isAdded(m.id,t.task)?'added':''}"><div class="mt-ttitle"><b>${esc(t.task)}</b><div class="mt-ev">${[t.owner?'ответственный: '+esc(t.owner):'',t.deadline?'срок: '+esc(t.deadline):'',t.confidence?esc(conf[t.confidence]):''].filter(Boolean).join(' · ')}</div>${t.evidence?`<div class="mt-ev">«${esc(t.evidence)}»</div>`:''}</div>${isAdded(m.id,t.task)?'<span class="mt-added">✓ на доске</span>':`<select data-mt-hsel="${i}" aria-label="Проект"><option value="">Мои задачи</option>${projNames().map(n=>`<option${(m.project||'')===n?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn" type="button" data-mt-hadd="${i}">На доску</button>`}</li>`).join('')}</ul>`:'Нет задач')}
+      ${pending?`<button class="btn primary" type="button" data-mt-hall="1">Все задачи на доску (${pending})</button>`:''}</details>
+      <details class="mt-panel" data-mt-panel="actions"><summary>Действия со встречей</summary><div class="mt-addrow"><button class="btn" type="button" data-mt-hai="1" title="Джарвис прочитает итог, решения и задачи встречи">🤖 Разобрать с ИИ</button><button class="btn" type="button" data-mt-hdel="1">Удалить встречу</button></div></details></div></article>`;
   }
   function card(m){
     if(m.hub)return hubCard(m);
@@ -9166,35 +9315,47 @@ function jarvisDayProposals(request,apply) {
     if(!open){const sum=(m.summary||m.prep||'').split('\n').find(Boolean)||'';return`<article class="mt-card" data-mt="${esc(m.id)}">${head}${sum?`<div class="mt-prev">${esc(sum.slice(0,160))}</div>`:''}</article>`}
     const pending=(m.tasks||[]).filter(t=>t.state!=='added').length;
     return`<article class="mt-card open" data-mt="${esc(m.id)}">${head}<div class="mt-body">
+      ${overview(m)}${contextPanel(m)}
+      <details class="mt-panel" data-mt-panel="notes"><summary>Редактировать встречу и заметки</summary>
       <div class="mt-grid"><label>Название<input data-mt-f="title" value="${esc(m.title)}" maxlength="200"></label><label>Дата<input type="date" data-mt-f="date" value="${esc(m.date)}"></label><label>Время<input type="time" data-mt-f="time" value="${esc(m.time)}"></label><label>Статус<select data-mt-f="status"><option value="planned"${m.status!=='done'?' selected':''}>Предстоит</option><option value="done"${m.status==='done'?' selected':''}>Прошла</option></select></label></div>
-      <div class="mt-field"><span>Проекты</span><div class="mt-projs">${(m.projects||[]).map(n=>`<span class="mt-pchip on">${esc(n)}<button type="button" class="mt-pchip-x" data-mt-premove="${esc(n)}" aria-label="Убрать проект ${esc(n)}" title="Убрать">×</button></span>`).join('')}${projNames().some(n=>!(m.projects||[]).includes(n))?`<select class="mt-padd" data-mt-padd="1" aria-label="Добавить проект"><option value="">＋ Добавить проект…</option>${projNames().filter(n=>!(m.projects||[]).includes(n)).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}${!projNames().length?'<em>Нет проектов</em>':''}</div></div>
       <details class="mt-field mt-prep" data-mt-prep="${esc(m.id)}"${S.prepClosed.has(m.id)?'':' open'}><summary>Подготовка к встрече${m.prep&&S.prepClosed.has(m.id)?' · есть текст':''}</summary><textarea data-mt-f="prep" rows="4" maxlength="20000" aria-label="Подготовка к встрече" placeholder="Что обсудить, вопросы, цифры, что нужно подготовить">${esc(m.prep)}</textarea></details>
       <label class="mt-field"><span>Краткий итог</span><textarea data-mt-f="summary" rows="5" maxlength="20000" placeholder="О чём договорились, решения, следующие шаги">${esc(m.summary)}</textarea></label>
-      <details class="mt-field"${m.transcript?'':' hidden'}><summary>Расшифровка (${(m.transcript||'').length} симв.)</summary><textarea data-mt-f="transcript" rows="8" maxlength="60000">${esc(m.transcript)}</textarea></details>
+      <details class="mt-field" data-mt-panel="transcript"><summary>Расшифровка (${(m.transcript||'').length} симв.)</summary><textarea data-mt-f="transcript" rows="8" maxlength="60000">${esc(m.transcript)}</textarea></details></details>
+      <details class="mt-panel" data-mt-panel="tasks"><summary>Задачи · ${arr(m.tasks).length}</summary>
       <div class="mt-field"><span>Задачи из встречи${(m.tasks||[]).length?` · не добавлено: ${pending}`:''}</span>
         ${pending>1?`<label class="mt-inline mt-allproj">Все задачи в проект <select data-mt-tallproj="1"><option value="">выбрать…</option><option value="__my">Мои задачи</option>${projNames().map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>`:''}
         <ul class="mt-tasks">${(m.tasks||[]).map(t=>`<li class="${t.state==='added'?'added':''}" data-mt-task="${esc(t.id)}"><span class="mt-ttitle">${esc(t.title)}</span>${t.state==='added'?'<span class="mt-added">✓ добавлена</span>':`<select data-mt-tproj="${esc(t.id)}" aria-label="Проект"><option value="">Мои задачи</option>${projNames().map(n=>`<option${t.project===n?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn" type="button" data-mt-tadd="${esc(t.id)}">Добавить</button><button class="mt-x" type="button" data-mt-tdel="${esc(t.id)}" aria-label="Убрать" title="Убрать">×</button>`}</li>`).join('')}</ul>
-        <div class="mt-addrow"><input id="mtNewTask" placeholder="Новая задача из встречи · Ctrl+Enter" maxlength="300"><button class="btn" type="button" data-mt-tnew="1">＋</button>${pending?`<button class="btn primary" type="button" data-mt-tall="1">Добавить все (${pending})</button>`:''}${m.transcript?'':`<button class="btn" type="button" data-mt-showtr="1">＋ Расшифровка</button>`}</div></div>
-      <div class="mt-actions"><button class="btn primary" type="button" data-mt-ai="${esc(m.id)}" title="Джарвис прочитает подготовку, итог и расшифровку, предложит итог, проекты и задачи">🤖 Разобрать с ИИ</button>${m.hubId?'<span class="mini">🔗 объединена с Meeting Hub</span>':'<button class="btn" type="button" data-mt-merge="1" title="Добавить итог, задачи и расшифровку из Meeting Hub к этой встрече">🔗 Объединить с Meeting Hub</button>'}<button class="btn" type="button" data-mt-del="${esc(m.id)}">Удалить встречу</button></div></div></article>`;
+         <div class="mt-addrow"><input id="mtNewTask" placeholder="Новая задача из встречи · Ctrl+Enter" maxlength="300"><button class="btn" type="button" data-mt-tnew="1">＋</button>${pending?`<button class="btn primary" type="button" data-mt-tall="1">Добавить все (${pending})</button>`:''}</div></div></details>
+      <details class="mt-panel" data-mt-panel="actions"><summary>Действия со встречей</summary><div class="mt-actions"><button class="btn primary" type="button" data-mt-ai="${esc(m.id)}" title="Джарвис прочитает подготовку, итог и расшифровку, предложит итог, проекты и задачи">🤖 Разобрать с ИИ</button>${m.hubId?'<span class="mini">🔗 объединена с Meeting Hub</span>':'<button class="btn" type="button" data-mt-merge="1" title="Добавить итог, задачи и расшифровку из Meeting Hub к этой встрече">🔗 Объединить с Meeting Hub</button>'}<button class="btn" type="button" data-mt-del="${esc(m.id)}">Удалить встречу</button></div></details></div></article>`;
   }
   function visible(){
     const q=S.q.toLocaleLowerCase('ru');
     const merged=new Set(list().map(x=>x.hubId).filter(Boolean));
-    const hubs=S.hub.filter(m=>!merged.has(m.id)&&(S.filter!=='plan')&&(!S.proj||m.project===S.proj));
+    const matchesLinks=m=>(!S.proj||meetingProjects(m).includes(S.proj))&&(!S.topic||topicIds(m).includes(S.topic));
+    const hubs=S.hub.filter(m=>!merged.has(m.id)&&S.filter!=='plan'&&matchesLinks(m)&&(!q||!S.hubMatches||S.hubMatches.has(m.id)));
     return [...hubs,...list().filter(m=>{
       if(S.filter==='plan'&&isPast(m))return false;if(S.filter==='done'&&!isPast(m))return false;
-      if(S.proj&&!(m.projects||[]).includes(S.proj))return false;
+      if(!matchesLinks(m))return false;
       return !q||`${m.title} ${m.prep} ${m.summary} ${(m.tasks||[]).map(t=>t.title).join(' ')}`.toLocaleLowerCase('ru').includes(q)})].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created);
   }
   function render(){
     if(view.hidden)return;
     const keepScroll=view.scrollTop;const act=document.activeElement;const actKey=act&&act.dataset?(act.dataset.mtF||act.id):'';
     const selection=act?.selectionStart!=null?[act.selectionStart,act.selectionEnd,act.selectionDirection]:null;
+    const previous=view.querySelector('.mt-card.open'),sameCard=previous&&previous.dataset.mt===S.openId;
+    const panels=sameCard?[...previous.querySelectorAll('details[open][data-mt-panel]')].map(d=>d.dataset.mtPanel):[];
+    const draft=sameCard&&$('mtNewTask')?.value;
+    const hubSelections=sameCard?[...previous.querySelectorAll('[data-mt-hsel][data-chosen]')].map(s=>[s.dataset.mtHsel,s.value]):[];
     const l=visible();
-    view.innerHTML=`<div class="viewhead mt-top"><div><h2>Встречи</h2><div class="mini">подготовка, итоги и задачи по встречам · ${list().length+S.hub.length} всего</div></div><div class="mt-tools"><input id="mtSearch" placeholder="Поиск по встречам…" value="${esc(S.q)}"><select id="mtFilter"><option value="all"${S.filter==='all'?' selected':''}>Все</option><option value="plan"${S.filter==='plan'?' selected':''}>Предстоящие</option><option value="done"${S.filter==='done'?' selected':''}>Прошедшие</option></select><select id="mtProj"><option value="">Все проекты</option>${projNames().map(n=>`<option${S.proj===n?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn primary" type="button" data-mt-new="1">＋ Встреча</button><label class="btn mt-import" title="Итог, расшифровка, список задач: .txt, .md, .json">📥 Импорт итогов<input id="mtFiles" type="file" accept=".txt,.md,.markdown,.json,text/plain,application/json" multiple hidden></label></div></div>${l.length?`<div class="mt-list">${l.map(card).join('')}</div>`:`<div class="mt-empty">${list().length?'Ничего не найдено.':'Встреч пока нет. Нажми «＋ Встреча», чтобы подготовиться к ближайшей, или «📥 Импорт итогов», чтобы принять файлы из распознавания встреч.'}</div>`}`;
+    view.innerHTML=`<div class="viewhead mt-top"><div><h2>Встречи</h2><div class="mini">Показано встреч: ${l.length}</div></div><div class="mt-tools"><input id="mtSearch" placeholder="Поиск по встречам…" value="${esc(S.q)}"><select id="mtFilter"><option value="all"${S.filter==='all'?' selected':''}>Все</option><option value="plan"${S.filter==='plan'?' selected':''}>Предстоящие</option><option value="done"${S.filter==='done'?' selected':''}>Прошедшие</option></select><select id="mtProj"><option value="">Все проекты</option>${projNames().map(n=>`<option${S.proj===n?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn primary" type="button" data-mt-new="1">＋ Встреча</button><label class="btn mt-import" title="Итог, расшифровка, список задач: .txt, .md, .json">📥 Импорт итогов<input id="mtFiles" type="file" accept=".txt,.md,.markdown,.json,text/plain,application/json" multiple hidden></label></div></div>${l.length?`<div class="mt-list">${l.map(card).join('')}</div>`:`<div class="mt-empty">${S.topic?'По этой теме встреч не найдено.':S.q||S.proj||S.filter!=='all'?'Ничего не найдено.':'Встреч пока нет. Нажми «＋ Встреча», чтобы подготовиться к ближайшей, или «📥 Импорт итогов», чтобы принять файлы из распознавания встреч.'}</div>`}`;
+    const topics=meetingTopicIds(),materials=personalMaterials().filter(t=>topics.has(t.id)||t.id===S.topic);
+    if(materials.length)$('mtProj').insertAdjacentHTML('afterend',`<select id="mtTopic" aria-label="Фильтр по теме"><option value="">Все темы</option>${materials.map(t=>`<option value="${esc(t.id)}"${t.id===S.topic?' selected':''}>${esc(materialLabel(t))}</option>`).join('')}</select>`);
     view.querySelector('[data-mt-new]').insertAdjacentHTML('beforebegin',`<button class="btn" type="button" id="mtCalendar">${wsIcon('calendar')} Календарь</button>`);
     $('mtCalendar').onclick=()=>window.workspaceAgenda.open();
     if(signedIn()){view.insertAdjacentHTML('beforeend',`<div class="mt-tokens"><h4>Подключённые программы (Meeting Hub)</h4>${S.hubErr?`<div class="mt-ev">Не удалось загрузить встречи из Meeting Hub: ${esc(S.hubErr)}</div>`:''}${S.tokens.length?`<ul class="mt-tasks">${S.tokens.map(t=>`<li><span class="mt-ttitle"><b>${esc(t.label||'Без названия')}</b><div class="mt-ev">подключена ${esc(new Date(t.created_at).toLocaleDateString('ru-RU'))}${t.last_used_at?' · последний раз '+esc(new Date(t.last_used_at).toLocaleString('ru-RU')):' · ещё не использовалась'}</div></span><button class="btn" type="button" data-mt-revoke="${esc(t.id)}">Отозвать</button></li>`).join('')}</ul>`:'<div class="mt-ev">Программа Meeting Hub подключается сама и отправляет сюда итоги встреч. Подключённых пока нет.</div>'}</div>`)}
+    for(const key of panels){const d=view.querySelector(`[data-mt-panel="${key}"]`);if(d)d.open=true}
+    if(draft&&$('mtNewTask'))$('mtNewTask').value=draft;
+    for(const [i,value] of hubSelections){const s=view.querySelector(`[data-mt-hsel="${i}"]`);if(s){s.value=value;s.dataset.chosen='1'}}
     view.scrollTop=keepScroll;
     if(actKey){const el=view.querySelector(`[data-mt-f="${actKey}"],#${CSS.escape(actKey)}`);if(el){el.focus();if(selection&&el.selectionStart!=null)el.setSelectionRange(...selection)}}
   }
@@ -9205,19 +9366,31 @@ function jarvisDayProposals(request,apply) {
     const t=e.target;
     const ps=t.closest('details[data-mt-prep]>summary');if(ps){const d=ps.parentElement;if(d.open)S.prepClosed.add(d.dataset.mtPrep);else S.prepClosed.delete(d.dataset.mtPrep)}
     const tg=t.closest('[data-mt-toggle]');if(tg&&!t.closest('input,select,button')){const id=tg.dataset.mtToggle;S.openId=S.openId===id?null:id;render();return}
-    if(t.closest('[data-mt-new]')){const m={id:rid('m'),title:'Новая встреча',date:today(),time:'',status:'planned',prep:'',summary:'',transcript:'',projects:S.proj?[S.proj]:[],tasks:[],created:Date.now()};store().unshift(m);S.openId=m.id;save();render();return}
+    if(t.closest('[data-mt-new]')){const m={id:rid('m'),title:'Новая встреча',date:today(),time:'',status:'planned',prep:'',summary:'',transcript:'',projects:S.proj?[S.proj]:[],tasks:[],created:Date.now()};if(S.topic)m.topicIds=[S.topic];store().unshift(m);S.openId=m.id;S.q='';S.filter='all';save();render();view.querySelector('[data-mt-panel="notes"]').open=true;return}
     const rv=t.closest('[data-mt-revoke]');
     if(rv){if(confirm('Отозвать доступ этой программы? Meeting Hub перестанет отправлять встречи, пока не подключится заново.')){cloudRequest('/rest/v1/meeting_tokens?id=eq.'+encodeURIComponent(rv.dataset.mtRevoke),{method:'DELETE'}).then(()=>{S.tokens=S.tokens.filter(x=>x.id!==rv.dataset.mtRevoke);render();toast('Доступ отозван')}).catch(err=>toast('Не удалось отозвать: '+err.message))}return}
-    const m=byId(t.closest('[data-mt]')?.dataset.mt);if(!m)return;
+    const article=t.closest('[data-mt]'),m=byId(article?.dataset.mt);if(!m)return;
+    if(t.closest('[data-mt-panel="links"]>summary'))article.querySelector('[data-mt-hints]').innerHTML=hintButtons(m);
+    const prm=t.closest('[data-mt-premove]');if(prm){setMtProjects(m,meetingProjects(m).filter(x=>x!==prm.dataset.mtPremove));return}
+    const hint=t.closest('[data-mt-suggest]');if(hint){setMtProjects(m,[...new Set([...meetingProjects(m),hint.dataset.mtSuggest])]);return}
+    const unlink=t.closest('[data-mt-untopic]');if(unlink){writeLinks(m,'topicIds',topicIds(m).filter(id=>id!==unlink.dataset.mtUntopic));save();render();return}
+    if(t.closest('[data-mt-topic-new]')){
+      const epoch=cloudEpoch;
+      friendlyFormDialog({title:'Новая сквозная тема',description:'Тема появится в личных материалах и будет связана с этой встречей.',fields:[{label:'Название темы',required:true}],submitLabel:'Привязать тему',onSubmit:([raw])=>{
+        const name=one(raw,120),meeting=byId(m.id);if(!name||epoch!==cloudEpoch||!meeting||!cloudStateReady)return false;
+        let topic=personalMaterials().find(x=>materialLabel(x).toLocaleLowerCase('ru')===name.toLocaleLowerCase('ru'));
+        if(!topic){topic={id:crypto.randomUUID(),text:name,topic:true,important:false,links:[],files:[]};const bucket=projectMeta.__materials__??={};(bucket.list??=[]).unshift(topic)}
+        writeLinks(meeting,'topicIds',[...new Set([...topicIds(meeting),topic.id])]);save();render();return true;
+      }});return
+    }
     if(m.hub){
       const ha=t.closest('[data-mt-hadd]');
       if(ha){const i=Number(ha.dataset.mtHadd),sel=ha.parentElement.querySelector('[data-mt-hsel]');if(addHubTask(m,i,sel?sel.value:'')){save();try{renderProjects();renderBoard();renderInbox()}catch(err){}render();toast('Задача добавлена · '+((sel&&sel.value)||'Мои задачи'))}return}
       if(t.closest('[data-mt-hall]')){let n=0;m.tasks.forEach((tk,i)=>{const sel=t.closest('[data-mt]')?.querySelector(`[data-mt-hsel="${i}"]`);if(addHubTask(m,i,sel?sel.value:(m.project||'')))n++});save();try{renderProjects();renderBoard();renderInbox()}catch(err){}render();toast('Добавлено задач: '+n);return}
       if(t.closest('[data-mt-hai]')){if(window.__ai){window.__ai.ask(api.analyzeText(m.id))}else toast('Ассистент недоступен');return}
-      if(t.closest('[data-mt-hdel]')){if(confirm('Удалить встречу из Meeting Hub? Она исчезнет и из Канбана.')){cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(m.id),{method:'DELETE'}).then(()=>{S.hub=S.hub.filter(x=>x.id!==m.id);S.openId=null;render();toast('Встреча удалена')}).catch(err=>toast('Не удалось удалить: '+err.message))}return}
-      const trd=t.closest('summary');if(trd&&trd.parentElement?.dataset.mtTr&&S.tr[m.id]===undefined){S.tr[m.id]=null;cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(m.id)+'&select=transcript',{method:'GET'}).then(r=>{S.tr[m.id]=String(arr(r)[0]?.transcript||'');const pre=view.querySelector(`[data-mt-tr="${CSS.escape(m.id)}"] pre`);if(pre)pre.textContent=S.tr[m.id]||'Расшифровки нет'}).catch(err=>{S.tr[m.id]=undefined;toast('Не удалось загрузить расшифровку: '+err.message)})}
+      if(t.closest('[data-mt-hdel]')){if(confirm('Удалить встречу из Meeting Hub? Она исчезнет и из Канбана.')){const epoch=cloudEpoch;cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(m.id),{method:'DELETE'}).then(()=>{if(epoch!==cloudEpoch)return;S.hub=S.hub.filter(x=>x.id!==m.id);if(projectMeta[KEY]?.hubLinks?.[m.id]){delete projectMeta[KEY].hubLinks[m.id];save()}S.openId=null;render();toast('Встреча удалена')}).catch(err=>toast('Не удалось удалить: '+err.message))}return}
+      const trd=t.closest('summary');if(trd&&trd.parentElement?.dataset.mtTr&&S.tr[m.id]===undefined){const epoch=cloudEpoch;S.tr[m.id]=null;cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(m.id)+'&select=transcript',{method:'GET'}).then(r=>{if(epoch!==cloudEpoch)return;S.tr[m.id]=String(arr(r)[0]?.transcript||'');const pre=view.querySelector(`[data-mt-tr="${CSS.escape(m.id)}"] pre`);if(pre){pre.textContent=S.tr[m.id]||'Расшифровки нет';pre.closest('article').querySelector('[data-mt-hints]').innerHTML=hintButtons(m)}}).catch(err=>{if(epoch===cloudEpoch){S.tr[m.id]=undefined;toast('Не удалось загрузить расшифровку: '+err.message)}})}
       return}
-    const prm=t.closest('[data-mt-premove]');if(prm){setMtProjects(m,(m.projects||[]).filter(x=>x!==prm.dataset.mtPremove));return}
     if(t.closest('[data-mt-merge]')){mergeDialog(m);return}
     if(t.closest('[data-mt-ai]')){if(window.__ai){window.__ai.ask(api.analyzeText(m.id))}else toast('Ассистент недоступен');return}
     const del=t.closest('[data-mt-del]');
@@ -9226,26 +9399,39 @@ function jarvisDayProposals(request,apply) {
     if(add){const tk=m.tasks.find(x=>x.id===add.dataset.mtTadd);if(tk&&addTask(m,tk)){save();try{renderProjects();renderBoard();renderInbox()}catch(err){}render();toast('Задача добавлена · '+(tk.project||'Мои задачи'))}return}
     const tdel=t.closest('[data-mt-tdel]');if(tdel){m.tasks=m.tasks.filter(x=>x.id!==tdel.dataset.mtTdel);save();render();return}
     if(t.closest('[data-mt-tall]')){let n=0;m.tasks.forEach(tk=>{if(addTask(m,tk))n++});save();try{renderProjects();renderBoard();renderInbox()}catch(err){}render();toast('Добавлено задач: '+n);return}
-    if(t.closest('[data-mt-tnew]')){const inp=$('mtNewTask'),v=one(inp?.value,300);if(v){m.tasks.push({id:rid('t'),title:v,project:(m.projects||[])[0]||'',state:'new'});save();render();$('mtNewTask')?.focus()}return}
-    if(t.closest('[data-mt-showtr]')){m.transcript=' ';render();const d=view.querySelector('details');if(d){d.hidden=false;d.open=true}return}
+    if(t.closest('[data-mt-tnew]')){const inp=$('mtNewTask'),v=one(inp?.value,300);if(v){m.tasks.push({id:rid('t'),title:v,project:meetingProjects(m)[0]||'',state:'new'});inp.value='';save();render();$('mtNewTask')?.focus()}return}
   });
   view.addEventListener('input',e=>{
     const f=e.target?.dataset?.mtF;if(!f)return;const m=byId(e.target.closest('[data-mt]')?.dataset.mt);if(!m)return;
     m[f]=f==='title'?one(e.target.value,200):f==='transcript'?cut(e.target.value,60000):cut(e.target.value,20000);
     if(f==='title'){const h=e.target.closest('.mt-card').querySelector('.mt-title');if(h)h.textContent=m.title||'Без названия'}
-    clearTimeout(view._t);view._t=setTimeout(()=>save(),400);
+    if(['summary','prep'].includes(f))e.target.closest('.mt-card').querySelector('.mt-overview').outerHTML=overview(m);
+    save();
   });
   view.addEventListener('change',e=>{
     const t=e.target;
     if(t.id==='mtFiles'){importFiles([...t.files]);t.value='';return}
     if(t.id==='mtFilter'){S.filter=t.value;render();return}if(t.id==='mtProj'){S.proj=t.value;render();return}
+    if(t.id==='mtTopic'){S.topic=t.value;render();return}
     const m=byId(t.closest('[data-mt]')?.dataset.mt);
-    if(m&&m.hub){if(t.dataset?.mtHallsel!==undefined){const v=t.value==='__my'?'':t.value;if(t.value)t.closest('[data-mt]').querySelectorAll('[data-mt-hsel]').forEach(x=>{x.value=v});return}if(t.dataset?.mtHproj!==undefined){const v=t.value;cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(m.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({project_name:v})}).then(()=>{m.project=v;m.projects=v?[v]:[];render();toast(v?'Встреча привязана к проекту':'Привязка снята')}).catch(err=>toast('Не удалось сохранить: '+err.message))}return}
+    if(m&&t.dataset.mtF&&t.closest('article').querySelector('[data-mt-panel="links"]').open)t.closest('article').querySelector('[data-mt-hints]').innerHTML=hintButtons(m);
+    if(m&&t.hasAttribute('data-mt-padd')){if(t.value)setMtProjects(m,[...new Set([...meetingProjects(m),t.value])]);return}
+    if(m&&t.hasAttribute('data-mt-topic-add')){if(personalMaterials().some(x=>x.id===t.value)){writeLinks(m,'topicIds',[...new Set([...topicIds(m),t.value])]);save();render()}return}
+    if(m&&m.hub){
+      if(t.hasAttribute('data-mt-hsel'))t.dataset.chosen='1';
+      if(t.hasAttribute('data-mt-hallsel')){const v=t.value==='__my'?'':t.value;if(t.value)t.closest('[data-mt]').querySelectorAll('[data-mt-hsel]').forEach(x=>{x.value=v;x.dataset.chosen='1'});return}
+      if(t.hasAttribute('data-mt-hproj')){
+        const v=t.value,epoch=cloudEpoch;t.disabled=true;
+        cloudRequest('/rest/v1/meetings?id=eq.'+encodeURIComponent(m.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({project_name:v})}).then(()=>{
+          if(epoch!==cloudEpoch)return;
+          m.project=v;const current=byId(m.id);if(current?.hub)current.project=v;render();toast('Основной проект сохранён');
+        }).catch(err=>{if(epoch===cloudEpoch){render();toast('Не удалось сохранить: '+err.message)}});
+      }
+      return
+    }
     if(t.dataset?.mtF==='status'||t.dataset?.mtF==='date'||t.dataset?.mtF==='time'){if(m){m[t.dataset.mtF]=t.value;save();render()}return}
     if(!m)return;
-    if(t.dataset?.mtProj!==undefined){const n=t.dataset.mtProj;m.projects=t.checked?[...new Set([...(m.projects||[]),n])]:(m.projects||[]).filter(x=>x!==n);m.tasks.forEach(tk=>{if(tk.state!=='added'&&!tk.project&&m.projects.length===1)tk.project=m.projects[0]});save();render();return}
     if(t.dataset?.mtTallproj!==undefined){if(t.value){const v=t.value==='__my'?'':t.value;m.tasks.forEach(tk=>{if(tk.state!=='added')tk.project=v});save();render()}return}
-    if(t.dataset?.mtPadd!==undefined){if(t.value)setMtProjects(m,[...new Set([...(m.projects||[]),t.value])]);return}
     if(t.dataset?.mtTproj!==undefined){const tk=m.tasks.find(x=>x.id===t.dataset.mtTproj);if(tk){tk.project=t.value;save()}}
   });
   view.addEventListener('keydown',e=>{
@@ -9277,11 +9463,24 @@ function jarvisDayProposals(request,apply) {
     analyzeText:id=>{const m=byId(id);if(!m)return '';
       const onBoard=[...data.flatMap(p=>(p.tasks||[]).filter(t=>String(t.meetingId)===String(m.id)).map(t=>({id:t.id,title:t.title,project:p.name}))),...(standaloneTasks||[]).filter(t=>String(t.meetingId)===String(m.id)).map(t=>({id:t.id,title:t.title,project:''}))];
       const have=onBoard.length?`\nУже созданы на доске из этой встречи (НЕ создавай их заново; если нужно изменить — update_task по id): ${onBoard.map(t=>`#${t.id} «${t.title}»${t.project?' ['+t.project+']':''}`).join('; ')}.`:'';
-      const head=`Разбери встречу «${m.title}»${m.date?' от '+ruDate(m.date):''}. Проекты встречи: ${(m.projects||[]).join(', ')||'не указаны'}.`;
+      const advice='Для каждой предлагаемой привязки к проекту приведи короткую цитату из этой встречи. Если оснований нет, не предлагай проект.';
+      const head=`Разбери встречу «${m.title}»${m.date?' от '+ruDate(m.date):''}. Проекты встречи: ${meetingProjects(m).join(', ')||'не указаны'}. ${advice}`;
       if(m.hub){const ev=x=>x.evidence?` («${x.evidence}»)`:'';return `${head}\nИтог: ${m.summaryList.join('; ')||'—'}\nРешения: ${m.decisions.map(d=>d.text).join('; ')||'—'}\nЗадачи: ${m.tasks.map(t=>t.task+(t.owner?' — '+t.owner:'')+(t.deadline?', срок '+t.deadline:'')+ev(t)).join('; ')||'—'}\nОткрытые вопросы: ${m.questions.map(q=>q.question).join('; ')||'—'}\n\nСкажи, что здесь главное, какие задачи в какие проекты стоит завести (предложи create_task с проектом из списка только для тех, которых ещё нет на доске) и какие вопросы остались открытыми.${have}`.slice(0,12000)}
-      return `Разбери встречу ${m.id} «${m.title}»${m.date?' от '+ruDate(m.date):''}. Проекты встречи: ${(m.projects||[]).join(', ')||'не указаны'}.\nПодготовка: ${m.prep||'—'}\nИтог: ${m.summary||'—'}\nРасшифровка:\n${(m.transcript||'').trim().slice(0,9000)||'—'}\n\nСделай краткий итог (set_meeting), привяжи к проектам из списка и предложи задачи (meeting_tasks), каждую с подходящим проектом.${have}`}
+      return `Разбери встречу ${m.id} «${m.title}»${m.date?' от '+ruDate(m.date):''}. Проекты встречи: ${meetingProjects(m).join(', ')||'не указаны'}. ${advice}\nПодготовка: ${m.prep||'—'}\nИтог: ${m.summary||'—'}\nРасшифровка:\n${(m.transcript||'').trim().slice(0,9000)||'—'}\n\nПредложи краткий итог и привязки к проектам (set_meeting) и задачи (meeting_tasks), каждую с подходящим проектом.${have}`}
   };
-  window.__meetings=Object.assign({list,open:id=>{S.openId=id;S.q='';S.filter='all';S.proj='';switchView('meetings')},forProject:name=>{let kOpen=false;try{kOpen=localStorage.getItem('fintech-kanban-keynotes-open:'+name)==='1'}catch(e){}if(kOpen&&!S.hubAt&&signedIn())loadHub(false).then(()=>{try{const h=document.getElementById('keyNotes');const busy=h&&(h.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)||[...h.querySelectorAll('textarea')].some(t=>t.value.trim()));if(!busy&&S.hub.some(m=>(m.projects||[]).includes(name))&&window.renderKeyNotes)window.renderKeyNotes()}catch(e){}});return[...list(),...S.hub].filter(m=>(m.projects||[]).includes(name)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))},addTask,importFiles,parseTasks,render},api);
+  function openView(id,topic=''){Object.assign(S,{openId:id,topic,q:'',filter:'all',proj:''});switchView('meetings')}
+  function forProject(name){
+    let kOpen=false;try{kOpen=localStorage.getItem('fintech-kanban-keynotes-open:'+name)==='1'}catch(e){}
+    if(kOpen&&!S.hubAt&&signedIn())loadHub(false).then(()=>{
+      const h=$('keyNotes'),busy=h&&(h.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)||[...h.querySelectorAll('textarea')].some(t=>t.value.trim()));
+      if(!busy&&S.hub.some(m=>meetingProjects(m).includes(name)))window.renderKeyNotes?.();
+    });
+    const merged=new Set(list().map(m=>m.hubId).filter(Boolean));
+    return [...list(),...S.hub.filter(m=>!merged.has(m.id))].filter(m=>meetingProjects(m).includes(name)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  }
+  window.__meetings=Object.assign({list,open:id=>openView(id),openTopic:id=>openView(null,id),forProject,
+    reset:()=>{hubRequest++;clearTimeout(view._s);Object.assign(S,initialState());view.replaceChildren()},
+    addTask,importFiles,parseTasks,render},api);
 })();
 function workspaceDialogHead(id,icon,title){
   return `<header>${wsIcon(icon)}<h2 id="${id}Title">${esc(title)}</h2><button class="close" type="button" data-ws-close aria-label="Закрыть">${wsIcon('close')}</button></header>`;
@@ -10370,7 +10569,7 @@ document.addEventListener('keydown',e=>{
   themeToggle.after(swatches);themeToggle.hidden=true;markTheme();themeToggle.addEventListener('change',markTheme);
   $('cloudButton').addEventListener('click',()=>{$('coachMode').value=jarvisMode();themeDetails.open=false;markTheme()});
   const icons={navFold:'panel',dayNav:'day',calendarNav:'calendar',myTasksNav:'mytasks',delegatedNav:'delegated',homeNav:'home',meetingsNav:'calendar',productMapButton:'board',
-    releasesNav:'releases',materialsNav:'folder',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
+    releasesNav:'releases',materialsNav:'folder',topicsNav:'graph',teamTopButton:'people',qnTopButton:'note',qnFab:'note',notifButton:'bell',aiTopButton:'magic',workspaceChat:'magic',
     workspaceToggle:'panel',mobileProjects:'more',workspaceClose:'close',addInboxTask:'plus'};
   for(const [id,key] of Object.entries(icons)){
     const b=$(id);
@@ -10385,7 +10584,7 @@ document.addEventListener('keydown',e=>{
     const mobile=workspace.phone.matches;
     $('globalSearch').placeholder=mobile?'Поиск':'Поиск задач и проектов';
     const host=mobile?$('mobileTools'):$('workspaceTools');
-    host.append($('productMapButton'),$('materialsNav'),$('teamTopButton'),$('qnTopButton').parentElement);
+    host.append($('productMapButton'),$('topicsNav'),$('materialsNav'),$('teamTopButton'),$('qnTopButton').parentElement);
     (mobile?host:$('workspaceAccount')).append($('cloudButton'));
     if(mobile)host.append($('meetingsTopButton'));
     else document.body.classList.remove('mb-top-open','mb-projects-open');

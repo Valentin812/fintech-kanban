@@ -100,6 +100,7 @@ try {
   await page.locator('[data-mt-new]').click();
   await page.locator('[data-mt-f="title"]').fill('Созвон с банком');
   await page.locator('[data-mt-f="summary"]').fill('Обсудили запуск');
+  await page.locator('[data-mt-panel="actions"] > summary').click();
   await page.locator('[data-mt-ai]').click();
   await page.locator('#aiPanel.show').waitFor();
   await page.locator('.ai-actions').waitFor();

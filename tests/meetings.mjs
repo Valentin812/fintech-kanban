@@ -106,6 +106,7 @@ try {
   await view.locator('[data-mt-new]').click();
   await view.locator('[data-mt-f="title"]').fill('Планёрка по автооплате');
   const projectName = await page.evaluate(() => data[0].name);
+  await view.locator('[data-mt-panel="links"] > summary').click();
   // The project list is a themed popup, not the system list.
   await view.locator('select[data-mt-padd]').click();
   await page.locator('.sel-pop').waitFor({ state: 'visible' });
@@ -122,6 +123,7 @@ try {
   const kept = await page.evaluate(() => { const m = window.__meetings.list()[0]; return [m.title, m.prep, m.summary, m.status, m.projects.length]; });
   if (kept[0] !== 'Планёрка по автооплате' || !kept[1].includes('\n') || kept[3] !== 'done' || kept[4] !== 1) throw new Error('Meeting fields not saved: ' + JSON.stringify(kept));
   // A task can be added by hand and goes to the linked project.
+  await view.locator('[data-mt-panel="tasks"] > summary').click();
   await view.locator('#mtNewTask').fill('Отправить презентацию');
   await view.locator('#mtNewTask').press('Control+Enter');
   await view.locator('.mt-tasks li', { hasText: 'Отправить презентацию' }).locator('[data-mt-tadd]').click();
@@ -134,11 +136,13 @@ try {
     { name: 'расшифровка.txt', mimeType: 'text/plain', buffer: Buffer.from('Иван: привет\nПётр: здравствуйте') },
     { name: 'задачи.txt', mimeType: 'text/plain', buffer: Buffer.from('- [ ] Позвонить в банк\n2. Сравнить тарифы\nпросто строка\n* Отправить договор') },
   ]);
+  await view.locator('.mt-card.open', { hasText: 'Созвон с банком' }).locator('[data-mt-panel="tasks"] > summary').click();
   await view.locator('.mt-card.open .mt-tasks li').nth(2).waitFor();
   const imp = await page.evaluate(() => { const m = window.__meetings.list()[0]; return [m.title, m.summary, m.transcript.includes('Пётр'), m.tasks.map((t) => t.title)]; });
   if (imp[0] !== 'Созвон с банком' || !imp[1].includes('тарифы') || !imp[2] || imp[3].join('|') !== 'Позвонить в банк|Сравнить тарифы|Отправить договор') throw new Error('Import parsed wrong: ' + JSON.stringify(imp));
   // JSON import (generic format).
   await view.locator('#mtFiles').setInputFiles({ name: 'meeting.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'JSON встреча', date: '2026-10-20', summary: 'Итог', tasks: [{ title: 'Задача А' }, 'Задача Б'] })) });
+  await view.locator('.mt-card.open', { hasText: 'JSON встреча' }).locator('[data-mt-panel="tasks"] > summary').click();
   await view.locator('.mt-card.open .mt-tasks li').nth(1).waitFor();
   // Distribute all to a project at once.
   for (const sel of await view.locator('.mt-card.open .mt-tasks select').all()) await sel.selectOption(projectName);
@@ -174,6 +178,7 @@ try {
   // Delete with undo.
   await view.locator('#mtFilter').selectOption('all');
   await view.locator('.mt-card').first().locator('.mt-head').click();
+  await view.locator('[data-mt-panel="actions"] > summary').click();
   await view.locator('[data-mt-del]').click();
   await page.locator('#undoToast button').click();
   await page.setViewportSize({ width: 390, height: 800 });
