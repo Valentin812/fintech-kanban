@@ -23,6 +23,9 @@ const browser = await chromium.launch(launchOptions);
 try {
   const page = await browser.newPage();
   const pageErrors = [];
+  let signedRequests=0;
+  const uploads=[];
+  let rejectNextUpload=false;
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.route('https://vdlfdnhfiiltdyrucdtn.supabase.co/**', async (route) => {
@@ -79,6 +82,8 @@ try {
       return;
     }
     if (url.pathname.startsWith('/storage/v1/object/project-releases/') && request.method() === 'POST') {
+      if(rejectNextUpload){rejectNextUpload=false;return route.fulfill({status:503,json:{message:'Загрузка прервана'}})}
+      uploads.push(request.postDataBuffer().toString());
       globalThis.__uploaded = decodeURIComponent(url.pathname);
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"ok"}' });
       return;
@@ -90,6 +95,7 @@ try {
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await page.route('https://vdlfdnhfiiltdyrucdtn.supabase.co/storage/v1/object/sign/**', async (route) => {
+    signedRequests++;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ signedURL: '/object/sign/x?token=t' }) });
   });
 
@@ -100,6 +106,15 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.evaluate(() => { localStorage.removeItem('fintech-kanban-keynotes-open:' + activeProject); switchView('tasks'); });
   const card = page.locator('#keyNotes');
+  const dropWord=locator=>locator.evaluate(el=>{
+    const dataTransfer=new DataTransfer();
+    dataTransfer.items.add(new File(['word-file-bytes'],'Оферта.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+    for(const type of ['dragover','drop']){
+      const event=new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer});
+      el.dispatchEvent(event);
+      if(!event.defaultPrevented)throw new Error('File drag must be handled by the note form');
+    }
+  });
   await card.waitFor({ state: 'visible' });
   if (!(await card.locator('.kn-head').textContent()).includes('Важное по проекту')) throw new Error('Card title missing');
   // It sits above the columns, below the filters.
@@ -111,14 +126,21 @@ try {
   await card.locator('#knText').fill('Работа продолжится в декабре');
   await card.locator('#knText').press('Shift+Enter');
   await card.locator('#knText').type('Согласовано в Telegram');
+  await card.locator('#knText').press('Shift+Enter');
+  await card.locator('#knText').type('До следующей встречи');
   if (await card.locator('.kn-item').count() !== 0) throw new Error('Shift+Enter must not add');
   await card.locator('#knFile').setInputFiles({ name: 'tg.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   await card.locator('#knPending span', { hasText: 'tg.png' }).waitFor();
   await card.locator('#knText').press('Control+Enter');
   await card.locator('.kn-item').waitFor();
+  const heading=card.locator('.kn-item summary');
+  if (await heading.innerText()!=='Работа продолжится в декабре' || await card.locator('.kn-shot').isVisible() || signedRequests) throw new Error('New entry shows its title without loading the screenshot');
+  await heading.focus();
+  await heading.press('Enter');
+  await card.locator('.kn-shot img[src]').waitFor();
   const text = await card.locator('.kn-text').textContent();
-  if (!text.includes('декабре') || !text.includes('\n')) throw new Error('Entry text with line break expected: ' + text);
-  if (await card.locator('.kn-shot').count() !== 1) throw new Error('Screenshot thumbnail expected');
+  if (text!=='Согласовано в Telegram\nДо следующей встречи') throw new Error('Entry text with line break expected: ' + text);
+  if (await card.locator('.kn-shot').innerText()!=='tg.png') throw new Error('Screenshot name and preview expected');
   if (!String(globalThis.__uploaded || '').includes('/tg.png')) throw new Error('File should be uploaded: ' + globalThis.__uploaded);
   // Kept in the cloud state and shown in the collapsed preview after a re-render.
   await page.evaluate(() => cloudWriteNow());
@@ -132,13 +154,57 @@ try {
   // Edit, delete with undo.
   await card.locator('.kn-head').click();
   await card.locator('[data-kn-edit]').click();
+  await dropWord(card.locator('.kn-edit-ta'));
+  await card.locator('[data-kn-form="edit"] .kn-pending').getByText('Оферта.docx').waitFor();
+  if(uploads.length!==1)throw new Error('Dropping on an edit must not upload before save');
+  await card.locator('[data-kn-cancel]').click();
+  if(uploads.length!==1||await card.locator('.kn-shot').count()!==1)throw new Error('Cancelling must preserve the original files');
+  await card.locator('[data-kn-edit]').click();
+  await dropWord(card.locator('.kn-edit-ta'));
   await card.locator('.kn-edit-ta').fill('Продолжим в январе');
+  await page.evaluate(()=>renderKeyNotes());
+  if(await card.locator('.kn-edit-ta').inputValue()!=='Продолжим в январе')throw new Error('Board refresh lost edit draft');
+  rejectNextUpload=true;
   await card.locator('[data-kn-save]').click();
-  await card.locator('.kn-text', { hasText: 'январе' }).waitFor();
+  await card.locator('[data-kn-save]:enabled').waitFor();
+  if(await card.locator('.kn-edit-ta').inputValue()!=='Продолжим в январе'||!await card.locator('[data-kn-form="edit"] .kn-pending').getByText('Оферта.docx').isVisible())throw new Error('Retry must retain text and files');
+  await card.locator('[data-kn-save]').click();
+  await heading.filter({hasText:'Продолжим в январе'}).waitFor();
+  if (!await card.getByRole('link',{name:'tg.png'}).isVisible()||!await card.getByRole('link',{name:'Оферта.docx'}).isVisible()) throw new Error('Saving must keep both original and dropped files expanded');
+  if(uploads.filter(bytes=>bytes==='word-file-bytes').length!==1)throw new Error('Retry should store the dropped Word file once');
+  await page.evaluate(()=>cloudWriteNow());
+  const latest=globalThis.__lastState;
+  const notes=Object.values((Array.isArray(latest)?latest[0]:latest).state.projectMeta).flatMap(m=>m.keyNotes||[]);
+  if(!notes.some(n=>n.text==='Продолжим в январе'&&n.attachments.map(f=>f.name).join('|')==='tg.png|Оферта.docx'))throw new Error('Files must be saved on the existing note');
   await card.locator('[data-kn-del]').click();
   if (await card.locator('.kn-item').count() !== 0) throw new Error('Entry should be deleted');
   await page.locator('#undoToast button').click();
   await card.locator('.kn-item').waitFor();
+  // Existing records need no new title field. Keep the exact slide URL, including its fragment.
+  const slide='https://docs.google.com/presentation/d/example/edit?slide=id.p1#slide=id.p1';
+  await page.evaluate(url=>{
+    projectMeta[activeProject].keyNotes.unshift({id:'old-link',text:'Модель расчётов\n'+url,created:1,attachments:[]});
+    renderKeyNotes();
+  },slide);
+  const old=card.locator('[data-kn="old-link"]');
+  const link=old.getByRole('link',{name:'Открыть презентацию'});
+  if (await old.locator('summary').innerText()!=='Модель расчётов' || await old.locator('a').isVisible()) throw new Error('A saved presentation is collapsed under its title');
+  await old.locator('summary').click();
+  if (await link.getAttribute('href')!==slide || await link.getAttribute('target')!=='_blank') throw new Error('Presentation opens on the saved slide');
+  await page.evaluate(()=>renderKeyNotes());
+  if (!await link.isVisible()) throw new Error('Refreshing the board should keep an expanded entry open');
+  await old.locator('summary').click();
+  await card.locator('#knFile').setInputFiles({name:'Договор.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF')});
+  await dropWord(card.locator('#knText'));
+  await card.locator('[data-kn-add]').click();
+  const pdf=card.locator('.kn-item').filter({has:page.locator('summary',{hasText:'Договор.pdf'})});
+  await pdf.locator('summary').waitFor();
+  if (await pdf.locator('.kn-shot:visible').count()) throw new Error('File-only note is collapsed under its original filename');
+  await pdf.locator('summary').click();
+  if(!await pdf.getByRole('link',{name:'Оферта.docx'}).isVisible())throw new Error('New note accepts dropped files alongside selected files');
+  await page.evaluate(()=>{window.open=(url,target)=>{window.openedKeyFile={url,target}}});
+  await pdf.getByRole('link',{name:'Договор.pdf'}).click();
+  await page.waitForFunction(()=>window.openedKeyFile?.target==='_blank'&&window.openedKeyFile.url.includes('/storage/v1/object/sign/'));
   // Hidden outside the tasks tab, fits on a phone.
   await page.evaluate(() => switchView('roadmap'));
   if (await card.isVisible()) throw new Error('Card is only for the tasks tab');

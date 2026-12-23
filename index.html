@@ -1300,17 +1300,19 @@ html.list-w-set[data-layout="rows"] .board .column{max-width:var(--list-w)}
 .kn-add{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .kn-add textarea{resize:none;min-height:56px;border:1px solid var(--line,#d7deea);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;background:transparent;box-sizing:border-box;width:100%}
 .kn-add-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.kn-file-label{cursor:pointer}
+.kn-file-over{outline:2px dashed var(--ws-accent,#2878f0);outline-offset:-2px;border-radius:8px}
 .kn-pending{display:flex;gap:6px;flex-wrap:wrap}
 .kn-pending span{font-size:12px;border:1px solid var(--line,#d7deea);border-radius:999px;padding:2px 8px}
 .kn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .kn-item{border:1px solid var(--line,#e3e8f1);border-radius:10px;padding:8px 10px}
+.kn-item summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}.kn-item details[open]>summary{margin-bottom:6px}
+.kn-item details:not([open])>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kn-item-head{display:flex;gap:8px;align-items:center;font-size:12px;opacity:.75;margin-bottom:4px}.kn-item-head span{flex:1}
 .kn-item-head button{border:0;background:none;cursor:pointer;color:inherit;font-size:13px;padding:2px 4px}
 .kn-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
 .kn-shots{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.kn-shot{display:block;width:96px;height:72px;border-radius:8px;border:1px solid var(--line,#d7deea);overflow:hidden;background:rgba(127,127,127,.12);text-decoration:none;color:inherit;font-size:11px}
-.kn-shot img{width:100%;height:100%;object-fit:cover;display:block}
+.kn-shot{display:block;max-width:100%;border-radius:8px;border:1px solid var(--line,#d7deea);overflow:hidden;background:rgba(127,127,127,.12);color:inherit;font-size:13px}
+.kn-shot img{width:96px;height:72px;object-fit:cover;display:block}.kn-shot span{display:block;padding:4px 7px;overflow-wrap:anywhere}
 .kn-edit-ta{width:100%;min-height:60px;resize:vertical;border:1px solid var(--line,#d7deea);border-radius:8px;padding:8px;font:inherit;color:inherit;background:transparent;box-sizing:border-box}
 .kn-empty{font-size:13px;opacity:.65;padding:4px 0}
 /* ===== Встречи ===== */
@@ -6652,6 +6654,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.23-01',date:'23.12.2026',title:'Названия и файлы в «Важном по проекту»',items:['Нажмите на название, чтобы раскрыть текст, открыть ссылку или посмотреть вложения. У записи без текста показывается имя файла. Это работает и для ранее добавленных записей.','Перетащите файл, в том числе Word, в новую или редактируемую запись. Вложения загружаются при сохранении.']},
  {v:'2026.12.22-08',date:'22.12.2026',title:'Вход в «Мой день» и календарь в основном меню',items:['При обычном входе и перезагрузке открывается «Мой день». Прямые ссылки по-прежнему ведут к нужной карточке.','Календарь встреч и сроков теперь доступен рядом с «Моим днём» и «Моими задачами», а на телефоне — в нижней панели.']},
  {v:'2026.12.22-07',date:'22.12.2026',title:'Больше места для списка проектов',items:['В боковом меню на компьютере уменьшены отступы между пунктами и группами. Свободную высоту занимает список проектов; он прокручивается отдельно от инструментов и аккаунта.']},
  {v:'2026.12.22-06',date:'22.12.2026',title:'Приоритет проекта',items:['В разделе «Обзор проекта» можно выбрать личную оценку от 1 до 5. Она видна рядом с названием в списке проектов. Приоритеты задач и ручной порядок проектов сохраняются.']},
@@ -6986,10 +6989,13 @@ function* webLinksInText(text){
     yield {url,index:match.index};
   }
 }
-function linkifyText(raw){
+function linkifyText(raw,named=false){
   const text=String(raw||'');let out='',last=0;
   for(const {url,index} of webLinksInText(text)){
-    out+=esc(text.slice(last,index))+`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;last=index+url.length;
+    const href=named?atlasUrl(url):url;
+    out+=esc(text.slice(last,index));
+    out+=href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(named?webLinkLabel(href):url)}</a>`:esc(url);
+    last=index+url.length;
   }
   return out+esc(text.slice(last));
 }
@@ -7363,12 +7369,15 @@ const host=()=>{let el=$('dAttachments');if(!el){const desc=$('dDescription')?.c
 const MAX_FILE=20*1024*1024;
 const OK_TYPES=['image/jpeg','image/png','image/webp','image/gif','audio/ogg','audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/csv'];
 const EXT_TYPE={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',csv:'text/csv',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',m4a:'audio/x-m4a'};
+const typeForExtension=name=>{
+  const ext=String(name||'').split('.').pop().toLowerCase();
+  return Object.hasOwn(EXT_TYPE,ext)?EXT_TYPE[ext]:'';
+};
 const htmlName=name=>/\.html?$/i.test(name);
 const fileHint='До 20 МБ: картинки, аудио, PDF, Word, Excel, PowerPoint, TXT, CSV, HTML (скачивание)';
 const fileType=f=>{
-  const ext=String(f.name||'').split('.').pop().toLowerCase();
   if(htmlName(f.name))return ['','text/html','text/plain','application/octet-stream'].includes(f.type)?'text/plain':'';
-  return OK_TYPES.includes(f.type)?f.type:(EXT_TYPE[ext]||'');
+  return OK_TYPES.includes(f.type)?f.type:typeForExtension(f.name);
 };
 const sizeText=n=>n>=1048576?(n/1048576).toFixed(1).replace('.0','')+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const isAudio=a=>a.kind==='voice'||String(a.type).startsWith('audio/');
@@ -7477,19 +7486,21 @@ document.addEventListener('click',async e=>{
   }
   try{if(b.dataset.attOpen!==undefined){window.open(await signed(a.path),'_blank','noopener')}else await downloadFile(a)}catch(err){toast('Не удалось открыть файл: '+err.message)}
 });
-return {store:storeFile,download:downloadFile,hint:fileHint,discard:path=>cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'DELETE'})};
+return {store:storeFile,download:downloadFile,hint:fileHint,typeForExtension,discard:path=>cloudRequest(`/storage/v1/object/task-files/${objPath(path)}`,{method:'DELETE'})};
 })();
 /* Личные материалы. Связи хранятся у автора, а не в данных общей задачи или проекта. */
 function personalMaterials(){return atlasList(projectMeta.__materials__?.list)}
 function materialLabel(m){return m.text?.split('\n')[0].slice(0,120)||m.files?.[0]?.name||m.url?.slice(0,120)||'Материал'}
+function webLinkLabel(href){
+  const {hostname,pathname}=new URL(href);
+  return hostname==='docs.google.com'&&pathname.startsWith('/presentation/')?'Открыть презентацию':'Открыть ссылку · '+hostname;
+}
 function materialWebLinks(text,url){
   const urls=new Set([atlasUrl(url)]);
   for(const match of webLinksInText(text||''))urls.add(atlasUrl(match.url));
   urls.delete('');
   return [...urls].map(href=>{
-    const {hostname,pathname}=new URL(href);
-    const label=hostname==='docs.google.com'&&pathname.startsWith('/presentation/')?'Открыть презентацию':'Открыть ссылку · '+hostname;
-    return `<a href="${esc(href)}" title="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+    return `<a href="${esc(href)}" title="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(webLinkLabel(href))} ↗</a>`;
   }).join('');
 }
 function linkedMaterials(project,id=null){
@@ -8840,82 +8851,157 @@ function jarvisDayProposals(request,apply) {
 (function keyNotesModule(){
   const host=$('keyNotes');if(!host)return;
   const BUCKET='project-releases',MAX_FILES=5,MAX_BYTES=10*1024*1024;
-  let pending=[],editId=null;
+  const draft=(text='')=>({text,files:[],busy:false});
+  let adding=draft(),editing=null,renderedProject=null,renderedEpoch=null;
   const openKey=()=>'fintech-kanban-keynotes-open:'+activeProject;
   const isOpen=()=>{try{return localStorage.getItem(openKey())==='1'}catch(e){return false}};
   const setOpen=v=>{try{localStorage.setItem(openKey(),v?'1':'0')}catch(e){}};
   const proj=()=>data.find(p=>p.name===activeProject);
   const list=()=>{const m=projectMeta[activeProject];return m&&Array.isArray(m.keyNotes)?m.keyNotes:[]};
-  const ensure=()=>{if(!projectMeta[activeProject])projectMeta[activeProject]={milestones:[],docs:[],links:[]};const m=projectMeta[activeProject];if(!Array.isArray(m.keyNotes))m.keyNotes=[];return m.keyNotes};
+  const ensure=(project=activeProject)=>{if(!projectMeta[project])projectMeta[project]={milestones:[],docs:[],links:[]};const m=projectMeta[project];if(!Array.isArray(m.keyNotes))m.keyNotes=[];return m.keyNotes};
   const clean=v=>String(v||'').replace(/\r\n?/g,'\n').split('\n').map(l=>l.replace(/[ \t]+/g,' ').trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,5000);
   const when=ts=>new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const objPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
   const urls=new Map();
   async function signed(path){const h=urls.get(path);if(h&&h.until>Date.now())return h.url;const r=await cloudRequest(`/storage/v1/object/sign/${BUCKET}/${objPath(path)}`,{method:'POST',body:JSON.stringify({expiresIn:3600})});const u=r?.signedURL||r?.signedUrl;if(!u)throw new Error('нет доступа к файлу');const url=CLOUD_URL+'/storage/v1'+(u.startsWith('/')?u:'/'+u);urls.set(path,{url,until:Date.now()+50*60000});return url}
+  function noteFileType(f){
+    if(f.type.startsWith('image/'))return f.type;
+    const type=boardFiles.typeForExtension(f.name);
+    return type.startsWith('audio/')?'':type;
+  }
   async function upload(file){
     const id=cloudSession?.user?.id;if(!cloudSession?.access_token||!id)throw new Error('войдите в аккаунт');
     const safe=String(file.name||'screenshot.png').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
     const path=`${id}/${Math.random().toString(36).slice(2,10)}${Date.now().toString(36)}/${safe}`;
-    const res=await fetch(`${CLOUD_URL}/storage/v1/object/${BUCKET}/${objPath(path)}`,{method:'POST',headers:cloudHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}),body:file});
-    if(!res.ok){let m='';try{m=(await res.json()).message}catch(e){}throw new Error(m||'ошибка загрузки ('+res.status+')')}
-    return path}
+    const type=noteFileType(file);
+    await cloudRequest(`/storage/v1/object/${BUCKET}/${objPath(path)}`,{method:'POST',headers:{'Content-Type':type,'x-upsert':'false'},body:file});
+    return {path,name:file.name||'screenshot.png',type,size:file.size}}
   async function removeFile(path){try{await fetch(`${CLOUD_URL}/storage/v1/object/${BUCKET}/${objPath(path)}`,{method:'DELETE',headers:cloudHeaders()})}catch(e){}}
-  const shots=n=>(n.attachments||[]).length?`<div class="kn-shots">${n.attachments.map((a,i)=>`<a class="kn-shot" href="#" data-kn-shot="${esc(n.id)}:${i}" title="${esc(a.name||'Файл')}">${String(a.type||'').startsWith('image/')?`<img alt="${esc(a.name||'Скриншот')}" data-kn-src="${esc(a.path)}">`:esc(a.name||'Файл')}</a>`).join('')}</div>`:'';
-  function item(n){
-    if(editId===n.id)return`<li class="kn-item" data-kn="${esc(n.id)}"><textarea class="kn-edit-ta" data-kn-editing="${esc(n.id)}" maxlength="5000">${esc(n.text)}</textarea><div class="kn-add-row"><button type="button" class="btn primary" data-kn-save="${esc(n.id)}">Сохранить</button><button type="button" class="btn" data-kn-cancel="1">Отмена</button></div></li>`;
-    return`<li class="kn-item" data-kn="${esc(n.id)}"><div class="kn-item-head"><span>${esc(when(n.created))}</span><button type="button" data-kn-edit="${esc(n.id)}" title="Изменить" aria-label="Изменить">✎</button><button type="button" data-kn-del="${esc(n.id)}" title="Удалить" aria-label="Удалить">×</button></div>${n.text?`<div class="kn-text">${esc(n.text)}</div>`:''}${shots(n)}</li>`}
+  const shots=n=>(n.attachments||[]).length?`<div class="kn-shots">${n.attachments.map((a,i)=>`<a class="kn-shot" href="#" data-kn-shot="${esc(n.id)}:${i}">${String(a.type||'').startsWith('image/')?`<img alt="" data-kn-src="${esc(a.path)}">`:''}<span>${esc(a.name||'Файл')}</span></a>`).join('')}</div>`:'';
+  function noteParts(n){
+    const text=String(n.text||'').trim(),[first,...rest]=text.split(/\r?\n/);
+    let title=first,firstUrl='';
+    for(const {url} of webLinksInText(first)){
+      const href=atlasUrl(url);if(!href)continue;
+      title=title.replace(url,'');firstUrl||=href;
+    }
+    return {title:title.trim()||n.attachments?.[0]?.name||(firstUrl?'Ссылка · '+new URL(firstUrl).hostname:'Запись'),
+      body:firstUrl?text:rest.join('\n').trim()};
+  }
+  const accept='image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
+  const pendingNames=d=>d.files.map(f=>`<span>${esc(f.name||'Вложение')}</span>`).join('');
+  function fileControls(d,isNew){
+    return `<button type="button" class="btn" data-kn-pick ${d.busy?'disabled':''}>📎 Файл</button><input ${isNew?'id="knFile"':''} data-kn-file type="file" accept="${accept}" multiple hidden>
+      <span class="mini">или перетащите сюда · до 10 МБ</span><span class="kn-pending" ${isNew?'id="knPending"':''} aria-live="polite">${pendingNames(d)}</span>`;
+  }
+  function item(n,expanded){
+    const id=esc(n.id),{title,body}=noteParts(n);
+    const content=editing?.id===n.id
+      ?`<div data-kn-form="edit"><textarea class="kn-edit-ta" aria-label="Текст записи" data-kn-editing="${id}" maxlength="5000" ${editing.busy?'disabled':''}>${esc(editing.text)}</textarea><div class="kn-add-row">${fileControls(editing,false)}<button type="button" class="btn primary" data-kn-save="${id}" ${editing.busy?'disabled':''}>${editing.busy?'Сохраняю…':'Сохранить'}</button><button type="button" class="btn" data-kn-cancel ${editing.busy?'disabled':''}>Отмена</button></div></div>`
+      :`<div class="kn-item-head"><span>${esc(when(n.created))}</span><button type="button" data-kn-edit="${id}" title="Изменить" aria-label="Изменить">✎</button><button type="button" data-kn-del="${id}" title="Удалить" aria-label="Удалить">×</button></div>${body?`<div class="kn-text">${linkifyText(body,true)}</div>`:''}${shots(n)}`;
+    return `<li class="kn-item" data-kn="${id}"><details data-kn-note="${id}"${expanded.has(String(n.id))?' open':''}><summary>${esc(title)}</summary>${content}</details></li>`;
+  }
   const meetings=()=>window.__meetings?window.__meetings.forProject(activeProject):[];
   const meetingsBlock=()=>{const ms=meetings();if(!ms.length)return'';const fmt=iso=>{const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}.${m[2]}.${m[1]}`:'без даты'};return`<div class="mt-proj-block"><h4>🗓 Встречи по проекту · ${ms.length}</h4>${ms.slice(0,8).map(m=>`<button type="button" class="mt-proj-item" data-kn-meeting="${esc(m.id)}"><span>${esc(fmt(m.date))}</span><b>${esc(m.title||'Встреча')}</b><span>${esc(((m.summary||m.prep||'').split('\n').find(Boolean)||'').slice(0,120))}</span></button>`).join('')}</div>`};
   function render(){
+    const expanded=new Set();
+    if(renderedProject===activeProject&&renderedEpoch===cloudEpoch){
+      host.querySelectorAll('details[open][data-kn-note]').forEach(d=>expanded.add(d.dataset.knNote));
+    }else{editing=null;adding=draft();urls.clear()}
+    renderedProject=activeProject;renderedEpoch=cloudEpoch;
     const p=proj();const show=!!p&&!p.shared&&!$('taskToolbar').hidden;
-    host.hidden=!show;if(!show)return;
+    host.hidden=!show;if(!show){host.replaceChildren();return}
     const l=list(),open=isOpen();
-    const last=l[0];const prev=last?(last.text||'Вложение').split('\n')[0]:'Пока пусто: сроки, договорённости, скриншоты из чатов';
+    const prev=l.length?noteParts(l[0]).title:'Пока пусто: сроки, договорённости, скриншоты из чатов';
     host.className='key-notes'+(open?' open':'');
-    host.innerHTML=`<div class="kn-head" data-kn-toggle="1" role="button" tabindex="0" aria-expanded="${open}"><span class="kn-chev" aria-hidden="true">▸</span><b>📌 Важное по проекту${l.length?' · '+l.length:''}${meetings().length?' · 🗓 '+meetings().length:''}</b><span class="kn-prev">${esc(prev)}</span></div><div class="kn-body"><div class="kn-add"><textarea id="knText" rows="2" maxlength="5000" placeholder="Например: работа продолжится в декабре, согласовано в Telegram · Ctrl+Enter — добавить"></textarea><div class="kn-add-row"><label class="btn kn-file-label">📎 Скриншот<input id="knFile" type="file" accept="image/*,.pdf" multiple hidden></label><span class="kn-pending" id="knPending">${pending.map(f=>`<span>${esc(f.name||'Скриншот')}</span>`).join('')}</span><button type="button" class="btn primary" data-kn-add="1">Добавить</button></div></div>${l.length?`<ul class="kn-list">${l.map(item).join('')}</ul>`:'<div class="kn-empty">Здесь фиксируй главное по проекту: сроки, договорённости, паузы, подтверждения со скриншотами. Эти записи видны только тебе.</div>'}${meetingsBlock()}</div>`;
-    host.querySelectorAll('img[data-kn-src]').forEach(img=>{signed(img.dataset.knSrc).then(u=>{img.src=u}).catch(()=>{img.replaceWith(document.createTextNode('🖼'))})});
-    const ed=host.querySelector('.kn-edit-ta');if(ed){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length)}
+    host.innerHTML=`<div class="kn-head" data-kn-toggle="1" role="button" tabindex="0" aria-expanded="${open}"><span class="kn-chev" aria-hidden="true">▸</span><b>📌 Важное по проекту${l.length?' · '+l.length:''}${meetings().length?' · 🗓 '+meetings().length:''}</b><span class="kn-prev">${esc(prev)}</span></div><div class="kn-body"><div class="kn-add" data-kn-form="new"><textarea id="knText" rows="2" maxlength="5000" aria-label="Новая запись" placeholder="Первая строка — название. Ниже — текст или ссылка. Ctrl+Enter — добавить" ${adding.busy?'disabled':''}>${esc(adding.text)}</textarea><div class="kn-add-row">${fileControls(adding,true)}<button type="button" class="btn primary" data-kn-add="1" ${adding.busy?'disabled':''}>${adding.busy?'Сохраняю…':'Добавить'}</button></div></div>${l.length?`<ul class="kn-list">${l.map(n=>item(n,expanded)).join('')}</ul>`:'<div class="kn-empty">Здесь фиксируй главное по проекту: сроки, договорённости, паузы, подтверждения со скриншотами. Эти записи видны только тебе.</div>'}${meetingsBlock()}</div>`;
   }
   window.renderKeyNotes=render;
+  host.addEventListener('toggle',e=>{
+    const note=e.target;
+    if(!note.matches('details[open][data-kn-note]')||!isOpen())return;
+    note.querySelectorAll('img[data-kn-src]').forEach(img=>{
+      const path=img.dataset.knSrc;img.removeAttribute('data-kn-src');
+      signed(path).then(url=>{img.src=url}).catch(()=>img.remove());
+    });
+  },true);
   const o=window.renderBoard;if(typeof o==='function')window.renderBoard=function(){const r=o.apply(this,arguments);try{render()}catch(e){console.warn('Key notes render failed',e)}return r};
   const sv=window.switchView;if(typeof sv==='function')window.switchView=function(){const r=sv.apply(this,arguments);try{render()}catch(e){}return r};
-  function addPending(files){
+  const formDraft=form=>form.dataset.knForm==='edit'?editing:adding;
+  function addPending(form,files){
+    const d=formDraft(form);if(!d||d.busy)return;
     for(const f of files){
-      if(pending.length>=MAX_FILES){toast('Не больше '+MAX_FILES+' файлов за раз');break}
+      if(d.files.length>=MAX_FILES){toast('Не больше '+MAX_FILES+' файлов за раз');break}
+      if(!noteFileType(f)){toast('Неподдерживаемый тип файла: '+f.name);continue}
       if(f.size>MAX_BYTES){toast('Файл больше 10 МБ: '+(f.name||'вложение'));continue}
-      pending.push(f)}
-    const el=$('knPending');if(el)el.innerHTML=pending.map(f=>`<span>${esc(f.name||'Скриншот')}</span>`).join('')}
-  async function add(){
-    const ta=$('knText');const text=clean(ta?.value);
-    if(!text&&!pending.length){ta?.focus();return}
-    const btn=host.querySelector('[data-kn-add]');if(btn)btn.disabled=true;
+      d.files.push(f)}
+    form.querySelector('.kn-pending').innerHTML=pendingNames(d)}
+  async function saveNote(form){
+    if(!form)return;
+    const d=formDraft(form);if(!d||d.busy)return;
+    const ta=form.querySelector('textarea'),text=clean(ta.value),project=activeProject,epoch=cloudEpoch;
+    if(!text&&!d.files.length&&!list().find(n=>n.id===d.id)?.attachments?.length){ta.focus();return}
+    d.busy=true;render();
     const attachments=[];
-    try{for(const f of pending)attachments.push({path:await upload(f),name:f.name||'screenshot.png',type:f.type||'',size:f.size})}
-    catch(e){toast('Не удалось загрузить файл: '+e.message);if(btn)btn.disabled=false;for(const a of attachments)removeFile(a.path);return}
-    ensure().unshift({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,created:Date.now(),attachments});
-    pending=[];save();render();host.querySelector('#knText')?.focus()}
+    let refocus=false;
+    try{
+      for(const f of d.files){
+        if(epoch!==cloudEpoch)return;
+        attachments.push(await upload(f));
+      }
+      if(epoch!==cloudEpoch)return;
+      if(!data.some(p=>p.name===project&&!p.shared))throw new Error('Проект больше недоступен');
+      const entries=ensure(project);
+      if(d.id){
+        const n=entries.find(n=>n.id===d.id);if(!n)throw new Error('Запись больше недоступна');
+        if(text!==d.originalText)n.text=text;
+        if(attachments.length)n.attachments=[...(n.attachments||[]),...attachments];
+      }else entries.unshift({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,created:Date.now(),attachments});
+      if(editing===d)editing=null;
+      if(adding===d){adding=draft();refocus=true}
+      save();
+    }catch(e){if(epoch===cloudEpoch){for(const a of attachments)await removeFile(a.path);toast('Не удалось сохранить: '+e.message)}}
+    finally{
+      d.busy=false;
+      if(epoch===cloudEpoch&&activeProject===project){
+        render();
+        if(refocus&&!host.hidden&&isOpen())$('knText')?.focus();
+      }
+    }
+  }
   host.addEventListener('click',e=>{
     const t=e.target;
     const mtg=t.closest('[data-kn-meeting]');if(mtg){window.__meetings?.open(mtg.dataset.knMeeting);return}
     if(t.closest('[data-kn-toggle]')){setOpen(!isOpen());render();return}
     const shot=t.closest('[data-kn-shot]');
     if(shot){e.preventDefault();const [id,i]=shot.dataset.knShot.split(':');const n=list().find(x=>x.id===id);const a=n?.attachments?.[Number(i)];if(a)signed(a.path).then(u=>window.open(u,'_blank','noopener')).catch(err=>toast('Не удалось открыть: '+err.message));return}
-    if(t.closest('[data-kn-add]')){add();return}
-    const ed=t.closest('[data-kn-edit]');if(ed){editId=ed.dataset.knEdit;render();return}
-    if(t.closest('[data-kn-cancel]')){editId=null;render();return}
-    const sv2=t.closest('[data-kn-save]');
-    if(sv2){const n=list().find(x=>x.id===sv2.dataset.knSave);const v=clean(host.querySelector('.kn-edit-ta')?.value);if(n&&(v||(n.attachments||[]).length)){n.text=v;save()}editId=null;render();return}
+    const form=t.closest('[data-kn-form]');
+    if(t.closest('[data-kn-pick]')){form.querySelector('[data-kn-file]').click();return}
+    if(t.closest('[data-kn-add],[data-kn-save]')){saveNote(form);return}
+    const ed=t.closest('[data-kn-edit]');if(ed){
+      if(editing){toast('Сначала сохраните или отмените правку записи');return}
+      const n=list().find(n=>n.id===ed.dataset.knEdit);if(!n)return;
+      editing={...draft(n.text||''),id:n.id,originalText:clean(n.text)};render();host.querySelector('.kn-edit-ta')?.focus();return
+    }
+    if(t.closest('[data-kn-cancel]')){editing=null;render();return}
     const del=t.closest('[data-kn-del]');
     if(del){const arr=ensure();const i=arr.findIndex(x=>x.id===del.dataset.knDel);if(i<0)return;const [gone]=arr.splice(i,1);save();render();undoToast('Запись удалена',()=>{ensure().splice(i,0,gone);save();render()})}
   });
   host.addEventListener('keydown',e=>{
-    if(e.target?.id==='knText'&&isSend(e)){e.preventDefault();add()}
+    if(e.target.matches('[data-kn-form] textarea')&&isSend(e)){e.preventDefault();saveNote(e.target.closest('[data-kn-form]'))}
     else if((e.key==='Enter'||e.key===' ')&&e.target?.dataset?.knToggle!==undefined){e.preventDefault();setOpen(!isOpen());render()}
-    else if(e.key==='Escape'&&editId){editId=null;render()}
+    else if(e.key==='Escape'&&editing&&!editing.busy){editing=null;render()}
   });
-  host.addEventListener('change',e=>{if(e.target?.id==='knFile'){addPending([...e.target.files]);e.target.value=''}});
-  host.addEventListener('paste',e=>{if(e.target?.id!=='knText')return;const files=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(files.length){e.preventDefault();addPending(files.map((f,i)=>f.name&&f.name!=='image.png'?f:new File([f],'screenshot-'+Date.now().toString(36)+i+'.png',{type:f.type})))}});
-  window.__keyNotes={render,add:()=>add(),list};
+  host.addEventListener('input',e=>{if(e.target.matches('[data-kn-form] textarea'))formDraft(e.target.closest('[data-kn-form]')).text=e.target.value});
+  host.addEventListener('change',e=>{if(e.target.matches('[data-kn-file]')){addPending(e.target.closest('[data-kn-form]'),e.target.files);e.target.value=''}});
+  for(const type of ['dragover','drop'])host.addEventListener(type,e=>{
+    const form=e.target.closest('[data-kn-form]');if(!form||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;
+    e.preventDefault();e.stopPropagation();form.classList.toggle('kn-file-over',type==='dragover');
+    if(type==='drop')addPending(form,e.dataTransfer.files);
+  });
+  host.addEventListener('dragleave',e=>{const form=e.target.closest('[data-kn-form]');if(form&&!form.contains(e.relatedTarget))form.classList.remove('kn-file-over')});
+  host.addEventListener('paste',e=>{const form=e.target.closest('[data-kn-form]');if(!form)return;const files=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(files.length){e.preventDefault();addPending(form,files.map((f,i)=>f.name&&f.name!=='image.png'?f:new File([f],'screenshot-'+Date.now().toString(36)+i+'.png',{type:f.type})))}});
+  window.__keyNotes={render,add:()=>saveNote(host.querySelector('[data-kn-form="new"]')),list};
   setTimeout(()=>{try{render()}catch(e){}},0);
 })();
 
