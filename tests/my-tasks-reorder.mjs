@@ -66,7 +66,7 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   await page.evaluate(() => { activeProject = 'Alpha'; switchView('tasks'); renderAll(); });
 
-  await page.evaluate(() => { window.myTasksFilter = 'noproject'; switchView('mytasks'); });
+  await page.evaluate(() => { window.myTasksFilter = 'noproject'; openPersonalSection('mytasks'); });
   const titles = () => page.locator('#myTasksView .mytask-row .mytask-title').allTextContents();
   assert((await titles()).join('|') === 'Вторая|Первая|Третья', `Default order: ${await titles()}`);
   assert(await page.locator('#myTasksView [data-my-grip]').count() === 3, 'Every row has a grip');

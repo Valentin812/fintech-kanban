@@ -130,7 +130,7 @@ try {
   // Standalone task + «Мои задачи»: finished list shows the date.
   await page.evaluate(() => openStandaloneTask(50));
   await page.locator('#completeTask').click();
-  await page.evaluate(() => { window.myTasksFilter = 'noproject'; switchView('mytasks'); });
+  await page.evaluate(() => { window.myTasksFilter = 'noproject'; openPersonalSection('mytasks'); });
   assert(!(await page.locator('#myTasksView').textContent()).includes('Быстрая без проекта'), 'Completed standalone task leaves «Без проекта»');
   await page.evaluate(() => { window.myTasksFilter = 'done'; switchView('mytasks'); });
   const text = await page.locator('#myTasksView').textContent();

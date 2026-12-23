@@ -189,7 +189,7 @@ try {
   await page.waitForFunction(() => data[0].tasks.find((t) => t.id === 3).status === 'В работе');
 
   // My tasks: grouped list, active by default, rows open the task.
-  await page.evaluate(() => switchView('mytasks'));
+  await page.locator('#myTasksNav').click();
   const groupTitles = await page.locator('#myTasksView .mytask-group h4').allTextContents();
   assert(groupTitles[0].startsWith('Просрочено') && !groupTitles.some((g) => g.startsWith('Завершённые')), `Default «Главное» should start with overdue and hide finished: ${groupTitles}`);
   await page.locator('[data-my-filter="active"]').click();

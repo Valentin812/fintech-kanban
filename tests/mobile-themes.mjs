@@ -126,7 +126,7 @@ try {
       for (const anim of document.getAnimations()) if (anim instanceof CSSTransition) anim.finish();
     };
     if(matchMedia('(max-width:700px)').matches){
-      switchView('mytasks');
+      openPersonalSection('mytasks');
       const read=(selector,pseudo,minimum=4.5)=>{
         const el=document.querySelector(selector);
         const text=getComputedStyle(el,pseudo).color;
@@ -148,6 +148,7 @@ try {
         readHeader();
         read('#mobileBar [data-mb=day]');
         read('#mobileBar [data-mb=mytasks]');
+        read('#mobileBar [data-mb=calendar]');
         more.click();
         read('#mobileBar [data-mb=more][aria-expanded=true]');
         readHeader();
@@ -176,7 +177,7 @@ try {
     active().tasks.push({id:11,title:'Срок',end:'01.01.2020',owner:cloudSession.user.email,status:'Очередь'},
       {id:12,title:'Поручение',owner:'Коллега',status:'В работе',delegatedBy:cloudSession.user.id});
     window.myTasksFilter='active';
-    switchView('mytasks');
+    openPersonalSection('mytasks');
     const title=document.querySelector('#myTasksView .mytask-title');
     title.insertAdjacentHTML('afterbegin','<span class="crm-badge">CRM №123</span><span class="crm-badge off">Нет в CRM</span>');
     for (const option of themeToggle.options) {

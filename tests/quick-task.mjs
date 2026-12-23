@@ -63,7 +63,7 @@ try {
   assert(await page.locator('#newPriority').inputValue()==='3','A new task does not inherit the previous priority');
   await page.locator('#cancelNew').click();
   // Note straight to a project
-  await page.evaluate(() => switchView('mytasks'));
+  await page.locator('#myTasksNav').click();
   await page.locator('[data-my-filter=all]').click();
   await page.locator('#workspaceNotes .qn-text').click();
   await page.locator('#workspaceNotes .qn-edit').fill('Позвонить клиенту\nУточнить сроки\nПодготовить расчёт');

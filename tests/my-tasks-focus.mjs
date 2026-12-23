@@ -91,11 +91,12 @@ try {
   await page.addInitScript((saved) => localStorage.setItem('fintech-kanban-session', JSON.stringify(saved)), session);
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
-  assert(await page.locator('#myTasksView').isVisible(), 'My tasks opens on startup');
+  assert(await page.locator('#myDayReminders').isVisible(), 'My Day opens on startup');
   await page.locator('#jarvisDaySuggestions').waitFor({state:'visible'});
   assert(scans===1, 'Jarvis runs on startup without opening the chat');
   assert(await page.evaluate(()=>standaloneTasks.some(t=>t.id===50)&&standaloneTasks.some(t=>t.id===51)), 'Automatic analysis does not move tasks');
   assert((await page.locator('#jarvisDaySuggestions').textContent()).includes('Подходит по теме Alpha'), 'Suggestion explains its project match');
+  await page.locator('#myTasksNav').click();
   const projectFilter = page.locator('#myTasksProject');
   const filterRows = await page.locator('.mytask-filters').evaluate((filters) => {
     const project = filters.querySelector('#myTasksProject').getBoundingClientRect();
@@ -128,6 +129,8 @@ try {
   assert((await visibleTasks()).join() === 'Открытая CRM', 'Only hidden excludes regular tasks');
   await page.reload();
   await page.locator('.app').waitFor({ state: 'visible' });
+  assert(await page.locator('#myDayReminders').isVisible(), 'Reload starts on My Day after viewing My Tasks');
+  await page.locator('#myTasksNav').click();
   await page.locator('[data-my-filter="all"]').click();
   await visibility.selectOption('hidden');
   assert((await visibleTasks()).join() === 'Открытая CRM', 'Hidden task survives reload');
@@ -346,7 +349,7 @@ try {
   await dayPriority.locator('.priority-button').click();
   await page.locator('#workspaceMenu [data-priority="2"]').click();
   assert(await dayPriority.count()===0,'Lowering the priority updates My Day immediately');
-  await page.locator('#dayCalendar').click();
+  await page.locator('#calendarNav').click();
   await page.locator('#agenda[open] [data-day="0"]').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('.myday-new [data-day-task="83"] .mytask-title').click();

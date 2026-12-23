@@ -788,6 +788,7 @@ try {
       !isDayTaskOpen({parent:1}),!isDayTaskOpen({completedAt:'2026-12-14'}),!isDayTaskOpen({crm:{cancelled:true}})];
   });
   assert.ok(precision.every(Boolean),'Assignment and zone assertions: '+precision);
+  await page.locator('#myTasksNav').click();
   const titles=()=>page.locator('#myTasksView .mytask-row:visible .mytask-title').allTextContents();
   for(const f of ['focus','all','noproject','active','hot','overdue']){
     await page.locator(`[data-my-filter="${f}"]`).click();

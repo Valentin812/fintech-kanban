@@ -149,7 +149,7 @@ try {
   assert(await page.evaluate(() => standaloneTasks.filter((t) => t.title === 'Позвонить в банк').length) === 1, 'Polling again must not duplicate tasks');
 
   // «Мои задачи» shows tasks without a project and opens them.
-  await page.evaluate(() => switchView('mytasks'));
+  await page.locator('#myTasksNav').click();
   const row = page.locator('#myTasksView .mytask-row', { hasText: 'Позвонить в банк' });
   assert((await row.textContent()).includes('Без проекта') && (await row.textContent()).includes('из Telegram'), 'My tasks should label tasks without a project and from Telegram');
   await row.click();
