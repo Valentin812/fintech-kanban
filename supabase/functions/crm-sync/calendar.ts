@@ -1,5 +1,6 @@
-// Личный календарь уже подключён в CRM. Только чтение, без списка участников и описаний.
+// Календарь: чтение, список коллег, их занятость и создание встреч через API CRM.
 type Get = (path: string) => Promise<any>;
+type Post = (path: string, body: unknown) => Promise<any>;
 type Source = "crm" | "google";
 const text = (value: unknown, n = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const stamp = (s: string) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(s) && Number.isFinite(Date.parse(s));
@@ -73,4 +74,53 @@ export async function readCalendar(input: {from: string; to: string; accountId: 
     if (item.crmMeetingId) byId.set(item.crmMeetingId, old || item);
   }
   return { accountId, events, crm: crm.status, google: google.status };
+}
+
+const EMAIL = /^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/;
+const mail = (v: unknown) => String(v ?? "").trim().toLowerCase();
+
+// Поиск коллег по имени или почте: только имя и почта, для списка участников.
+export async function readPeople(input: { q: unknown }, get: Get) {
+  const q = text(input?.q, 100);
+  if (q.length < 2) return { items: [] };
+  const raw = await get(`/api/me/google-calendar/people?${new URLSearchParams({ q })}`);
+  const items = (Array.isArray(raw?.items) ? raw.items : []).slice(0, 12)
+    .map((p: any) => ({ id: text(p?.id, 20), name: text(p?.name, 100), email: mail(p?.email) }))
+    .filter((p: { email: string }) => EMAIL.test(p.email));
+  return { items };
+}
+
+// Занятость выбранных коллег: что Google открыл им для просмотра (часто только занятое время).
+export async function readBusy(input: { emails: unknown; from: unknown; to: unknown }, post: Post) {
+  const from = String(input?.from ?? ""), to = String(input?.to ?? "");
+  const emails = [...new Set((Array.isArray(input?.emails) ? input.emails : []).map(mail).filter((v: string) => EMAIL.test(v)))].slice(0, 20);
+  if (!stamp(from) || !stamp(to) || Date.parse(to) <= Date.parse(from) || Date.parse(to) - Date.parse(from) > 32 * 86400000 || !emails.length)
+    return { error: "Некорректный период или список коллег." };
+  const raw = await post("/api/calendar/busy", { emails, start: from, end: to });
+  const calendars = (Array.isArray(raw?.calendars) ? raw.calendars : []).slice(0, 20).map((c: any) => ({
+    email: mail(c?.email), known: c?.known !== false, reason: text(c?.reason, 200),
+    busy: (Array.isArray(c?.busy) ? c.busy : []).filter((b: any) => stamp(String(b?.start)) && stamp(String(b?.end))).slice(0, 300)
+      .map((b: any) => ({ start: String(b.start), end: String(b.end) })),
+  }));
+  return { calendars, email: mail(raw?.email) };
+}
+
+// Новая встреча CRM: приглашения уходят через Google Календарь владельца, если он подключён.
+export async function createMeeting(input: any, post: Post) {
+  const title = text(input?.title);
+  const start = String(input?.start ?? ""), end = String(input?.end ?? "");
+  const attendees = [...new Set((Array.isArray(input?.attendees) ? input.attendees : []).map(mail).filter(Boolean))] as string[];
+  if (!title) return { error: "Укажите название встречи." };
+  if (!stamp(start) || !stamp(end) || Date.parse(end) <= Date.parse(start) || Date.parse(end) - Date.parse(start) > 14 * 86400000)
+    return { error: "Укажите время начала и окончания встречи." };
+  if (attendees.length > 50 || attendees.some(v => !EMAIL.test(v))) return { error: "Проверьте почты участников." };
+  if (typeof input?.requestKey !== "string" || !/^[A-Za-z0-9_-]{12,128}$/.test(input.requestKey)) return { error: "Нет ключа встречи." };
+  const zone = /^[A-Za-z_]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?$/.test(String(input?.timeZone ?? "")) ? String(input.timeZone) : "Asia/Yekaterinburg";
+  const body = { title, start, end, timeZone: zone, attendees, video: input?.video === true,
+    location: text(input?.location), description: String(input?.description ?? "").slice(0, 4000), requestKey: input.requestKey };
+  const made = await post("/api/calendar/meetings", body);
+  const ev = made?.event ?? {};
+  return { syncStatus: text(made?.syncStatus, 30), syncError: text(made?.syncError, 200),
+    event: { id: text(ev.id), title: text(ev.title) || title, start: stamp(String(ev.start)) ? String(ev.start) : start, end: stamp(String(ev.end)) ? String(ev.end) : end,
+      video: https(ev.video), link: https(ev.link) } };
 }

@@ -103,6 +103,8 @@ jobs:
 
       - name: Run workspace details and calendar test
         run: node --experimental-strip-types tests/workspace-details.mjs
+      - name: Run full calendar test
+        run: node --experimental-strip-types tests/calendar-full.mjs
       - name: Run product knowledge graph and planning test
         run: node --experimental-strip-types tests/product-atlas.mjs
       - name: Run direction tree and task dependencies test
