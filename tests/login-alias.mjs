@@ -11,7 +11,7 @@ const password = ` ${crypto.randomUUID()} `;
 const session = { user, access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID(), expires_in: 3600, token_type: 'bearer' };
 const env = { SUPABASE_URL: api, SUPABASE_ANON_KEY: 'public', SUPABASE_SERVICE_ROLE_KEY: 'server' };
 let handler, failure, signIns = 0;
-const errors = [], resets = [], logins = [];
+const errors = [], resets = [], logins = [], checks = [], changes = [];
 
 // Настоящий обработчик Edge Function с подменой только Supabase и Deno.
 globalThis.Deno = { env: { get: key => env[key] }, serve: fn => { handler = fn; } };
@@ -97,6 +97,16 @@ try {
         return route.fulfill({ json: [{ state: { data: [{ name: 'Existing', tasks: [{ id: 901, title: 'Сохранённая задача', owner: user.email, status: 'Очередь' }] }] } }] });
       }
       if (url.pathname === '/auth/v1/user' && req.method() === 'GET' && req.headers().authorization === 'Bearer ' + session.access_token) return route.fulfill({ json: user });
+      if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password' && req.method() === 'POST') {
+        const body = req.postDataJSON();
+        checks.push(body);
+        if (body.password === 'tooManyTries1') return route.fulfill({ status: 429, json: { msg: user.email } });
+        return body.email === user.email && body.password === password ? route.fulfill({ json: session }) : route.fulfill({ status: 400, json: { msg: 'Invalid login credentials' } });
+      }
+      if (url.pathname === '/auth/v1/user' && req.method() === 'PUT') {
+        changes.push([req.postDataJSON(), req.headers().authorization]);
+        return route.fulfill({ json: user });
+      }
       if (url.pathname === '/auth/v1/recover' && req.method() === 'POST') {
         resets.push([req.postDataJSON(), url.searchParams.get('redirect_to')]);
         return route.fulfill({ json: {} });
@@ -159,6 +169,37 @@ try {
       await page.getByRole('button', { name: 'Отправить ссылку' }).click();
       await page.locator('#toast').filter({ hasText: 'Проверь почту' }).waitFor();
       assert.deepEqual(resets, [[{ email: user.email }, site]]);
+
+      // Смена пароля прямо в Канбане: текущий пароль проверяется, потом сохраняется новый.
+      await page.locator('#cloudButton').click();
+      await page.locator('#cloudChangePassword').click();
+      const err = page.locator('#cpError');
+      await page.locator('#cpCurrent').fill(password);
+      await page.locator('#cpNew').fill('short');
+      await page.locator('#cpRepeat').fill('short');
+      await page.locator('#cpSubmit').click();
+      assert.match(await err.textContent(), /не короче 8/);
+      await page.locator('#cpNew').fill('Новый-пароль-2');
+      await page.locator('#cpRepeat').fill('Новый-пароль-3');
+      await page.locator('#cpSubmit').click();
+      assert.match(await err.textContent(), /не совпадают/);
+      await page.locator('#cpRepeat').fill('Новый-пароль-2');
+      await page.locator('#cpCurrent').fill('wrongPassword1');
+      await page.locator('#cpSubmit').click();
+      await err.filter({ hasText: 'указан неверно' }).waitFor();
+      assert.equal(changes.length, 0, 'A wrong current password never reaches the change request');
+      assert.equal(await page.locator('#cpSubmit').isDisabled(), false);
+      await page.locator('#cpCurrent').fill('tooManyTries1');
+      await page.locator('#cpSubmit').click();
+      await err.filter({ hasText: 'Слишком много попыток' }).waitFor();
+      assert.doesNotMatch(await err.textContent(), /owner@example/);
+      await page.locator('#cpCurrent').fill(password);
+      await page.locator('#cpSubmit').click();
+      await page.locator('#toast').filter({ hasText: 'Пароль изменён' }).waitFor();
+      assert.equal(changes.length, 1);
+      assert.deepEqual(changes[0], [{ password: 'Новый-пароль-2' }, 'Bearer ' + session.access_token]);
+      assert.ok(await page.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('Новый-пароль-2')), 'The new password is not stored');
+      assert.equal(await page.locator('#changePasswordForm').count(), 0);
     }
     await page.close();
   }
