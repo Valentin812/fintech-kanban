@@ -175,27 +175,34 @@ try {
       await page.locator('.friendly-cancel').click();
       assert.equal(resets.length, 0);
 
-      // Смена пароля прямо в Канбане: текущий пароль не спрашивается, цифры допустимы.
+      // Смена пароля прямо в Канбане: текущий пароль не спрашивается, правило: 8+ символов, A-Z, a-z, 0-9.
       await page.locator('#cloudButton').click();
       await page.locator('#cloudChangePassword').click();
       const err = page.locator('#cpError');
       assert.equal(await page.locator('#cpCurrent').count(), 0);
-      await page.locator('#cpNew').fill('1234567');
-      await page.locator('#cpRepeat').fill('1234567');
+      await page.locator('#cpNew').fill('Abcde1');
+      await page.locator('#cpRepeat').fill('Abcde1');
       await page.locator('#cpSubmit').click();
-      assert.match(await err.textContent(), /не короче 8/);
-      await page.locator('#cpNew').fill('12345678');
-      await page.locator('#cpRepeat').fill('87654321');
+      assert.match(await err.textContent(), /не короче 8.*заглавной и строчной латинскими/);
+      for (const weak of ['12345678', 'abcdefg1', 'ABCDEFG1', 'Abcdefgh', 'Пароль123']) {
+        await page.locator('#cpNew').fill(weak);
+        await page.locator('#cpRepeat').fill(weak);
+        await page.locator('#cpSubmit').click();
+        assert.match(await err.textContent(), /заглавной и строчной латинскими/, weak);
+      }
+      assert.equal(changes.length, 0, 'Weak passwords never reach the server');
+      await page.locator('#cpNew').fill('Abcdefg1');
+      await page.locator('#cpRepeat').fill('Abcdefg2');
       await page.locator('#cpSubmit').click();
       assert.match(await err.textContent(), /не совпадают/);
       assert.equal(changes.length, 0);
-      await page.locator('#cpRepeat').fill('12345678');
+      await page.locator('#cpRepeat').fill('Abcdefg1');
       await page.locator('#cpSubmit').click();
       await page.locator('#toast').filter({ hasText: 'Пароль изменён' }).waitFor();
       assert.equal(changes.length, 1);
-      assert.deepEqual(changes[0], [{ password: '12345678' }, 'Bearer ' + session.access_token]);
+      assert.deepEqual(changes[0], [{ password: 'Abcdefg1' }, 'Bearer ' + session.access_token]);
       assert.equal(checks.length, 0, 'The current password is not requested');
-      assert.ok(await page.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('12345678')), 'The new password is not stored');
+      assert.ok(await page.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('Abcdefg1')), 'The new password is not stored');
       await page.locator('#cpDone').waitFor();
       assert.match(await page.locator('#changePasswordTitle').textContent(), /Пароль изменён/);
       assert.equal(await page.locator('#changePasswordForm').count(), 0);

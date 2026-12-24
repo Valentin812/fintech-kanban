@@ -208,10 +208,10 @@ try {
   const recoveryMocks = installSupabaseMocks(recoveryPage);
   await recoveryPage.goto(`${origin}/#access_token=mock-access-token&refresh_token=mock-refresh-token&expires_in=3600&token_type=bearer&type=recovery`);
   await recoveryPage.locator('.friendly-dialog').waitFor();
-  await recoveryPage.locator('.friendly-dialog input[name="f0"]').fill('newpass123');
+  await recoveryPage.locator('.friendly-dialog input[name="f0"]').fill('Newpass123');
   await recoveryPage.locator('.friendly-dialog button[type="submit"]').click();
   await recoveryPage.locator('.app').waitFor({ state: 'visible' });
-  if (recoveryMocks.passwordUpdates[0]?.password !== 'newpass123') {
+  if (recoveryMocks.passwordUpdates[0]?.password !== 'Newpass123') {
     throw new Error('Password recovery link should set the new password');
   }
   if (recoveryMocks.unexpectedRequests.length) {
