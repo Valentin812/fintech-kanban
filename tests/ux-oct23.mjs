@@ -163,6 +163,7 @@ try {
 
   // 4. «Что нового» in the account menu.
   await page.locator('#cloudButton').click();
+  await page.locator('#cloudFold_about > summary').click();
   await page.locator('#changelogButton').waitFor({ state: 'visible' });
   assert(await page.locator('#changelogButton .changelog-new').count() === 1, 'Unseen updates should be marked');
   await page.locator('#changelogButton').click();
