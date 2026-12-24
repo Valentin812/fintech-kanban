@@ -1,4 +1,4 @@
-import { createServer } from 'node:http';
+﻿import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -92,7 +92,8 @@ try {
     ['observatory','Обсерватория','rgb(23, 29, 44)','rgb(36, 45, 64)','rgb(255, 211, 139)'],
   ]) {
     await d.page.locator('#cloudButton').click();
-    await d.page.locator('#themeSamples summary').click();
+    await d.page.evaluate(() => document.querySelectorAll('#cloudModal details.cloud-fold').forEach((x) => { x.open = true; }));
+ await d.page.locator('#themeSamples summary').click();
     await d.page.getByRole('button',{name,exact:true}).click();
     await d.page.reload();
     await d.page.locator('.app').waitFor();
