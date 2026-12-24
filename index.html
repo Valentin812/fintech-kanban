@@ -2129,6 +2129,15 @@ body #cloudModal .cloud-action-group .btn:hover{background:var(--ws-tint);color:
 body #cloudModal .cloud-action-group #cloudLogoutAll{color:var(--ws-bad)}
 #cloudModal #telegramLinkStatus:empty{display:none}
 #cloudModal #cloudThemeGroup{order:-1}
+#cloudModal .cloud-fold{border-top:1px solid var(--line)}
+#cloudModal .cloud-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 6px;font-size:11px;font-weight:700;letter-spacing:.065em;text-transform:uppercase;color:var(--ws-muted);user-select:none}
+#cloudModal .cloud-fold>summary::-webkit-details-marker{display:none}
+#cloudModal .cloud-fold>summary::after{content:'\25B8';font-size:12px}
+#cloudModal .cloud-fold[open]>summary::after{content:'\25BE'}
+#cloudModal .cloud-fold>summary:hover{color:var(--ws-accent)}
+#cloudModal .cloud-fold>.cloud-action-group{border-top:0;padding-top:0}
+#cloudModal .cloud-fold>.cloud-action-group:only-of-type>.cloud-group-title{display:none}
+#cloudModal #cloudFold_look{order:1}#cloudModal #cloudFold_integrations{order:2}#cloudModal #cloudFold_security{order:3}#cloudModal #cloudFold_about{order:4}#cloudModal #cloudAdminGroup{order:5}
 #cloudModal #coachMode{width:100%;min-width:0;padding:9px}
 #themeSamples{min-width:0;margin:0 4px}
 #themeSamples .theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -6720,6 +6729,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.24-07',date:'24.12.2026',title:'Аккаунт: разделы сворачиваются',items:['Панель «Аккаунт» разбита на разделы: «Внешний вид», «Интеграции и Джарвис», «Безопасность и сеансы», «О приложении».','Раздел можно свернуть или развернуть, выбор запоминается. «Внешний вид» и «О приложении» по умолчанию свёрнуты.']},
  {v:'2026.12.24-06',date:'24.12.2026',title:'Группы проектов сворачиваются полностью',items:['Группу можно свернуть, даже если в ней выбран проект: скрываются все её проекты.']},
  {v:'2026.12.24-05',date:'24.12.2026',title:'Пароль: понятное правило',items:['Правило пароля одинаково при регистрации, смене и по ссылке из письма: не короче 8 символов, заглавная и строчная латинские буквы и цифра. Его требует сервер входа; раньше форма разрешала лишнее и сервер отвечал английской ошибкой.','Ошибка сервера о слабом пароле теперь показывается по-русски.']},
  {v:'2026.12.24-04',date:'24.12.2026',title:'Смена пароля проще',items:['Текущий пароль больше не спрашивается: достаточно ввести новый пароль дважды.','После сохранения форма показывает «Пароль изменён» и кнопку «Готово».']},
@@ -10979,5 +10989,18 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();clearDrag();
     if(row.isConnected)changeWorkspaceStatus(row,lane.dataset.wsStatus);
   });
+})();
+
+/* ===== Панель «Аккаунт»: разделы сворачиваются, состояние запоминается ===== */
+(function accountFolds(){
+ const box=document.querySelector('#cloudModal .cloud-extra-actions');if(!box||box.querySelector('.cloud-fold'))return;
+ const KEY='fintech-kanban-account-folds';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+ [['look','Внешний вид',['cloudThemeGroup','cloudAvatarGroup'],false],['integrations','Интеграции и Джарвис',['cloudIntegrationGroup','coachGroup'],true],['security','Безопасность и сеансы',['cloudSecurityGroup'],true],['about','О приложении',['cloudVaultGroup','cloudChangelogGroup'],false]].forEach(([key,title,ids,open])=>{
+  const parts=ids.map(id=>$(id)).filter(Boolean);if(!parts.length)return;
+  const d=document.createElement('details');d.className='cloud-fold';d.id='cloudFold_'+key;d.open=key in saved?!!saved[key]:open;
+  const sum=document.createElement('summary');sum.textContent=title;d.appendChild(sum);
+  parts[0].parentNode.insertBefore(d,parts[0]);parts.forEach(p=>d.appendChild(p));
+  d.addEventListener('toggle',()=>{saved[key]=d.open;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}});
+ });
 })();
 </script></body></html>

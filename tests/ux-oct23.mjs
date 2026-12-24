@@ -163,6 +163,7 @@ try {
 
   // 4. «Что нового» in the account menu.
   await page.locator('#cloudButton').click();
+  await page.locator('#cloudFold_about > summary').click();
   await page.locator('#changelogButton').waitFor({ state: 'visible' });
   assert(await page.locator('#changelogButton .changelog-new').count() === 1, 'Unseen updates should be marked');
   await page.locator('#changelogButton').click();
@@ -177,6 +178,7 @@ try {
   await page.evaluate(() => switchView('people'));
   await page.waitForFunction(() => document.querySelectorAll('#peopleView .avatar img').length === 1);
   await page.locator('#cloudButton').click();
+  await page.evaluate(() => document.querySelectorAll('#cloudModal details.cloud-fold').forEach((d) => { d.open = true; }));
   await page.locator('#avatarUpload').waitFor({ state: 'visible' });
   const file = await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 400; c.height = 300;

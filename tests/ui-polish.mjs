@@ -78,6 +78,7 @@ try {
   await page.reload(); await page.locator('.app').waitFor({ state: 'visible' });
   assert(await page.evaluate(() => document.body.getAttribute('data-bg')) === 'custom', 'Custom background is remembered');
   await page.evaluate(() => cloudOpen());
+  await page.evaluate(() => document.querySelectorAll('#cloudModal details.cloud-fold').forEach((d) => { d.open = true; }));
   await page.locator('#bgClear').click();
   assert(await page.evaluate(() => document.body.getAttribute('data-bg')) === null, 'Background can be removed');
   const bgGeo = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const t = r('.bg-picker .cloud-group-title'), u = r('.bg-upload'), c = r('#bgClear'), n = r('.bg-picker .mini'); return { titleAboveUpload: t.bottom <= u.top + 1, uploadAboveClear: u.bottom <= c.top + 1, clearAboveNote: c.bottom <= n.top + 1 }; });
