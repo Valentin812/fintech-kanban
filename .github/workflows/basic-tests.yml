@@ -100,6 +100,8 @@ jobs:
 
       - name: Run workspace shell browser test
         run: node tests/workspace-shell.mjs
+      - name: Run metrics dashboard browser test
+        run: node tests/metrics-dashboard.mjs
 
       - name: Run workspace details and calendar test
         run: node --experimental-strip-types tests/workspace-details.mjs
