@@ -130,6 +130,12 @@ try {
       assert.match(await page.locator('#authStatus').textContent(), /регистрации укажи email/);
       assert.equal(logins.length + resets.length, 0);
       await page.locator('#authLoginTab').click();
+      await id.fill(user.email);
+      await page.locator('#authReset').click();
+      await page.locator('#authStatus').filter({ hasText: 'Проверь почту' }).waitFor();
+      assert.deepEqual(resets, [[{ email: user.email }, site]]);
+      resets.length = 0;
+      await id.fill(' Valentin ');
       await pass.fill('incorrect');
       await page.locator('#authSubmit').click();
       await page.locator('#authStatus').filter({ hasText: 'Неверный логин или пароль' }).waitFor();
@@ -165,41 +171,36 @@ try {
     if (width === 1280) {
       await page.locator('#cloudButton').click();
       await page.locator('#cloudChangePassword').click();
+      await page.locator('#cpNew').waitFor();
+      await page.locator('.friendly-cancel').click();
       assert.equal(resets.length, 0);
-      await page.getByRole('button', { name: 'Отправить ссылку' }).click();
-      await page.locator('#toast').filter({ hasText: 'Проверь почту' }).waitFor();
-      assert.deepEqual(resets, [[{ email: user.email }, site]]);
 
-      // Смена пароля прямо в Канбане: текущий пароль проверяется, потом сохраняется новый.
+      // Смена пароля прямо в Канбане: текущий пароль не спрашивается, цифры допустимы.
       await page.locator('#cloudButton').click();
       await page.locator('#cloudChangePassword').click();
       const err = page.locator('#cpError');
-      await page.locator('#cpCurrent').fill(password);
-      await page.locator('#cpNew').fill('short');
-      await page.locator('#cpRepeat').fill('short');
+      assert.equal(await page.locator('#cpCurrent').count(), 0);
+      await page.locator('#cpNew').fill('1234567');
+      await page.locator('#cpRepeat').fill('1234567');
       await page.locator('#cpSubmit').click();
       assert.match(await err.textContent(), /не короче 8/);
-      await page.locator('#cpNew').fill('Новый-пароль-2');
-      await page.locator('#cpRepeat').fill('Новый-пароль-3');
+      await page.locator('#cpNew').fill('12345678');
+      await page.locator('#cpRepeat').fill('87654321');
       await page.locator('#cpSubmit').click();
       assert.match(await err.textContent(), /не совпадают/);
-      await page.locator('#cpRepeat').fill('Новый-пароль-2');
-      await page.locator('#cpCurrent').fill('wrongPassword1');
-      await page.locator('#cpSubmit').click();
-      await err.filter({ hasText: 'указан неверно' }).waitFor();
-      assert.equal(changes.length, 0, 'A wrong current password never reaches the change request');
-      assert.equal(await page.locator('#cpSubmit').isDisabled(), false);
-      await page.locator('#cpCurrent').fill('tooManyTries1');
-      await page.locator('#cpSubmit').click();
-      await err.filter({ hasText: 'Слишком много попыток' }).waitFor();
-      assert.doesNotMatch(await err.textContent(), /owner@example/);
-      await page.locator('#cpCurrent').fill(password);
+      assert.equal(changes.length, 0);
+      await page.locator('#cpRepeat').fill('12345678');
       await page.locator('#cpSubmit').click();
       await page.locator('#toast').filter({ hasText: 'Пароль изменён' }).waitFor();
       assert.equal(changes.length, 1);
-      assert.deepEqual(changes[0], [{ password: 'Новый-пароль-2' }, 'Bearer ' + session.access_token]);
-      assert.ok(await page.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('Новый-пароль-2')), 'The new password is not stored');
+      assert.deepEqual(changes[0], [{ password: '12345678' }, 'Bearer ' + session.access_token]);
+      assert.equal(checks.length, 0, 'The current password is not requested');
+      assert.ok(await page.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('12345678')), 'The new password is not stored');
+      await page.locator('#cpDone').waitFor();
+      assert.match(await page.locator('#changePasswordTitle').textContent(), /Пароль изменён/);
       assert.equal(await page.locator('#changePasswordForm').count(), 0);
+      await page.locator('#cpOk').click();
+      assert.equal(await page.locator('#cpDone').count(), 0);
     }
     await page.close();
   }
