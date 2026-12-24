@@ -190,6 +190,15 @@ try{
       r.request().postDataJSON().state.projectMeta.__jarvis__?.mode==='quiet'),
     $('#coachMode').selectOption('quiet'),
   ]);
+  // Разделы аккаунта: «Внешний вид» свёрнут, «Интеграции» и «Безопасность» открыты; выбор запоминается.
+  assert.equal(await $('#cloudFold_look').evaluate(e=>e.open),false);
+  assert.equal(await $('#cloudFold_integrations').evaluate(e=>e.open),true);
+  assert.equal(await $('#cloudFold_security').evaluate(e=>e.open),true);
+  assert.equal(await $('#cloudFold_about').evaluate(e=>e.open),false);
+  assert.ok(await $('#themeSamples').isHidden(),'Themes are hidden while the section is folded');
+  await $('#cloudFold_look > summary').click();
+  assert.equal(await $('#cloudFold_look').evaluate(e=>e.open),true);
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('fintech-kanban-account-folds'))).look,true,'The fold state is remembered');
   const primaryThemes=['Классика','Тёмная','Ламповая'];
   const visibleThemes=()=>$('#themeSamples button:visible').allTextContents();
   const moreThemes=$('#themeSamples summary');
