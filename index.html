@@ -2235,10 +2235,10 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .cal-check{display:inline-flex;align-items:center;gap:6px}
 .cal-people{gap:12px}
 .cal-person{display:inline-flex;align-items:center;gap:5px;font-size:13px}
-.cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-week{display:flex;flex-direction:column;gap:6px}
 .cal-col,.cal-cell{border:1px solid var(--line);border-radius:var(--ws-radius);padding:6px;min-height:120px;min-width:0;background:var(--ws-surface)}
 .cal-col.is-today,.cal-cell.is-today{outline:2px solid var(--ws-accent)}
-.cal-head{display:block;width:100%;border:0;background:none;color:var(--ink);text-align:left;text-transform:capitalize;padding:2px 0 6px}
+.cal-week .cal-col{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;min-height:44px}.cal-items{min-width:0}.cal-head{display:block;width:100%;border:0;background:none;color:var(--ink);text-align:left;text-transform:capitalize;padding:2px 0 6px}
 .cal-head b{margin-left:6px;font-size:16px}
 .cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-wd{font-size:12px;color:var(--ws-muted);text-align:center}
@@ -2247,7 +2247,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .cal-num{border:0;background:none;color:var(--ink);font-weight:600;padding:0 2px 3px}
 .cal-chip{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--ws-color);background:var(--ws-soft);color:var(--ink);font-size:12px;line-height:1.3;padding:2px 5px;margin:0 0 3px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-chip time{margin-right:4px;color:var(--ws-muted);font-size:11px}
-.cal-due{cursor:grab}
+.cal-text{display:block;font-weight:inherit;overflow-wrap:anywhere}.cal-meta{display:block;color:var(--ws-muted);font-size:11px}.cal-meet{background:color-mix(in srgb,var(--ws-color) 24%,var(--ws-surface));border-left-width:5px;font-weight:600}.cal-meet time{font-weight:600}.cal-due{cursor:grab;background:transparent;border:1px solid var(--line);border-left:3px solid var(--ws-color)}.cal-due .cal-text::before{content:'\2610\00a0'}.cal-week .cal-chip{white-space:normal;font-size:13px;padding:4px 8px;margin-bottom:4px}.cal-cell .cal-chip .cal-meta,.cal-cell .cal-chip time{display:none}.cal-cell .cal-chip .cal-text{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 8px}.cal-key::before{content:'';display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:2px;border-left:4px solid var(--ws-accent);vertical-align:-1px}.cal-key-meet::before{background:color-mix(in srgb,var(--ws-accent) 24%,var(--ws-surface))}.cal-key-task::before{border:1px solid var(--line);border-left:3px solid var(--ws-accent)}
 .cal-more{border:0;background:none;color:var(--ws-accent);font-size:12px;padding:0}
 .cal-busy{opacity:.8}
 .agenda-due{display:flex;align-items:center;gap:8px}
@@ -2262,7 +2262,7 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .cal-chip-guest button{border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:0 6px}
 .cal-found{display:grid}
 .cal-found-item{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:7px 4px}
-@media(max-width:700px){.cal-week{grid-template-columns:1fr}.cal-col{min-height:0}.cal-cell{min-height:56px}.cal-chip time{display:none}.cal-when{grid-template-columns:1fr 1fr}.cal-when label:first-child{grid-column:1/-1}.agenda-due{flex-wrap:wrap}}
+@media(max-width:700px){.cal-week .cal-col{grid-template-columns:56px minmax(0,1fr)}.cal-col{min-height:0}.cal-cell{min-height:56px}.cal-chip time{display:none}.cal-when{grid-template-columns:1fr 1fr}.cal-when label:first-child{grid-column:1/-1}.agenda-due{flex-wrap:wrap}}
 #agendaWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 #agendaWeek button{padding:9px 0;background:var(--ws-soft);color:var(--ink);border:0;border-radius:var(--ws-radius);text-transform:capitalize}
 #agendaWeek button[aria-pressed=true]{background:var(--ws-accent);color:var(--selected-ink,#fff)}
@@ -6696,6 +6696,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.24-02',date:'24.12.2026',title:'Календарь: неделя списком, встречи выделены',items:['Неделя показывается вертикально: день слева, справа полные названия встреч и задач.','Встречи выделены цветной заливкой и временем, сроки задач — рамкой с галочкой и названием проекта. Над календарём есть подсказка.']},
  {v:'2026.12.24-01',date:'24.12.2026',title:'Полноценный календарь',items:['Календарь открывается в режимах «День», «Неделя» и «Месяц»: встречи Канбана, CRM и Google вместе со сроками задач.','Срок задачи можно перенести перетаскиванием на другой день или выбором даты; галочка «Сроки поручений» добавляет задачи, которые вы поручили коллегам.','Кнопка «Назначить встречу»: название, время, участники из CRM, видеозвонок. Занятость участников видна сразу, приглашения уходят из календаря CRM.','Выбранных коллег можно отметить в календаре и увидеть их занятое время. Для работы нужна выкладка обновлённой функции crm-sync.']},
  {v:'2026.12.23-03',date:'23.12.2026',title:'Главные темы вместо отдельных «Материалов»',items:['Раздел «Сквозные темы» стал «Главными темами», а отдельная кнопка «Материалы» убрана: все сохранённые записи, ссылки, файлы и привязки теперь находятся в одном списке тем.','Встречи по-прежнему можно привязывать к теме без проекта, например к годовой стратегии. Новые темы создаются кнопкой «＋ Новая тема».']},
  {v:'2026.12.23-02',date:'23.12.2026',title:'Проекты и сквозные темы встреч',items:['Открытая встреча начинается с краткого обзора. Задачи, подробности и редактирование можно раскрыть отдельно.','В Канбане можно привязать встречу, в том числе из Meeting Hub, к нескольким проектам. Подсказка показывает цитату; связь появляется после подтверждения.','В меню появился отдельный раздел «Сквозные темы» с поиском. Создайте тему или выберите существующий материал, чтобы собрать все связанные встречи в одном месте.']},
@@ -9532,7 +9533,7 @@ document.addEventListener('keydown',e=>{
   function eventsOn(date){
     const start=new Date(date);start.setHours(0,0,0,0);const end=plus(start,1),key=localDateKey(start);
     const result=window.__meetings.list().filter(m=>m.date===key&&!['done','cancelled','canceled'].includes(m.status))
-      .map(m=>({id:m.id,title:m.title,time:m.time||'',color:workspaceColor(m.projects?.[0]),source:(m.projects||[]).join(', ')||'Канбан',local:true}));
+      .map(m=>({id:m.id,title:m.title,time:m.time||'',color:m.projects?.[0]?workspaceColor(m.projects[0]):'#4278ec',source:(m.projects||[]).join(', ')||'Канбан',local:true}));
     for(const m of current().events||[]){
       const a=new Date(m.start+(m.allDay?'T00:00:00':'')),b=new Date(m.end+(m.allDay?'T00:00:00':''));
       if(!(a<end&&(b>start||+a===+b&&a>=start)))continue;
@@ -9628,8 +9629,8 @@ document.addEventListener('keydown',e=>{
     if(mode==='week'){const a=monday(cursor),b=plus(a,6);return a.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' – '+b.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}
     return cursor.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
   };
-  const chip=(m,i,k)=>`<${m.local?'button type="button" data-local="'+esc(m.id)+'"':'div'} class="cal-chip" style="--ws-color:${m.color}"><time>${esc(m.time||'')}</time>${esc(m.title)}</${m.local?'button':'div'}>`;
-  const dueChip=(d,i)=>`<button type="button" class="cal-chip cal-due" draggable="true" data-due="${i}" style="--ws-color:${workspaceColor(d.t.project)}"><time>${esc(d.time||'')}</time>${esc(d.t.title)}</button>`;
+  const chip=(m,i,k)=>`<${m.local?'button type="button" data-local="'+esc(m.id)+'"':'div'} class="cal-chip cal-meet" style="--ws-color:${m.color}"><time>${esc(m.time||'')}${m.until?'–'+esc(m.until):''}</time><span class="cal-text">${esc(m.title)}</span><small class="cal-meta">${esc(m.source||'')}</small></${m.local?'button':'div'}>`;
+  const dueChip=(d,i)=>`<button type="button" class="cal-chip cal-due" draggable="true" data-due="${i}" style="--ws-color:${workspaceColor(d.t.project)}"><time>${esc(d.time||'')}</time><span class="cal-text">${esc(d.t.title)}</span><small class="cal-meta">${esc(d.t.project||'Без проекта')}</small></button>`;
   function busyLines(date){
     const out=[],start=new Date(date).setHours(0,0,0,0),end=+plus(new Date(start),1);
     for(const p of colleagues){
@@ -9664,7 +9665,7 @@ document.addEventListener('keydown',e=>{
       const first=monday(cursor);
       return `<div id="agendaList" class="cal-week">${Array.from({length:7},(_,n)=>{
         const date=plus(first,n),key=localDateKey(date),ev=eventsOn(date),du=dues(date),busy=busyLines(date).length;
-        return `<section class="cal-col${key===localDateKey()?' is-today':''}" data-cell="${key}"><button type="button" class="cal-head" data-goto="${key}">${date.toLocaleDateString('ru-RU',{weekday:'short'})}<b>${date.getDate()}</b></button>${ev.map(chip).join('')}${du.map(({d,i})=>dueChip(d,i)).join('')}${busy?`<small class="mini">Занято: ${busy}</small>`:''}</section>`;
+        return `<section class="cal-col${key===localDateKey()?' is-today':''}" data-cell="${key}"><button type="button" class="cal-head" data-goto="${key}">${date.toLocaleDateString('ru-RU',{weekday:'short'})}<b>${date.getDate()}</b></button><div class="cal-items">${ev.map(chip).join('')}${du.map(({d,i})=>dueChip(d,i)).join('')}${busy?`<small class="mini">Занято: ${busy}</small>`:''}</div></section>`;
       }).join('')}</div>`;
     }
     const first=monday(new Date(cursor.getFullYear(),cursor.getMonth(),1));
@@ -9679,6 +9680,7 @@ document.addEventListener('keydown',e=>{
       <div class="cal-bar"><button type="button" class="btn" id="agendaPrev" aria-label="Назад">‹</button><button type="button" class="btn" id="agendaToday">Сегодня</button><button type="button" class="btn" id="agendaNext" aria-label="Вперёд">›</button><b class="cal-title">${esc(heading())}</b>
         <span class="cal-modes">${[['day','День'],['week','Неделя'],['month','Месяц']].map(([k,n])=>`<button type="button" class="btn" data-mode="${k}" aria-pressed="${mode===k}">${n}</button>`).join('')}</span></div>
       ${strip?`<div id="agendaWeek">${Array.from({length:7},(_,i)=>`<button type="button" id="agendaDay${i}" aria-pressed="${localDateKey(day(i))===localDateKey(date)}" data-day="${i}" data-cell="${localDateKey(day(i))}">${day(i).toLocaleDateString('ru-RU',{weekday:'short'})}<b>${day(i).getDate()}</b></button>`).join('')}</div>`:''}
+      <div class="cal-legend mini"><span class="cal-key cal-key-meet">Встреча</span><span class="cal-key cal-key-task">Срок задачи (можно перетащить)</span></div>
       <div class="ws-options"><span class="mini" role="status">${esc(notice(true))}</span>
         <label class="mini cal-check"><input type="checkbox" id="agendaDelegated" ${showDelegated?'checked':''}> Сроки поручений</label>
         ${identity()?`<button type="button" class="btn" id="agendaReload" ${current().loading?'disabled':''}>Обновить</button>`:''}</div>
