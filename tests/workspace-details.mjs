@@ -198,6 +198,7 @@ try{
   assert.ok(await $('#themeSamples').isHidden(),'Themes are hidden while the section is folded');
   await $('#cloudFold_look > summary').click();
   assert.equal(await $('#cloudFold_look').evaluate(e=>e.open),true);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fintech-kanban-account-folds')||'{}').look===true,null,{timeout:5000});
   assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('fintech-kanban-account-folds'))).look,true,'The fold state is remembered');
   const primaryThemes=['Классика','Тёмная','Ламповая'];
   const visibleThemes=()=>$('#themeSamples button:visible').allTextContents();
