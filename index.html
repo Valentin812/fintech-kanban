@@ -3187,8 +3187,9 @@ function renderAccountChip(){syncNotificationsWithSession();syncSharedWithSessio
 async function refreshTelegramStatus(){const button=$('telegramLinkButton'),status=$('telegramLinkStatus');if(!cloudSession?.access_token||!cloudSession?.user?.id)return;button.disabled=true;button.textContent='Проверяем подключение…';try{const rows=await cloudRequest('/rest/v1/messenger_accounts?select=provider_user_id&user_id=eq.'+encodeURIComponent(cloudSession.user.id)+'&provider=eq.telegram',{method:'GET'});if(rows&&rows.length){button.textContent='✓ Telegram подключён';button.dataset.connected='true';status.textContent='Аккаунт Telegram привязан. Отправляйте Джарвису текст — он станет задачей в «Моих задачах». Проект можно указать так: #Автооплата. Подробнее — /help в боте.'}else{button.textContent='Подключить Telegram';button.dataset.connected='false';status.textContent=''}}catch(err){button.textContent='Подключить Telegram';button.dataset.connected='unknown';status.textContent='Ошибка проверки Telegram: '+String(err.message||err).slice(0,220);console.warn('Telegram status check failed',err)}finally{button.disabled=false}}
 function cloudOpen(){renderAccountChip();$('cloudModal').classList.add('show');$('cloudLogout').hidden=!cloudSession;$('cloudLogoutAll').hidden=!cloudSession;$('cloudChangePassword').hidden=!cloudSession?.user?.email;$('telegramLinkButton').hidden=!cloudSession;$('telegramLinkStatus').textContent='';if(cloudSession){$('cloudStatus').hidden=true;refreshTelegramStatus();refreshAdminAccess()}else{$('cloudStatus').hidden=false;cloudMessage('Войди или создай аккаунт. Локальные данные пока сохранены.')}}
 function cloudClose(){ $('cloudModal').classList.remove('show') }
-function passwordMeetsPolicy(password){password=String(password||'');return password.length>=8&&/\p{L}/u.test(password)&&/\d/.test(password)}
-function passwordLongEnough(password){return String(password||'').length>=8}
+const PASSWORD_RULE='Пароль: не короче 8 символов, с заглавной и строчной латинскими буквами и цифрой.';
+function passwordMeetsPolicy(password){password=String(password||'');return password.length>=8&&/[a-z]/.test(password)&&/[A-Z]/.test(password)&&/\d/.test(password)}
+function passwordError(e){const m=String(e?.message||e||'');return /should contain|at least one character|weak.password|too short|at least \d+ char/i.test(m)?PASSWORD_RULE:'Не удалось сохранить пароль: '+m}
 let adminUsersCache=[],adminMe={};
 function adminCall(body){return cloudRequest('/functions/v1/admin-users',{method:'POST',headers:{Authorization:'Bearer '+cloudSession.access_token},body:JSON.stringify(body)})}
 async function refreshAdminAccess(){const group=$('cloudAdminGroup');if(!group)return;if(!cloudSession?.access_token){group.hidden=true;return}try{const result=await adminCall({action:'list'});adminUsersCache=Array.isArray(result?.users)?result.users:[];adminMe=result?.me||{};group.hidden=false}catch(err){group.hidden=true}}
@@ -3279,7 +3280,7 @@ async function cloudAuth(mode){
  if(submit.disabled||$('authScreen').classList.contains('loading-board'))return;
  if(signup&&!accountEmail(email)){message('Для регистрации укажи email.');return}
  if(!email||!password){message(signup?'Укажи email и пароль.':'Укажи email или логин и пароль.');return}
- if(signup&&!passwordMeetsPolicy(password)){message('Пароль должен быть не короче 8 символов и содержать буквы и цифры.');return}
+ if(signup&&!passwordMeetsPolicy(password)){message(PASSWORD_RULE);return}
  submit.disabled=true;
  message(signup?'Создаём аккаунт…':'Входим…');
  try{
@@ -3306,7 +3307,7 @@ async function handleHashAuth(){
  cloudSession.user=user;
  if(params.get('type')!=='recovery'){await enter();return}
  lockApp('Ссылка из письма подтверждена. Задай новый пароль:');
- const dialog=friendlyFormDialog({title:'Новый пароль',description:'Придумай пароль не короче 8 символов: можно только цифры.',fields:[{label:'Новый пароль',type:'password',required:true}],submitLabel:'Сохранить пароль',onSubmit:([password],wrap)=>{const err=wrap.querySelector('.friendly-error');if(!passwordLongEnough(password)){err.textContent='Пароль должен быть не короче 8 символов.';return false}cloudRequest('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})}).then(async()=>{dialog.close();await enter()}).catch(e=>{err.textContent='Не удалось сохранить пароль: '+e.message});return false}});
+ const dialog=friendlyFormDialog({title:'Новый пароль',description:'Не короче 8 символов, с заглавной и строчной латинскими буквами и цифрой.',fields:[{label:'Новый пароль',type:'password',required:true}],submitLabel:'Сохранить пароль',onSubmit:([password],wrap)=>{const err=wrap.querySelector('.friendly-error');if(!passwordMeetsPolicy(password)){err.textContent=PASSWORD_RULE;return false}cloudRequest('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})}).then(async()=>{dialog.close();await enter()}).catch(e=>{err.textContent=passwordError(e)});return false}});
 }
 const entryTimeout=err=>err.name==='TimeoutError'||err.name==='AbortError';
 const temporaryReadError=err=>err instanceof TypeError||entryTimeout(err)||err.status===408||err.status>=500;
@@ -6636,7 +6637,7 @@ function setAuthMode(mode){
  $('authSubmit').textContent=signup?'Создать аккаунт':'Войти';$('authReset').hidden=signup;
  accountLoginField($('authEmail'),signup);
  $('authPassword').autocomplete=signup?'new-password':'current-password';
- $('authPassword').placeholder=signup?'Не менее 8 символов, буквы и цифры':'Пароль';
+ $('authPassword').placeholder=signup?'8+ символов, A-Z, a-z, 0-9':'Пароль';
  authMessage('');
 }
 setAuthMode('login');accountLoginField($('cloudEmail'),false);
@@ -6661,7 +6662,7 @@ function openChangePassword(){
  const email=cloudSession?.user?.email,userId=cloudSession?.user?.id;if(!email)return;
  cloudClose();
  const wrap=document.createElement('div');wrap.className='modal show friendly-dialog';
- wrap.innerHTML='<div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle"><h3 id="changePasswordTitle">Сменить пароль</h3><p class="mini">Новый пароль: от 8 символов, можно только цифры.</p><form class="friendly-form" id="changePasswordForm">'+
+ wrap.innerHTML='<div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle"><h3 id="changePasswordTitle">Сменить пароль</h3><p class="mini">Не короче 8 символов, с заглавной и строчной латинскими буквами и цифрой.</p><form class="friendly-form" id="changePasswordForm">'+
   [['cpNew','Новый пароль','new-password'],['cpRepeat','Повтор нового пароля','new-password']].map(([id,label,auto])=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="password" autocomplete="'+auto+'" required></div>').join('')+
   '<div class="friendly-error" id="cpError" role="alert" style="color:#c24141;min-height:16px;font-size:12px"></div><div class="friendly-actions"><button type="button" class="btn friendly-cancel">Отмена</button><button type="submit" class="btn primary" id="cpSubmit">Сохранить пароль</button></div></form></div>';
  document.body.appendChild(wrap);
@@ -6674,14 +6675,14 @@ function openChangePassword(){
  f('changePasswordForm').onsubmit=async e=>{
   e.preventDefault();
   const next=f('cpNew').value,repeat=f('cpRepeat').value,submit=f('cpSubmit');
-  if(!passwordLongEnough(next)){err.textContent='Пароль должен быть не короче 8 символов.';return}
+  if(!passwordMeetsPolicy(next)){err.textContent=PASSWORD_RULE;return}
   if(next!==repeat){err.textContent='Новый пароль и повтор не совпадают.';return}
   err.textContent='';submit.disabled=true;submit.textContent='Сохраняем…';
   try{
    if(cloudSession?.user?.id!==userId)throw Object.assign(new Error('Сеанс изменился. Откройте смену пароля заново.'),{shown:true});
    await cloudRequest('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:next})});
    const card=wrap.querySelector('.modalcard');card.innerHTML='<h3 id="changePasswordTitle">✓ Пароль изменён</h3><p class="mini" id="cpDone" role="status">Новый пароль сохранён. На этом устройстве вы остаётесь в аккаунте, на других входите уже с новым паролем.</p><div class="friendly-actions"><button type="button" class="btn primary" id="cpOk">Готово</button></div>';f('cpOk').onclick=close;f('cpOk').focus();toast('Пароль изменён');
-  }catch(x){err.textContent=x.shown?x.message:/reauth|nonce/i.test(x.message)?'Для смены пароля войдите в аккаунт заново и повторите.':/same.*different|different from the old/i.test(x.message)?'Новый пароль должен отличаться от текущего.':'Не удалось сменить пароль: '+x.message;submit.disabled=false;submit.textContent='Сохранить пароль'}
+  }catch(x){err.textContent=x.shown?x.message:/reauth|nonce/i.test(x.message)?'Для смены пароля войдите в аккаунт заново и повторите.':/same.*different|different from the old/i.test(x.message)?'Новый пароль должен отличаться от текущего.':/should contain|at least one character|weak.password|too short/i.test(x.message)?PASSWORD_RULE:'Не удалось сменить пароль: '+x.message;submit.disabled=false;submit.textContent='Сохранить пароль'}
  };
  f('cpNew').focus();
 }
@@ -6719,7 +6720,8 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
- {v:'2026.12.24-04',date:'24.12.2026',title:'Смена пароля проще',items:['Текущий пароль больше не спрашивается: достаточно ввести новый пароль дважды.','При смене пароля и по ссылке из письма пароль может состоять только из цифр (не короче 8 символов); при регистрации правило прежнее.','После сохранения форма показывает «Пароль изменён» и кнопку «Готово».']},
+ {v:'2026.12.24-05',date:'24.12.2026',title:'Пароль: понятное правило',items:['Правило пароля одинаково при регистрации, смене и по ссылке из письма: не короче 8 символов, заглавная и строчная латинские буквы и цифра. Его требует сервер входа; раньше форма разрешала лишнее и сервер отвечал английской ошибкой.','Ошибка сервера о слабом пароле теперь показывается по-русски.']},
+ {v:'2026.12.24-04',date:'24.12.2026',title:'Смена пароля проще',items:['Текущий пароль больше не спрашивается: достаточно ввести новый пароль дважды.','После сохранения форма показывает «Пароль изменён» и кнопку «Готово».']},
  {v:'2026.12.24-03',date:'24.12.2026',title:'Смена пароля в Канбане',items:['«Сменить пароль» в меню аккаунта теперь открывает форму: текущий пароль, новый и повтор. Письмо больше не нужно.','Если текущий пароль забыт, в этой же форме есть отправка ссылки на почту, а «Забыли пароль?» на экране входа работает как раньше.']},
  {v:'2026.12.24-02',date:'24.12.2026',title:'Календарь: неделя списком, встречи выделены',items:['Неделя показывается вертикально: день слева, справа полные названия встреч и задач.','Встречи выделены цветной заливкой и временем, сроки задач — рамкой с галочкой и названием проекта. Над календарём есть подсказка.']},
  {v:'2026.12.24-01',date:'24.12.2026',title:'Полноценный календарь',items:['Календарь открывается в режимах «День», «Неделя» и «Месяц»: встречи Канбана, CRM и Google вместе со сроками задач.','Срок задачи можно перенести перетаскиванием на другой день или выбором даты; галочка «Сроки поручений» добавляет задачи, которые вы поручили коллегам.','Кнопка «Назначить встречу»: название, время, участники из CRM, видеозвонок. Занятость участников видна сразу, приглашения уходят из календаря CRM.','Выбранных коллег можно отметить в календаре и увидеть их занятое время. Для работы нужна выкладка обновлённой функции crm-sync.']},
