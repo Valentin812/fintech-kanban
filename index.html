@@ -6724,6 +6724,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.24-05',date:'24.12.2026',title:'Группы проектов сворачиваются полностью',items:['Группу можно свернуть, даже если в ней выбран проект: скрываются все её проекты.']},
  {v:'2026.12.24-03',date:'24.12.2026',title:'Смена пароля в Канбане',items:['«Сменить пароль» в меню аккаунта теперь открывает форму: текущий пароль, новый и повтор. Письмо больше не нужно.','Если текущий пароль забыт, в этой же форме есть отправка ссылки на почту, а «Забыли пароль?» на экране входа работает как раньше.']},
  {v:'2026.12.24-02',date:'24.12.2026',title:'Календарь: неделя списком, встречи выделены',items:['Неделя показывается вертикально: день слева, справа полные названия встреч и задач.','Встречи выделены цветной заливкой и временем, сроки задач — рамкой с галочкой и названием проекта. Над календарём есть подсказка.']},
  {v:'2026.12.24-01',date:'24.12.2026',title:'Полноценный календарь',items:['Календарь открывается в режимах «День», «Неделя» и «Месяц»: встречи Канбана, CRM и Google вместе со сроками задач.','Срок задачи можно перенести перетаскиванием на другой день или выбором даты; галочка «Сроки поручений» добавляет задачи, которые вы поручили коллегам.','Кнопка «Назначить встречу»: название, время, участники из CRM, видеозвонок. Занятость участников видна сразу, приглашения уходят из календаря CRM.','Выбранных коллег можно отметить в календаре и увидеть их занятое время. Для работы нужна выкладка обновлённой функции crm-sync.']},
@@ -8169,7 +8170,7 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':doneDateFormat.fo
     seq.forEach(item=>{
       if(item.b){frag.appendChild(item.b);return}
       const g=item.g,members=btns.filter(b=>groupOf(b.dataset.project)===g);
-      const open=!collapsed.has(g)||members.some(b=>b.classList.contains('active'));
+      const open=!collapsed.has(g);
       const head=document.createElement('button');head.type='button';head.className='proj-group-head';head.dataset.group=g;head.setAttribute('aria-expanded',String(open));
       head.innerHTML=`<span class="gh-name">${open?'▾':'▸'} ${esc(g)}</span><span class="count">${item.empty?`пусто <span class="gh-del" role="button" tabindex="0" data-gdel="1" title="Удалить пустую группу" aria-label="Удалить пустую группу ${esc(g)}">×</span>`:members.length}</span>`;
       head.draggable=!item.empty;head.title=item.empty?'Пустая группа: перетащите сюда проект':'Потяните, чтобы переставить группу';
