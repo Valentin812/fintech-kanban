@@ -53,11 +53,13 @@ try {
   assert((await order()).join() === 'Альфа,Бета,Гамма', 'Grouped projects stay together, ungrouped first: ' + (await order()));
   const ind = await page.evaluate(() => { const g = getComputedStyle(document.querySelector('#projects .project[data-project="Бета"]')).marginLeft; const u = getComputedStyle(document.querySelector('#projects .project[data-project="Альфа"]')).marginLeft; return [parseFloat(g), parseFloat(u)]; });
   assert(ind[0] > ind[1] + 8, 'Projects of a group are indented: ' + ind);
-  // Свернуть: активный проект группы остаётся виден, при выборе другого — скрывается.
-  await page.evaluate(() => { activeProject = 'Альфа'; renderAll(); });
+  // Свернуть: скрываются все проекты группы, даже выбранный.
+  await page.evaluate(() => { activeProject = 'Бета'; switchView('tasks'); renderAll(); });
+  assert(await page.evaluate(() => projectMeta['Бета']?.group) === 'ЭР', 'The selected project is in the group');
+  assert(await page.locator('#projects .project[data-project="Бета"].active').count() === 1, 'The project in the group is selected');
   await page.locator('.proj-group-head').click();
   const vis = () => page.locator('#projects .project').evaluateAll((els) => els.filter((e) => e.style.display !== 'none').map((e) => e.dataset.project));
-  assert((await vis()).join() === 'Альфа', 'Collapsed group hides its projects: ' + (await vis()));
+  assert((await vis()).join() === 'Альфа', 'Collapsed group hides all its projects, even the selected one: ' + (await vis()));
   await page.locator('.proj-group-head').click();
   assert((await vis()).length === 3, 'Expanded again');
   // Перетаскивание проекта на подпись группы и на проект другой группы.
