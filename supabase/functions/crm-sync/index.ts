@@ -2,7 +2,7 @@
 // Вход в CRM — логин и пароль владельца из секретов функции; токен CRM не покидает сервер.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cleanCreds, decryptSecret, encryptSecret, MIN_KEY_LENGTH } from "./creds.ts";
-import { readCalendar } from "./calendar.ts";
+import { createMeeting, readBusy, readCalendar, readPeople } from "./calendar.ts";
 import { productTask, pullProduct, commentPages, buildChecklist, buildComment, buildCreate, buildPatch, normalizeComment, normalizeTask } from "./logic.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -138,6 +138,16 @@ Deno.serve(async (req) => {
       const result = await readCalendar(body, crm);
       return json(result, "error" in result ? 400 : 200);
     }
+    if (body?.action === "calendar-people") return json(await readPeople(body, path => crm(path, { product })));
+    if (body?.action === "calendar-busy") {
+      const result = await readBusy(body, (path, payload) => crm(path, { method: "POST", product, body: payload }));
+      return json(result, "error" in result ? 400 : 200);
+    }
+    if (body?.action === "calendar-create") {
+      const result = await createMeeting(body, (path, payload) => crm(path, { method: "POST", product, body: payload }));
+      return json(result, "error" in result ? 400 : 201);
+    }
+
     if (body?.action === "pull") {
       const me = await crm("/api/me");
       if (!/^[1-9]\d{0,19}$/.test(String(me?.id))) throw new CrmError(502, "Не удалось определить пользователя CRM.");

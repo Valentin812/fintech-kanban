@@ -2226,6 +2226,43 @@ body #aiChips .btn{padding:6px 9px;border:0;font-size:12px;min-height:30px}
 .ws-dialog .ws-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
 .ws-dialog .ws-options>*{min-width:0;max-width:100%}
 .ws-dialog h4{font-size:15px;margin:20px 0 8px;letter-spacing:-.2px}
+#agenda{width:min(1040px,calc(100vw - 24px))}
+#agendaNew{width:min(560px,calc(100vw - 24px))}
+.cal-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+.cal-title{flex:1;min-width:140px;font-size:16px;text-transform:capitalize}
+.cal-modes{display:flex;gap:4px}
+.cal-modes .btn[aria-pressed=true]{background:var(--ws-accent);color:var(--selected-ink,#fff)}
+.cal-check{display:inline-flex;align-items:center;gap:6px}
+.cal-people{gap:12px}
+.cal-person{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-col,.cal-cell{border:1px solid var(--line);border-radius:var(--ws-radius);padding:6px;min-height:120px;min-width:0;background:var(--ws-surface)}
+.cal-col.is-today,.cal-cell.is-today{outline:2px solid var(--ws-accent)}
+.cal-head{display:block;width:100%;border:0;background:none;color:var(--ink);text-align:left;text-transform:capitalize;padding:2px 0 6px}
+.cal-head b{margin-left:6px;font-size:16px}
+.cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-wd{font-size:12px;color:var(--ws-muted);text-align:center}
+.cal-cell{min-height:92px;padding:4px}
+.cal-cell.is-outside{opacity:.5}
+.cal-num{border:0;background:none;color:var(--ink);font-weight:600;padding:0 2px 3px}
+.cal-chip{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--ws-color);background:var(--ws-soft);color:var(--ink);font-size:12px;line-height:1.3;padding:2px 5px;margin:0 0 3px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-chip time{margin-right:4px;color:var(--ws-muted);font-size:11px}
+.cal-due{cursor:grab}
+.cal-more{border:0;background:none;color:var(--ws-accent);font-size:12px;padding:0}
+.cal-busy{opacity:.8}
+.agenda-due{display:flex;align-items:center;gap:8px}
+.agenda-due .agenda-item{flex:1;min-width:0}
+.agenda-due input[type=date]{flex:none;width:136px;padding:6px 8px}
+.cal-form{display:grid;gap:12px;padding-top:12px}
+.cal-field{display:grid;gap:4px;font-size:13px}
+.cal-field input:not([type=checkbox]),.cal-field textarea{width:100%;box-sizing:border-box;padding:8px 10px}
+.cal-when{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.cal-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cal-chip-guest{display:inline-flex;align-items:center;gap:4px;background:var(--ws-tint);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px}
+.cal-chip-guest button{border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:0 6px}
+.cal-found{display:grid}
+.cal-found-item{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:7px 4px}
+@media(max-width:700px){.cal-week{grid-template-columns:1fr}.cal-col{min-height:0}.cal-cell{min-height:56px}.cal-chip time{display:none}.cal-when{grid-template-columns:1fr 1fr}.cal-when label:first-child{grid-column:1/-1}.agenda-due{flex-wrap:wrap}}
 #agendaWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 #agendaWeek button{padding:9px 0;background:var(--ws-soft);color:var(--ink);border:0;border-radius:var(--ws-radius);text-transform:capitalize}
 #agendaWeek button[aria-pressed=true]{background:var(--ws-accent);color:var(--selected-ink,#fff)}
@@ -2552,7 +2589,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов, буквы и цифры"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="workspaceMenu" popover></div>
-<dialog class="ws-dialog" id="agenda" aria-labelledby="agendaTitle"></dialog>
+<dialog class="ws-dialog" id="agenda" aria-labelledby="agendaTitle"></dialog><dialog class="ws-dialog" id="agendaNew" aria-labelledby="agendaNewTitle"></dialog>
 <dialog class="ws-dialog" id="noteMaterials" aria-labelledby="materialTitle"></dialog>
 <dialog class="ws-dialog" id="productMap" aria-labelledby="productMapTitle"></dialog>
 <div id="qnPop" class="qn-pop" role="region" aria-label="Все заметки" hidden></div><div class="qn-shade"></div>
@@ -2570,7 +2607,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2878f0"/><rect x="6.5" y="7" width="5" height="13" rx="1.6" fill="#fff"/><rect x="13.5" y="7" width="5" height="8" rx="1.6" fill="#fff" fill-opacity=".85"/><rect x="20.5" y="7" width="5" height="18" rx="1.6" fill="#fff" fill-opacity=".7"/></svg><span>Канбан</span><button id="navFold" type="button" aria-expanded="true" aria-label="Свернуть меню"></button></div>
   <nav class="myday-tabs" aria-label="Рабочее пространство">
     <button class="btn" type="button" id="dayNav" data-my-day="yes">Мой день <span id="dayCount" role="img" title="Напоминания" hidden></span></button>
-    <button class="btn" type="button" id="calendarNav" aria-haspopup="dialog" aria-controls="agenda" title="Календарь на неделю: встречи и сроки задач">Календарь</button>
+    <button class="btn" type="button" id="calendarNav" aria-haspopup="dialog" aria-controls="agenda" title="Календарь: встречи, сроки задач и занятость коллег">Календарь</button>
     <button class="btn" type="button" id="myTasksNav" data-my-day="no">Мои задачи <span id="myTasksCount"></span></button>
     <button class="btn" type="button" id="delegatedNav" data-my-delegated="yes" title="Порученные мной"><span class="ws-nav-long">Порученные мной</span><span class="ws-nav-short">Поручения</span> <span id="delegatedCount"></span></button>
   </nav>
@@ -6659,6 +6696,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.24-01',date:'24.12.2026',title:'Полноценный календарь',items:['Календарь открывается в режимах «День», «Неделя» и «Месяц»: встречи Канбана, CRM и Google вместе со сроками задач.','Срок задачи можно перенести перетаскиванием на другой день или выбором даты; галочка «Сроки поручений» добавляет задачи, которые вы поручили коллегам.','Кнопка «Назначить встречу»: название, время, участники из CRM, видеозвонок. Занятость участников видна сразу, приглашения уходят из календаря CRM.','Выбранных коллег можно отметить в календаре и увидеть их занятое время. Для работы нужна выкладка обновлённой функции crm-sync.']},
  {v:'2026.12.23-03',date:'23.12.2026',title:'Главные темы вместо отдельных «Материалов»',items:['Раздел «Сквозные темы» стал «Главными темами», а отдельная кнопка «Материалы» убрана: все сохранённые записи, ссылки, файлы и привязки теперь находятся в одном списке тем.','Встречи по-прежнему можно привязывать к теме без проекта, например к годовой стратегии. Новые темы создаются кнопкой «＋ Новая тема».']},
  {v:'2026.12.23-02',date:'23.12.2026',title:'Проекты и сквозные темы встреч',items:['Открытая встреча начинается с краткого обзора. Задачи, подробности и редактирование можно раскрыть отдельно.','В Канбане можно привязать встречу, в том числе из Meeting Hub, к нескольким проектам. Подсказка показывает цитату; связь появляется после подтверждения.','В меню появился отдельный раздел «Сквозные темы» с поиском. Создайте тему или выберите существующий материал, чтобы собрать все связанные встречи в одном месте.']},
  {v:'2026.12.23-01',date:'23.12.2026',title:'Названия и файлы в «Важном по проекту»',items:['Нажмите на название, чтобы раскрыть текст, открыть ссылку или посмотреть вложения. У записи без текста показывается имя файла. Это работает и для ранее добавленных записей.','Перетащите файл, в том числе Word, в новую или редактируемую запись. Вложения загружаются при сохранении.']},
@@ -9466,18 +9504,33 @@ document.addEventListener('keydown',e=>{
 },true);
 /* Внешние встречи живут только в памяти текущей сессии, отдельно от итогов Meeting Hub. */
 (function agendaModule(){
-  const dialog=$('agenda'),aside=$('workspaceMeetings');
-  let state={},selected=0,lastDay=localDateKey();
+  const dialog=$('agenda'),aside=$('workspaceMeetings'),compose=$('agendaNew');
+  const PEOPLE_KEY='fintech-kanban-cal-people',EMAIL=/^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/;
   const day=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d};
+  let state={},mode='day',cursor=day(0),lastDay=localDateKey(),showDelegated=false,dueList=[],dragged=-1;
+  let colleagues=(()=>{try{const v=JSON.parse(localStorage.getItem(PEOPLE_KEY)||'[]');return Array.isArray(v)?v.filter(p=>EMAIL.test(p?.email||'')).slice(0,10):[]}catch{return []}})();
+  const picks={};
   const hm=d=>d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const ruDay=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+  const plus=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r};
+  const monday=d=>{const r=new Date(d);r.setHours(0,0,0,0);r.setDate(r.getDate()-(r.getDay()+6)%7);return r};
+  const offset=d=>Math.round((new Date(d).setHours(0,0,0,0)-day(0))/864e5);
   const connected=()=>!!(cloudStateReady&&cloudSession?.user?.id&&projectMeta.__crm__?.enabled);
   const identity=()=>{
     const crm=connected()&&crmDayForUser();
     return crm&&!crm.cached?crm.user+':'+crm.id:'';
   };
-  const current=()=>state.key&&state.key===identity()?state:{};
-  function events(n){
-    const start=day(n),end=day(n+1),key=localDateKey(start);
+  const RANK={error:3,partial:2,off:1,ok:0};
+  function current(){
+    if(!state.key||state.key!==identity())return {};
+    const cs=[...state.chunks.values()],loaded=cs.filter(c=>c.events);
+    const worst=k=>cs.map(c=>c[k]).filter(Boolean).sort((a,b)=>RANK[b]-RANK[a])[0];
+    const seen=new Set(),all=[];
+    for(const c of loaded)for(const e of c.events){const k=e.source+':'+e.id+':'+e.start;if(!seen.has(k)){seen.add(k);all.push(e)}}
+    return {key:state.key,loading:cs.some(c=>c.loading),failed:cs.some(c=>c.failed),events:loaded.length?all:undefined,crm:worst('crm'),google:worst('google')};
+  }
+  function eventsOn(date){
+    const start=new Date(date);start.setHours(0,0,0,0);const end=plus(start,1),key=localDateKey(start);
     const result=window.__meetings.list().filter(m=>m.date===key&&!['done','cancelled','canceled'].includes(m.status))
       .map(m=>({id:m.id,title:m.title,time:m.time||'',color:workspaceColor(m.projects?.[0]),source:(m.projects||[]).join(', ')||'Канбан',local:true}));
     for(const m of current().events||[]){
@@ -9487,6 +9540,21 @@ document.addEventListener('keydown',e=>{
       result.push({...m,time,until:!m.allDay&&b>a?(b>=end?'24:00':hm(b)):'',color:m.source==='google'?'#38a97c':'#4278ec',source:m.source==='google'?'Google':'CRM'});
     }
     return result.sort((a,b)=>a.time.localeCompare(b.time));
+  }
+  function dueOn(date,tasks){
+    const key=localDateKey(date);
+    return tasks.flatMap(t=>{
+      const c=t.crm,stamp=c?.dueAt&&(!c.snap||c.snap.end===t.end)?Date.parse(c.dueAt):NaN;
+      const instant=Number.isFinite(stamp)?new Date(stamp):null;
+      if((instant?localDateKey(instant):dateKey(t.end))!==key)return [];
+      const time=instant?hm(instant):c?.dueTime;
+      const original=c?.dueTime&&c.dueTz&&(!instant||time!==c.dueTime||dateKey(t.end)!==key)?` · ${t.end} ${c.dueTime} ${c.dueTz}`:'';
+      return [{t,time,original}];
+    }).sort((a,b)=>(a.time||'24:00').localeCompare(b.time||'24:00')||workspaceByDate(a.t,b.t));
+  }
+  function dueTasks(){
+    const ctx=workspaceContext();
+    return showDelegated?[...new Set([...ctx.mine,...ctx.delegated])]:ctx.mine;
   }
   function notice(full){
     const s=current();
@@ -9504,7 +9572,7 @@ document.addEventListener('keydown',e=>{
     return notes.join(' · ');
   }
   function render(){
-    const list=events(0),msg=notice(false);
+    const list=eventsOn(day(0)),msg=notice(false);
     aside.innerHTML=`<button type="button" class="ws-meet-head">Встречи сегодня <small>${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></button>`+
       (list.map((m,i)=>`<button class="ws-event" type="button" data-ws-meeting="${esc(m.id)}" style="--ws-color:${m.color}"><time>${esc(m.time||(m.allDay?'День':'—'))}</time><span>${esc(m.title)}<small>${esc(m.source)}</small></span></button>`).join('')||
         (!msg?'<p class="mini">Нет запланированных встреч</p>':''))+
@@ -9513,68 +9581,263 @@ document.addEventListener('keydown',e=>{
     aside.querySelectorAll('.ws-event').forEach((b,i)=>b.onclick=()=>list[i].local?window.__meetings.open(list[i].id):open(i));
     if(dialog.open)draw();
   }
-  function draw(){
-    const list=events(selected),date=day(selected);
-    const due=workspaceContext().mine.flatMap(t=>{
-      const c=t.crm,stamp=c?.dueAt&&(!c.snap||c.snap.end===t.end)?Date.parse(c.dueAt):NaN;
-      const instant=Number.isFinite(stamp)?new Date(stamp):null;
-      if((instant?localDateKey(instant):dateKey(t.end))!==localDateKey(date))return [];
-      const time=instant?hm(instant):c?.dueTime;
-      const original=c?.dueTime&&c.dueTz&&(!instant||time!==c.dueTime||dateKey(t.end)!==localDateKey(date))?` · ${t.end} ${c.dueTime} ${c.dueTz}`:'';
-      return [{t,time,original}];
-    }).sort((a,b)=>(a.time||'24:00').localeCompare(b.time||'24:00')||workspaceByDate(a.t,b.t));
-    const link=(url,caption)=>/^https:\/\/[^/\s]+/i.test(url||'')?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${caption} ↗</a>`:'';
-    const active=document.activeElement?.id;
-    dialog.innerHTML=workspaceDialogHead('agenda','calendar','Календарь')+`
-      <div id="agendaWeek">${Array.from({length:7},(_,i)=>`<button type="button" id="agendaDay${i}" aria-pressed="${selected===i}" data-day="${i}">${day(i).toLocaleDateString('ru-RU',{weekday:'short'})}<b>${day(i).getDate()}</b></button>`).join('')}</div>
-      <div class="ws-options"><span class="mini" role="status">${esc(notice(true))}</span>${identity()?`<button type="button" class="btn" id="agendaReload" ${current().loading?'disabled':''}>Обновить</button>`:''}</div>
-      <div id="agendaList"><h4>${date.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})} · Встречи</h4>
+  function visibleRange(){
+    if(mode==='day'&&offset(cursor)>=0&&offset(cursor)<7)return {from:day(0),to:day(7)};
+    if(mode==='month'){const from=monday(new Date(cursor.getFullYear(),cursor.getMonth(),1));return {from,to:plus(from,42)}}
+    const from=monday(cursor);return {from,to:plus(from,7)};
+  }
+  async function load(s,key,from,to,force){
+    const tag=+from+':'+(+to),old=s.chunks.get(tag);
+    if(!force&&old&&(old.loading||!old.failed&&old.events&&Date.now()-old.at<300000))return;
+    if(old?.loading)return;
+    const chunk=old||{from,to,at:0};chunk.loading=true;s.chunks.set(tag,chunk);
+    try{
+      const accountId=crmDayForUser().id;
+      const r=await window.__crm.calendar({accountId,from:from.toISOString(),to:to.toISOString()});
+      if(s!==state||key!==identity())return;
+      if(r.accountId!==accountId||!Array.isArray(r.events)||r.crm==='error'&&r.google==='error')throw new Error();
+      Object.assign(chunk,{events:r.events,crm:r.crm,google:r.google,failed:false,at:Date.now()});
+    }catch{chunk.failed=true}
+    finally{chunk.loading=false}
+  }
+  async function refresh(force=false,range){
+    const key=identity();
+    if(!key)return;
+    if(state.key!==key)state={key,chunks:new Map()};
+    const s=state,{from,to}=range||(dialog.open?visibleRange():{from:day(0),to:day(7)}),parts=[];
+    for(let a=from;a<to;a=plus(a,7))parts.push([a,new Date(Math.min(+plus(a,7),+to))]);
+    const todo=parts.filter(([a,b])=>{const c=s.chunks.get(+a+':'+(+b));return force||!c||!c.loading&&(c.failed||!c.events||Date.now()-c.at>=300000)});
+    if(!todo.length)return;
+    render();
+    try{await Promise.all(todo.map(([a,b])=>load(s,key,a,b,force)))}
+    finally{if(s===state&&key===identity())render()}
+  }
+  function findTask(t){
+    return t.project?data.find(p=>p.name===t.project)?.tasks.find(x=>String(x.id)===String(t.id)):standaloneTasks.find(x=>String(x.id)===String(t.id));
+  }
+  function moveDue(i,key){
+    const item=dueList[i],real=item&&findTask(item.t),end=key.split('-').reverse().join('.');
+    if(!real||real.end===end||!/^\d{4}-\d\d-\d\d$/.test(key))return;
+    real.end=end;save();
+    try{refreshAfterTaskChange()}catch{}
+    render();toast('Срок «'+real.title+'»: '+end);
+  }
+  const link=(url,caption)=>/^https:\/\/[^/\s]+/i.test(url||'')?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${caption} ↗</a>`:'';
+  const heading=()=>{
+    if(mode==='day')return cursor.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+    if(mode==='week'){const a=monday(cursor),b=plus(a,6);return a.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' – '+b.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}
+    return cursor.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  };
+  const chip=(m,i,k)=>`<${m.local?'button type="button" data-local="'+esc(m.id)+'"':'div'} class="cal-chip" style="--ws-color:${m.color}"><time>${esc(m.time||'')}</time>${esc(m.title)}</${m.local?'button':'div'}>`;
+  const dueChip=(d,i)=>`<button type="button" class="cal-chip cal-due" draggable="true" data-due="${i}" style="--ws-color:${workspaceColor(d.t.project)}"><time>${esc(d.time||'')}</time>${esc(d.t.title)}</button>`;
+  function busyLines(date){
+    const out=[],start=new Date(date).setHours(0,0,0,0),end=+plus(new Date(start),1);
+    for(const p of colleagues){
+      if(!picks[p.email])continue;
+      const info=busyData.get(p.email);
+      if(!info)continue;
+      if(!info.known){out.push(`<div class="mini">${esc(p.name||p.email)}: ${esc(info.reason||'календарь недоступен')}</div>`);continue}
+      for(const b of info.busy){
+        const a=new Date(b.start),z=new Date(b.end);
+        if(!(a<end&&z>start))continue;
+        out.push(`<div class="agenda-item cal-busy"><time>${a<start?'00:00':hm(a)}–${z>=end?'24:00':hm(z)}</time><div><b>Занято</b><small>${esc(p.name||p.email)}</small></div></div>`);
+      }
+    }
+    return out;
+  }
+  function body(){
+    const tasks=dueTasks();dueList=[];
+    const dues=date=>dueOn(date,tasks).map(d=>(dueList.push(d),{d,i:dueList.length-1}));
+    if(mode==='day'){
+      const date=cursor,list=eventsOn(date),due=dues(date),busy=busyLines(date);
+      return `<div id="agendaList"><h4>${date.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})} · Встречи</h4>
       ${list.map((m,i)=>{
         const tag=m.local?'button':'div';
         return `<${tag} class="agenda-item" id="agendaEvent${i}" style="--ws-color:${m.color}" ${m.local?`type="button" data-local="${esc(m.id)}"`:'tabindex="-1"'}>
           <time>${esc(m.time|| (m.allDay?'Весь день':'—'))}${m.until?'–'+esc(m.until):''}</time><div><b>${esc(m.title)}</b>
           <small>${esc(m.source)}${m.location?' · '+esc(m.location):''}</small>${link(m.video,'Подключиться')}${link(m.link,'В Google')}</div></${tag}>`;
       }).join('')||'<div class="mini">В доступных календарях встреч нет.</div>'}
-      ${due.length?`<h4>Сроки моих задач</h4>${due.map(({t,time,original},i)=>`<button class="agenda-item" type="button" data-due="${i}" style="--ws-color:${workspaceColor(t.project)}"><time>${esc(time||'До конца дня')}</time><div><b>${esc(t.title)}</b><small>${esc(t.project||'Без проекта')}${esc(original)}</small></div></button>`).join('')}`:''}</div>
-      <div class="ws-options"><button type="button" id="agendaAdd" class="btn primary">${wsIcon('plus')} Встреча в Канбане</button><button type="button" id="agendaAll" class="btn">Все встречи и итоги</button></div>`;
-    dialog.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.day);draw()});
-    dialog.querySelectorAll('[data-local]').forEach(b=>b.onclick=()=>{dialog.close();window.__meetings.open(b.dataset.local)});
-    dialog.querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{const {t}=due[b.dataset.due];dialog.close();openMyDayTask(t.project,t.id)});
-    if($('agendaReload'))$('agendaReload').onclick=()=>refresh(true);
-    $('agendaAll').onclick=()=>{dialog.close();$('meetingsNav').click()};
-    $('agendaAdd').onclick=()=>{dialog.close();const m=window.__meetings.create({title:'Новая встреча',date:localDateKey(date)});window.__meetings.open(m.id)};
+      ${busy.length?`<h4>Занятость коллег</h4>${busy.join('')}`:''}
+      ${due.length?`<h4>Сроки ${showDelegated?'задач':'моих задач'}</h4>${due.map(({d:{t,time,original},i})=>`<div class="agenda-due"><button class="agenda-item" type="button" data-due="${i}" draggable="true" style="--ws-color:${workspaceColor(t.project)}"><time>${esc(time||'До конца дня')}</time><div><b>${esc(t.title)}</b><small>${esc(t.project||'Без проекта')}${esc(original)}</small></div></button><input type="date" data-due-move="${i}" value="${localDateKey(date)}" aria-label="Перенести срок: ${esc(t.title)}"></div>`).join('')}`:''}</div>`;
+    }
+    if(mode==='week'){
+      const first=monday(cursor);
+      return `<div id="agendaList" class="cal-week">${Array.from({length:7},(_,n)=>{
+        const date=plus(first,n),key=localDateKey(date),ev=eventsOn(date),du=dues(date),busy=busyLines(date).length;
+        return `<section class="cal-col${key===localDateKey()?' is-today':''}" data-cell="${key}"><button type="button" class="cal-head" data-goto="${key}">${date.toLocaleDateString('ru-RU',{weekday:'short'})}<b>${date.getDate()}</b></button>${ev.map(chip).join('')}${du.map(({d,i})=>dueChip(d,i)).join('')}${busy?`<small class="mini">Занято: ${busy}</small>`:''}</section>`;
+      }).join('')}</div>`;
+    }
+    const first=monday(new Date(cursor.getFullYear(),cursor.getMonth(),1));
+    return `<div id="agendaList" class="cal-month">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(n=>`<span class="cal-wd">${n}</span>`).join('')}${Array.from({length:42},(_,n)=>{
+      const date=plus(first,n),key=localDateKey(date),items=[...eventsOn(date).map(chip),...dues(date).map(({d,i})=>dueChip(d,i))];
+      return `<div class="cal-cell${date.getMonth()!==cursor.getMonth()?' is-outside':''}${key===localDateKey()?' is-today':''}" data-cell="${key}"><button type="button" class="cal-num" data-goto="${key}">${date.getDate()}</button>${items.slice(0,3).join('')}${items.length>3?`<button type="button" class="cal-more" data-goto="${key}">ещё ${items.length-3}</button>`:''}</div>`;
+    }).join('')}</div>`;
+  }
+  function draw(){
+    const active=document.activeElement?.id,date=cursor,strip=mode==='day';
+    dialog.innerHTML=workspaceDialogHead('agenda','calendar','Календарь')+`
+      <div class="cal-bar"><button type="button" class="btn" id="agendaPrev" aria-label="Назад">‹</button><button type="button" class="btn" id="agendaToday">Сегодня</button><button type="button" class="btn" id="agendaNext" aria-label="Вперёд">›</button><b class="cal-title">${esc(heading())}</b>
+        <span class="cal-modes">${[['day','День'],['week','Неделя'],['month','Месяц']].map(([k,n])=>`<button type="button" class="btn" data-mode="${k}" aria-pressed="${mode===k}">${n}</button>`).join('')}</span></div>
+      ${strip?`<div id="agendaWeek">${Array.from({length:7},(_,i)=>`<button type="button" id="agendaDay${i}" aria-pressed="${localDateKey(day(i))===localDateKey(date)}" data-day="${i}" data-cell="${localDateKey(day(i))}">${day(i).toLocaleDateString('ru-RU',{weekday:'short'})}<b>${day(i).getDate()}</b></button>`).join('')}</div>`:''}
+      <div class="ws-options"><span class="mini" role="status">${esc(notice(true))}</span>
+        <label class="mini cal-check"><input type="checkbox" id="agendaDelegated" ${showDelegated?'checked':''}> Сроки поручений</label>
+        ${identity()?`<button type="button" class="btn" id="agendaReload" ${current().loading?'disabled':''}>Обновить</button>`:''}</div>
+      ${colleagues.length?`<div class="ws-options cal-people">${colleagues.map((p,i)=>`<label class="cal-person"><input type="checkbox" data-person="${i}" ${picks[p.email]?'checked':''}> ${esc(p.name||p.email)}</label>`).join('')}</div>`:''}
+      ${body()}
+      <div class="ws-options"><button type="button" id="agendaMeet" class="btn primary">${wsIcon('plus')} Назначить встречу</button><button type="button" id="agendaAdd" class="btn">Встреча в Канбане</button><button type="button" id="agendaAll" class="btn">Все встречи и итоги</button></div>`;
+    wire(date);
     if(dialog.open){
-      const target=active&&dialog.contains($(active))&&!$(active).disabled?$(active):$('agendaDay'+selected);
+      const target=active&&dialog.contains($(active))&&!$(active).disabled?$(active):($('agendaDay'+offset(date))||$('agendaToday'));
       target.focus({preventScroll:true});
     }
   }
-  async function refresh(force=false){
-    const key=identity(),from=day(0).toISOString();
-    if(!key)return;
-    const prev=current();
-    if(prev.from===from&&(prev.loading||!force&&Date.now()-prev.at<300000))return;
-    const ticket=state={...prev,key,from,at:Date.now(),loading:true};
-    render();
+  function go(step){
+    if(mode==='month')cursor=new Date(cursor.getFullYear(),cursor.getMonth()+step,1);
+    else cursor=plus(cursor,step*(mode==='week'?7:1));
+    draw();load2();
+  }
+  function load2(){
+    const r=visibleRange();
+    void refresh(false,r);void loadBusy();
+  }
+  function wire(date){
+    const q=s=>dialog.querySelectorAll(s);
+    q('[data-day]').forEach(b=>b.onclick=()=>{cursor=day(Number(b.dataset.day));draw();loadBusy()});
+    q('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;draw();load2()});
+    q('[data-goto]').forEach(b=>b.onclick=()=>{const [y,m,d]=b.dataset.goto.split('-').map(Number);cursor=new Date(y,m-1,d);mode='day';draw();load2()});
+    q('[data-local]').forEach(b=>b.onclick=()=>{dialog.close();window.__meetings.open(b.dataset.local)});
+    q('[data-due]').forEach(b=>{
+      b.onclick=()=>{const {t}=dueList[b.dataset.due];dialog.close();openMyDayTask(t.project,t.id)};
+      b.ondragstart=e=>{dragged=Number(b.dataset.due);e.dataTransfer?.setData('text/plain','due');if(e.dataTransfer)e.dataTransfer.effectAllowed='move'};
+      b.ondragend=()=>{dragged=-1};
+    });
+    q('[data-due-move]').forEach(i=>i.onchange=()=>{if(i.value)moveDue(Number(i.dataset.dueMove),i.value)});
+    q('[data-cell]').forEach(c=>{
+      c.ondragover=e=>{if(dragged>=0)e.preventDefault()};
+      c.ondrop=e=>{if(dragged<0)return;e.preventDefault();const i=dragged;dragged=-1;moveDue(i,c.dataset.cell)};
+    });
+    q('[data-person]').forEach(c=>c.onchange=()=>{picks[colleagues[c.dataset.person].email]=c.checked;draw();void loadBusy()});
+    $('agendaPrev').onclick=()=>go(-1);$('agendaNext').onclick=()=>go(1);
+    $('agendaToday').onclick=()=>{cursor=day(0);draw();load2()};
+    $('agendaDelegated').onchange=e=>{showDelegated=e.target.checked;draw()};
+    if($('agendaReload'))$('agendaReload').onclick=()=>{void refresh(true,visibleRange());void loadBusy(true)};
+    $('agendaAll').onclick=()=>{dialog.close();$('meetingsNav').click()};
+    $('agendaAdd').onclick=()=>{dialog.close();const m=window.__meetings.create({title:'Новая встреча',date:localDateKey(date)});window.__meetings.open(m.id)};
+    $('agendaMeet').onclick=()=>composer(date);
+  }
+  const busyData=new Map();
+  let busyTicket=0;
+  async function loadBusy(force=false){
+    const emails=colleagues.filter(p=>picks[p.email]).map(p=>p.email);
+    if(!emails.length||mode==='month'||!identity())return;
+    const {from,to}=visibleRange(),key=identity(),ticket=++busyTicket;
+    if(!force&&emails.every(e=>{const b=busyData.get(e);return b&&b.from<=from&&b.to>=to&&Date.now()-b.at<300000}))return;
     try{
-      const accountId=crmDayForUser().id;
-      const r=await window.__crm.calendar({accountId,from,to:day(7).toISOString()});
-      if(ticket!==state||key!==identity())return;
-      if(r.accountId!==accountId||!Array.isArray(r.events)||r.crm==='error'&&r.google==='error')throw new Error();
-      Object.assign(ticket,{events:r.events,crm:r.crm,google:r.google,failed:false});
-    }catch{ticket.failed=true}
-    finally{ticket.loading=false;if(ticket===state&&key===identity())render()}
+      const r=await window.__crm.request('calendar-busy',{emails,from:from.toISOString(),to:to.toISOString()});
+      if(ticket!==busyTicket||key!==identity()||!Array.isArray(r.calendars))return;
+      for(const c of r.calendars)busyData.set(c.email,{...c,from,to,at:Date.now()});
+    }catch{for(const e of emails)busyData.set(e,{known:false,reason:'Занятость не загрузилась',busy:[],from,to,at:Date.now()})}
+    if(dialog.open)draw();
+  }
+  function rememberPerson(p){
+    if(!EMAIL.test(p?.email||'')||colleagues.some(c=>c.email===p.email))return;
+    colleagues=[{name:String(p.name||'').slice(0,100),email:p.email},...colleagues].slice(0,10);
+    try{localStorage.setItem(PEOPLE_KEY,JSON.stringify(colleagues))}catch{}
+  }
+  function people(host,onPick){
+    host.innerHTML='<input type="search" class="cal-search" placeholder="Коллега: имя или почта" aria-label="Найти коллегу" autocomplete="off"><div class="cal-found" role="listbox"></div>';
+    const input=host.querySelector('input'),found=host.querySelector('.cal-found');let timer,ticket=0;
+    const choose=p=>{onPick(p);input.value='';found.replaceChildren()};
+    input.oninput=()=>{
+      clearTimeout(timer);const text=input.value.trim(),mine=++ticket;
+      if(text.length<2){found.replaceChildren();return}
+      timer=setTimeout(async()=>{
+        try{
+          const r=await window.__crm.request('calendar-people',{q:text});
+          if(mine!==ticket)return;
+          const items=Array.isArray(r.items)?r.items:[];
+          found.innerHTML=items.map((p,i)=>`<button type="button" class="cal-found-item" data-i="${i}"><b>${esc(p.name||p.email)}</b><small>${esc(p.email)}</small></button>`).join('')||
+            (EMAIL.test(text)?`<button type="button" class="cal-found-item" data-i="mail"><b>${esc(text)}</b><small>Добавить по почте</small></button>`:'<div class="mini">Никого не нашлось</div>');
+          found.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>choose(b.dataset.i==='mail'?{name:'',email:text.toLowerCase()}:items[b.dataset.i]));
+        }catch{if(mine===ticket)found.innerHTML='<div class="mini">Поиск недоступен. Можно ввести почту целиком.</div>'}
+      },250);
+    };
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const t=input.value.trim().toLowerCase();if(EMAIL.test(t))choose({name:'',email:t})}};
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  const newKey=()=>{try{return crypto.randomUUID().replace(/-/g,'')}catch{return String(Date.now())+Math.random().toString(36).slice(2,12)}};
+  function composer(date){
+    if(!identity()){toast('Подключите CRM в настройках, чтобы назначать встречи.');return}
+    const guests=[],key=newKey();
+    const base=new Date(date);base.setHours(Math.max(9,Math.min(new Date().getHours()+1,20)),0,0,0);
+    compose.innerHTML=workspaceDialogHead('agendaNew','plus','Новая встреча')+`
+      <form id="agendaForm" class="cal-form">
+        <label class="cal-field">Название<input id="agendaTitle2" required maxlength="200" autocomplete="off"></label>
+        <div class="cal-when"><label class="cal-field">Дата<input id="agendaDate" type="date" required value="${localDateKey(base)}"></label>
+          <label class="cal-field">Начало<input id="agendaFrom" type="time" required value="${pad(base.getHours())}:00"></label>
+          <label class="cal-field">Конец<input id="agendaTo" type="time" required value="${pad(Math.min(base.getHours()+1,23))}:${base.getHours()>=23?'59':'00'}"></label></div>
+        <div class="cal-field">Участники<div id="agendaGuests" class="cal-chips"></div><div id="agendaFind"></div><div id="agendaFree" class="mini" role="status"></div></div>
+        <label class="cal-field">Место<input id="agendaPlace" maxlength="200" autocomplete="off"></label>
+        <label class="cal-field">Описание<textarea id="agendaText" rows="3" maxlength="4000"></textarea></label>
+        <label class="cal-check"><input type="checkbox" id="agendaVideo" checked> Видеозвонок (Телемост)</label>
+        <div class="friendly-error" id="agendaError" role="alert" style="color:#c24141;min-height:16px;font-size:12px"></div>
+        <div class="ws-options"><button type="submit" class="btn primary" id="agendaSave">Создать и отправить приглашения</button><button type="button" class="btn" data-ws-close>Отмена</button></div>
+      </form>`;
+    const f=id=>$(id),times=()=>{const d=f('agendaDate').value,a=new Date(d+'T'+f('agendaFrom').value),b=new Date(d+'T'+f('agendaTo').value);return [a,b]};
+    const chips=()=>{
+      f('agendaGuests').innerHTML=guests.map((g,i)=>`<span class="cal-chip-guest">${esc(g.name||g.email)}<button type="button" data-rm="${i}" aria-label="Убрать ${esc(g.name||g.email)}">×</button></span>`).join('')||'<span class="mini">Только вы</span>';
+      f('agendaGuests').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{guests.splice(Number(b.dataset.rm),1);chips();free()});
+    };
+    let freeTimer,freeTicket=0;
+    function free(){
+      clearTimeout(freeTimer);const mine=++freeTicket,box=f('agendaFree');box.textContent='';
+      const [a,b]=times();
+      if(!guests.length||!(b>a))return;
+      freeTimer=setTimeout(async()=>{
+        try{
+          const r=await window.__crm.request('calendar-busy',{emails:guests.map(g=>g.email),from:a.toISOString(),to:b.toISOString()});
+          if(mine!==freeTicket||!compose.open)return;
+          box.innerHTML=r.calendars.map(c=>{
+            const who=esc(guests.find(g=>g.email===c.email)?.name||c.email);
+            if(!c.known)return `${who}: ${esc(c.reason||'календарь недоступен')}`;
+            const hit=c.busy.some(x=>new Date(x.start)<b&&new Date(x.end)>a);
+            return hit?`<b>${who}: занят(а) в это время</b>`:`${who}: свободен(на)`;
+          }).join('<br>');
+        }catch{if(mine===freeTicket)box.textContent='Не удалось проверить занятость.'}
+      },300);
+    }
+    people(f('agendaFind'),p=>{if(!guests.some(g=>g.email===p.email)){guests.push({name:p.name||'',email:p.email});chips();free()}});
+    for(const id of ['agendaDate','agendaFrom','agendaTo'])f(id).addEventListener('input',free);
+    chips();
+    f('agendaForm').onsubmit=async e=>{
+      e.preventDefault();
+      const [a,b]=times(),err=f('agendaError'),save=f('agendaSave');
+      if(!(b>a)){err.textContent='Окончание должно быть позже начала.';return}
+      err.textContent='';save.disabled=true;save.textContent='Создаю…';
+      try{
+        const r=await window.__crm.request('calendar-create',{title:f('agendaTitle2').value.trim(),start:a.toISOString(),end:b.toISOString(),
+          timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,attendees:guests.map(g=>g.email),video:f('agendaVideo').checked,
+          location:f('agendaPlace').value.trim(),description:f('agendaText').value.trim(),requestKey:key});
+        guests.forEach(rememberPerson);
+        compose.close();
+        cursor=new Date(a);cursor.setHours(0,0,0,0);
+        toast(r.syncStatus==='synced'?'Встреча создана, приглашения отправлены.':r.syncError||'Встреча сохранена в CRM. Чтобы отправлять приглашения, подключите Google Календарь в CRM.');
+        await refresh(true,visibleRange());if(dialog.open)draw();
+      }catch(x){err.textContent=x.message||'Не удалось создать встречу.';save.disabled=false;save.textContent='Создать и отправить приглашения'}
+    };
+    compose.showModal();f('agendaTitle2').focus();
   }
   function open(index){
-    selected=0;draw();dialog.showModal();
+    cursor=day(0);mode='day';draw();dialog.showModal();
     if(Number.isInteger(index))$('agendaEvent'+index)?.focus();
     refresh();
   }
   const checkDate=()=>{
     if(document.hidden||!cloudStateReady)return;
-    if(lastDay!==localDateKey()){lastDay=localDateKey();selected=0;render();refresh()}
+    if(lastDay!==localDateKey()){lastDay=localDateKey();cursor=day(0);render();refresh()}
   };
   setInterval(checkDate,60000);document.addEventListener('visibilitychange',checkDate);
-  window.workspaceAgenda={render,open,refresh,reset(){state={};dialog.close();dialog.replaceChildren();aside.replaceChildren()}};
+  window.workspaceAgenda={render,open,refresh:(force)=>refresh(force),reset(){state={};busyData.clear();busyTicket++;for(const k of Object.keys(picks))delete picks[k];dialog.close();compose.close();dialog.replaceChildren();aside.replaceChildren()}};
 })();
 /* ===== CRM «Этажи»: мои задачи из CRM, двусторонняя синхронизация, поручения ===== */
 (function crmModule(){
@@ -10422,7 +10685,7 @@ document.addEventListener('keydown',e=>{
       if(epoch===S.epoch){pendingAcks.delete(key);syncAckButtons()}
     }
   }
-  window.__crm={sync,merge,mergeCl,diff,state:S,ackReminder,syncAckButtons,reset:resetCrm,taskLink,calendar:range=>call({...range,action:'calendar'})};
+  window.__crm={sync,merge,mergeCl,diff,state:S,ackReminder,syncAckButtons,reset:resetCrm,taskLink,calendar:range=>call({...range,action:'calendar'}),request:(action,fields)=>call({...fields,action})};
 })();
 /* ===== Связи проекта и меню «⋯» со всеми вкладками на телефоне ===== */
 (function tabsMoreMenu(){
