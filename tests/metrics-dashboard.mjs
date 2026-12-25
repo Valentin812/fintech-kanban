@@ -42,7 +42,7 @@ try {
     if (url.pathname === '/functions/v1/crm-sync' && request.postDataJSON()?.action === 'metrics') {
       metricRequests++;
       return route.fulfill({ json: { facts: {
-        er: { values: { [`${y}-01`]: 4, [`${y}-02`]: 6 } },
+        er: { values: { [`${y - 1}-12`]: 8, [`${y}-01`]: 4, [`${y}-02`]: 6, [`${y}-03`]: 0 } },
         akk: { values: { [`${y}-01`]: 3, [`${y}-02`]: null } },
         deposits: { values: { [`${y}-01-01`]: 10, [`${y}-02-11`]: 0, [`${y}-02-12`]: 3 }, stale: true },
       } } });
@@ -60,6 +60,7 @@ try {
   assert.equal(await page.locator('#metricsView .metrics-card').count(), 3);
   assert.deepEqual(await page.locator('#metricsView .metrics-card h3').allTextContents(), ['ЭР', 'АКК', 'Задатки']);
   assert.equal(await page.locator('#metricsView .metrics-value.is-empty').count(), 3);
+  assert.equal(await page.locator('.metrics-months').count(), 0);
   assert.equal(await page.locator('#metricsPeriod').inputValue(), 'year');
   assert.equal(await page.locator('#metricsYear').inputValue(), String(new Date().getFullYear()));
 
@@ -74,20 +75,33 @@ try {
   await page.locator('#metricsDay').fill(`${y}-02-12`);
   const values = () => page.locator('#metricsView .metrics-value').allTextContents();
   assert.deepEqual(await values(), ['6 шт.', 'Нет данных', '3 шт.']);
+  const months = page.locator('.metrics-months tbody tr');
+  const monthCells = i => months.nth(i).locator('td').allTextContents();
+  assert.equal(await months.count(), 12);
+  assert.equal(await months.first().locator('th').innerText(), 'январь');
+  assert.equal(await months.last().locator('th').innerText(), 'декабрь');
+  assert.deepEqual(await monthCells(0), ['4', '3', '10 (1 из 31 дн.)']);
+  assert.deepEqual(await monthCells(1), ['6', 'Нет данных', `3 (2 из ${new Date(y, 2, 0).getDate()} дн.)`]);
+  assert.deepEqual(await monthCells(2), ['0', 'Нет данных', 'Нет данных']);
   assert.match(await page.locator('[data-metric="er"] .metrics-status').innerText(), /\+2/);
   await page.locator('#metricsPeriod').selectOption('week');
   assert.deepEqual(await values(), ['Нет данных', 'Нет данных', '3 шт.']);
+  assert.equal(await months.count(), 12);
   await page.locator('#metricsPeriod').selectOption('day');
   await page.locator('#metricsDay').fill(`${y}-02-11`);
   assert.deepEqual(await values(), ['Нет данных', 'Нет данных', '0 шт.']);
   await page.locator('#metricsPeriod').selectOption('year');
   assert.deepEqual(await values(), ['10 шт.', '3 шт.', '13 шт.']);
   assert.match(await page.locator('[data-metric="akk"] .metrics-status').innerText(), /1 из 12/);
+  await page.locator('#metricsYear').selectOption(String(y - 1));
+  assert.deepEqual(await monthCells(0), ['Нет данных', 'Нет данных', 'Нет данных']);
+  assert.deepEqual(await monthCells(11), ['8', 'Нет данных', 'Нет данных']);
   assert.equal(metricRequests, 1);
   await page.locator('#metricsRefresh').click();
   await page.waitForFunction(() => !document.querySelector('#metricsRefresh').disabled);
   assert.equal(metricRequests, 2);
   await page.setViewportSize({ width: 640, height: 800 });
+  assert.equal(await page.locator('.metrics-months').evaluate(section => section.scrollWidth <= section.clientWidth), true);
   await page.locator('#mobileBar [data-mb="more"]').click();
   assert.equal(await page.locator('#metricsNav').isVisible(), true);
   assert.equal(errors.length, 0, errors.join('\n'));

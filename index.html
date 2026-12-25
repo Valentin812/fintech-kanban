@@ -2597,6 +2597,12 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   .map-branches{display:block}
   .map-branches article{break-inside:avoid}
 }
+  .metrics-months h3{margin:0 0 8px;font-size:16px}
+  .metrics-months table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .metrics-months th,.metrics-months td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+  .metrics-months th:first-child{text-align:left}
+  .metrics-months tbody tr:last-child>*{border-bottom:0}
+  .metrics-months small{display:block}
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="workspaceMenu" popover></div>
@@ -6521,6 +6527,25 @@ function metricTotal(values,monthly,range){
  const expected=monthly?(from===to?1:12):range.days;
  return {value:counts.length?counts.reduce((sum,[,count])=>sum+count,0):null,complete:counts.length===expected,coverage:counts.length+' из '+expected+(monthly?' мес.':' дн.')};
 }
+function renderMetricMonths(facts,year){
+ const metrics=Object.entries(METRIC_SOURCES);
+ const monthName=new Intl.DateTimeFormat('ru-RU',{month:'long',timeZone:'UTC'});
+ const rows=Array.from({length:12},(_,month)=>{
+  const date=new Date(Date.UTC(year,month,1));
+  const range=metricRange(date.toISOString().slice(0,10),'month');
+  const cells=metrics.map(([key])=>{
+   const total=metricTotal(facts[key].values,key!=='deposits',range);
+   if(total.value===null)return '<td><span class="mini">Нет данных</span></td>';
+   const coverage=total.complete?'':` <small class="mini">(${total.coverage})</small>`;
+   return `<td>${total.value.toLocaleString('ru-RU')}${coverage}</td>`;
+  }).join('');
+  return `<tr><th scope="row">${monthName.format(date)}</th>${cells}</tr>`;
+ }).join('');
+ return `<section class="metrics-note metrics-months" aria-labelledby="metricsMonthsTitle">
+  <h3 id="metricsMonthsTitle">Динамика по месяцам · ${year}</h3>
+  <table><thead><tr><th scope="col">Месяц</th>${metrics.map(([,metric])=>`<th scope="col">${metric.title}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+ </section>`;
+}
 function metricsConnected(){return !!(cloudStateReady&&cloudSession?.user?.id&&projectMeta.__crm__?.enabled&&window.__crm?.request)}
 async function loadMetrics(refresh=false){
  if(!metricsConnected()){metricsRemote=null;return}
@@ -6569,6 +6594,7 @@ function renderMetrics(){
    '<div class="metrics-head"><div><h2>Метрики</h2><div class="mini">ЭР, АКК и задатки · фактические значения за выбранный период</div></div><div class="metrics-controls"><label for="metricsYear">Год</label><select id="metricsYear">'+years.map(y=>'<option value="'+y+'" '+(y===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select><label for="metricsPeriod">Период</label><select id="metricsPeriod"><option value="day" '+(period==='day'?'selected':'')+'>День</option><option value="week" '+(period==='week'?'selected':'')+'>Неделя</option><option value="month" '+(period==='month'?'selected':'')+'>Месяц</option><option value="year" '+(period==='year'?'selected':'')+'>Год</option></select><button class="btn" type="button" id="metricsRefresh">↻ Обновить</button></div></div>'+
    `<p>${period==='year'?'':`<label>Дата в периоде <input type="date" id="metricsDay" min="${selectedYear}-01-01" max="${selectedYear}-12-31" value="${day}"></label> · `}Факт за ${metricPeriodLabel(period)}: ${range.from} — ${range.to}</p>`+
    '<div class="metrics-grid">'+Object.entries(METRIC_SOURCES).map(([key,m])=>card(key,m)).join('')+'</div>'+
+   (remote?.facts?renderMetricMonths(remote.facts,selectedYear):'')+
    '<div class="metrics-note"><strong>Факт отдельно от плана</strong><span class="mini">Плановые ориентиры из Excel не показываются как статистика. Сумма учитывает только известные значения. Динамика показана для двух полностью заполненных периодов.</span></div>'+
   '<dl class="metrics-definition"><div><dt>Что такое метрика</dt><dd>Правило, по которому считается показатель: название, единица измерения, период и источник.</dd></div><div><dt>Что такое статистика</dt><dd>Фактическое значение метрики за день, неделю, месяц или год.</dd></div></dl>';
  const update=()=>{const p=$('metricsPeriod').value,y=Number($('metricsYear').value);try{localStorage.setItem('fintech-kanban-metrics',JSON.stringify({period:p,year:y,day:$('metricsDay')?.value||day}))}catch{};renderMetrics()};
@@ -6813,6 +6839,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.25-02',date:'25.12.2026',title:'Помесячная динамика метрик',items:['Под карточками метрик видны факты ЭР, АКК и задатков за все месяцы выбранного года.','Для задатков видно, сколько дней учтено в неполном месяце; нули и пропуски отображаются по-разному.']},
  {v:'2026.12.25-01',date:'25.12.2026',title:'Фактические показатели из CRM',items:['Экран «Метрики» загружает ЭР, АКК и задатки из BI через CRM.','Можно выбрать дату, увидеть покрытие периода и сравнить два полных периода. ЭР и АКК доступны помесячно.']},
  {v:'2026.12.24-08',date:'24.12.2026',title:'Метрики ЭР, АКК и задатков',items:['В боковом меню рядом с календарём появился отдельный экран «Метрики».','Экран подготовлен для фактической статистики по ЭР, АКК и задаткам с переключением года и периода: день, неделя, месяц, год.','Плановые ориентиры не выдаются за факт; пока источник статистики не подключён, показывается «Нет данных».']},
  {v:'2026.12.24-07',date:'24.12.2026',title:'Аккаунт: разделы сворачиваются',items:['Панель «Аккаунт» разбита на разделы: «Внешний вид», «Интеграции и Джарвис», «Безопасность и сеансы», «О приложении».','Раздел можно свернуть или развернуть, выбор запоминается. «Внешний вид» и «О приложении» по умолчанию свёрнуты.']},
