@@ -2698,6 +2698,7 @@ const original=[{"name": "Автооплата ГП", "tasks": [{"id": 33, "titl
 const projects=original.map(p=>p.name);
 let data=JSON.parse(JSON.stringify(original)),activeProject='Автооплата ГП',selectedId=null,dragId=null,activeView='mytasks';
 let projectMeta={};
+let metricsRemote=null;
 let standaloneTasks=[],selectedStandaloneId=null;let pinnedTasks=[],quickNotes=[],projectOrder=[],archivedProjects=[];
 const pinKey=(project,id)=>`${project}\u0001${id}`;const isPinned=(project,id)=>pinnedTasks.includes(pinKey(project,id));
 function togglePin(project,id){const k=pinKey(project,id),i=pinnedTasks.indexOf(k);if(i>=0)pinnedTasks.splice(i,1);else pinnedTasks.push(k);save();return i<0}
@@ -6498,27 +6499,85 @@ function renderHomeDashboard(){
 }
 const METRIC_SOURCES={
   er:{title:'ЭР',description:'ЭР по городам и сервисам',unit:'шт.',source:'BI · лист «ЭР по городам и сервисам»',url:'https://docs.google.com/spreadsheets/d/1Y83lmwXr9otz03Vm-YkIpcff6XR38ORRI47_15Ajl8/edit?gid=1090621567'},
-  akk:{title:'АКК',description:'Количество АКК по банкам и Домклик',unit:'шт.',source:'BI · лист «АКК по банкам и Домклик»',url:'https://docs.google.com/spreadsheets/d/1Y83lmwXr9otz03Vm-YkIpcff6XR38ORRI47_15Ajl8/edit?gid=1543631606'},
-  deposits:{title:'Задатки',description:'Т-Банк — задатки по дням',unit:'задатков',source:'BI · лист «Т-Банк — задатки по дням»',url:'https://docs.google.com/spreadsheets/d/1Y83lmwXr9otz03Vm-YkIpcff6XR38ORRI47_15Ajl8/edit?gid=1553275223'}
+  akk:{title:'АКК',description:'Аккредитивы по банкам, без отдельной серии «Домклик»',unit:'шт.',source:'BI · лист «АКК по банкам и Домклик»',url:'https://docs.google.com/spreadsheets/d/1Y83lmwXr9otz03Vm-YkIpcff6XR38ORRI47_15Ajl8/edit?gid=1543631606'},
+  deposits:{title:'Задатки',description:'Т-Банк — задатки по дням',unit:'шт.',source:'BI · лист «Т-Банк — задатки по дням»',url:'https://docs.google.com/spreadsheets/d/1Y83lmwXr9otz03Vm-YkIpcff6XR38ORRI47_15Ajl8/edit?gid=1553275223'}
 };
 function metricPeriodLabel(period){return ({day:'день',week:'неделю',month:'месяц',year:'год'})[period]||'год'}
+function metricRange(day,period){
+ const start=new Date(day+'T00:00:00Z');
+ if(period==='week')start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
+ if(period==='month')start.setUTCDate(1);
+ if(period==='year')start.setUTCMonth(0,1);
+ const end=new Date(start);
+ if(period==='year')end.setUTCFullYear(end.getUTCFullYear()+1);
+ else if(period==='month')end.setUTCMonth(end.getUTCMonth()+1);
+ else end.setUTCDate(end.getUTCDate()+(period==='week'?7:1));
+ const iso=d=>new Date(d).toISOString().slice(0,10);
+ return {from:iso(start),to:iso(end-1),previousDay:iso(start-1),days:(end-start)/86400000};
+}
+function metricTotal(values,monthly,range){
+ const from=range.from.slice(0,monthly?7:10),to=range.to.slice(0,monthly?7:10);
+ const counts=Object.entries(values||{}).filter(([date,count])=>date>=from&&date<=to&&Number.isSafeInteger(count)&&count>=0);
+ const expected=monthly?(from===to?1:12):range.days;
+ return {value:counts.length?counts.reduce((sum,[,count])=>sum+count,0):null,complete:counts.length===expected,coverage:counts.length+' из '+expected+(monthly?' мес.':' дн.')};
+}
+function metricsConnected(){return !!(cloudStateReady&&cloudSession?.user?.id&&projectMeta.__crm__?.enabled&&window.__crm?.request)}
+async function loadMetrics(refresh=false){
+ if(!metricsConnected()){metricsRemote=null;return}
+ if(metricsRemote?.user===cloudSession.user.id&&(metricsRemote.loading||!refresh&&Date.now()-metricsRemote.requestedAt<300000))return;
+ const state={user:cloudSession.user.id,requestedAt:Date.now(),loading:true};
+ metricsRemote=state;renderMetrics();
+ try{
+  const {facts}=await window.__crm.request('metrics');
+  if(!Object.keys(METRIC_SOURCES).every(key=>facts?.[key]?.values&&typeof facts[key].values==='object'))throw new Error('CRM не вернула факты.');
+  state.facts=facts;
+ }catch(e){state.error=e.message||'Не удалось загрузить метрики.'}
+ state.loading=false;
+ if(metricsRemote===state&&activeView==='metrics')renderMetrics();
+}
 function renderMetrics(){
  const root=$('metricsView');if(!root)return;
  const year=new Date().getFullYear();
- const saved=(()=>{try{return JSON.parse(localStorage.getItem('fintech-kanban-metrics')||'{}')}catch{return {}}})();
+ const saved=(()=>{try{return JSON.parse(localStorage.getItem('fintech-kanban-metrics'))||{}}catch{return {}}})();
  const period=['day','week','month','year'].includes(saved.period)?saved.period:'year';
  const years=Array.from({length:5},(_,i)=>year-i);const selectedYear=years.includes(Number(saved.year))?Number(saved.year):year;
- const facts=projectMeta?.__metrics__?.facts||{};
- const value=(key)=>{const v=facts?.[selectedYear]?.[period]?.[key];return v===undefined||v===null||v===''?null:v};
+ const connected=metricsConnected(),remote=connected&&metricsRemote?.user===cloudSession.user.id?metricsRemote:null;
+ const stamps=Object.values(remote?.facts||{}).flatMap(f=>Object.keys(f.values)).filter(d=>d.startsWith(selectedYear+'-')).sort();
+ const latest=stamps.at(-1)||selectedYear+'-01-01';
+ const day=/^\d{4}-\d\d-\d\d$/.test(saved?.day)&&saved.day.startsWith(selectedYear+'-')&&Number.isFinite(Date.parse(saved.day))?saved.day:latest.length===7?latest+'-01':latest;
+ const range=metricRange(day,period),previous=metricRange(range.previousDay,period);
+ function card(key,m){
+  const monthly=key!=='deposits',supported=!monthly||['year','month'].includes(period);
+  const source=remote?.facts?.[key],values=source?.values;
+  const current=metricTotal(values,monthly,range),prior=metricTotal(values,monthly,previous);
+  const legacy=projectMeta.__metrics__?.facts?.[selectedYear]?.[period]?.[key];
+  const value=supported&&remote?.facts?current.value:!connected&&Number.isFinite(legacy)?legacy:null;
+  let note;
+  if(!connected)note='Для загрузки из BI подключите CRM в меню «Аккаунт → Интеграции».';
+  else if(remote?.error)note=remote.error;
+  else if(!remote?.facts)note='Загружаем данные CRM…';
+  else if(!supported)note='Источник публикует только месячные значения.';
+  else if(current.value===null)note='Нет фактов за выбранный период.';
+  else{
+   note='По данным за '+current.coverage+'.';
+   if(current.complete&&prior.complete){const delta=current.value-prior.value;note+=' К прошлому периоду: '+(delta>0?'+':'')+delta+'.'}
+  }
+  if(source?.stale)note+=' Последнее обновление источника не удалось.';
+  return `<article class="metrics-card" data-metric="${key}"><h3>${m.title}</h3><div class="metrics-description mini">${m.description}</div><div class="metrics-value ${value===null?'is-empty':''}">${value===null?'Нет данных':value.toLocaleString('ru-RU')+' '+m.unit}</div><div class="metrics-status">${esc(note)}</div><div class="metrics-source"><span>${m.source}</span><a href="${m.url}" target="_blank" rel="noopener noreferrer">Источник</a></div></article>`;
+ }
  root.innerHTML=
-  '<div class="metrics-head"><div><h2>Метрики</h2><div class="mini">ЭР, АКК и задатки · фактические значения за выбранный период</div></div><div class="metrics-controls"><label for="metricsYear">Год</label><select id="metricsYear">'+years.map(y=>'<option value="'+y+'" '+(y===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select><label for="metricsPeriod">Период</label><select id="metricsPeriod"><option value="day" '+(period==='day'?'selected':'')+'>День</option><option value="week" '+(period==='week'?'selected':'')+'>Неделя</option><option value="month" '+(period==='month'?'selected':'')+'>Месяц</option><option value="year" '+(period==='year'?'selected':'')+'>Год</option></select></div></div>'+
-  '<div class="metrics-grid">'+Object.entries(METRIC_SOURCES).map(([key,m])=>{const v=value(key);return '<article class="metrics-card" data-metric="'+key+'"><h3>'+m.title+'</h3><div class="metrics-description mini">'+m.description+'</div><div class="metrics-value '+(v===null?'is-empty':'')+'">'+(v===null?'Нет данных':esc(String(v))+' '+m.unit)+'</div><div class="metrics-status">'+(v===null?'Фактическая статистика ещё не подключена.':'Факт за '+metricPeriodLabel(period)+'.')+'</div><div class="metrics-source"><span>'+m.source+'</span><a href="'+m.url+'" target="_blank" rel="noopener noreferrer">Источник</a></div></article>'}).join('')+'</div>'+
-  '<div class="metrics-note"><strong>Факт отдельно от плана</strong><span class="mini">Плановые ориентиры из Excel не показываются как статистика. После подключения источника здесь появятся факт, динамика к прошлому периоду и разбивка по месяцам.</span></div>'+
+   '<div class="metrics-head"><div><h2>Метрики</h2><div class="mini">ЭР, АКК и задатки · фактические значения за выбранный период</div></div><div class="metrics-controls"><label for="metricsYear">Год</label><select id="metricsYear">'+years.map(y=>'<option value="'+y+'" '+(y===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select><label for="metricsPeriod">Период</label><select id="metricsPeriod"><option value="day" '+(period==='day'?'selected':'')+'>День</option><option value="week" '+(period==='week'?'selected':'')+'>Неделя</option><option value="month" '+(period==='month'?'selected':'')+'>Месяц</option><option value="year" '+(period==='year'?'selected':'')+'>Год</option></select><button class="btn" type="button" id="metricsRefresh">↻ Обновить</button></div></div>'+
+   `<p>${period==='year'?'':`<label>Дата в периоде <input type="date" id="metricsDay" min="${selectedYear}-01-01" max="${selectedYear}-12-31" value="${day}"></label> · `}Факт за ${metricPeriodLabel(period)}: ${range.from} — ${range.to}</p>`+
+   '<div class="metrics-grid">'+Object.entries(METRIC_SOURCES).map(([key,m])=>card(key,m)).join('')+'</div>'+
+   '<div class="metrics-note"><strong>Факт отдельно от плана</strong><span class="mini">Плановые ориентиры из Excel не показываются как статистика. Сумма учитывает только известные значения. Динамика показана для двух полностью заполненных периодов.</span></div>'+
   '<dl class="metrics-definition"><div><dt>Что такое метрика</dt><dd>Правило, по которому считается показатель: название, единица измерения, период и источник.</dd></div><div><dt>Что такое статистика</dt><dd>Фактическое значение метрики за день, неделю, месяц или год.</dd></div></dl>';
- const update=()=>{const p=$('metricsPeriod').value,y=Number($('metricsYear').value);try{localStorage.setItem('fintech-kanban-metrics',JSON.stringify({period:p,year:y}))}catch{};renderMetrics()};
+ const update=()=>{const p=$('metricsPeriod').value,y=Number($('metricsYear').value);try{localStorage.setItem('fintech-kanban-metrics',JSON.stringify({period:p,year:y,day:$('metricsDay')?.value||day}))}catch{};renderMetrics()};
  $('metricsPeriod').onchange=update;$('metricsYear').onchange=update;
+ if($('metricsDay'))$('metricsDay').onchange=update;
+ $('metricsRefresh').disabled=!connected||!!remote?.loading;
+ $('metricsRefresh').onclick=()=>loadMetrics(true);
 }
-function switchView(view){if(view==='inbox'){window.myTasksFilter='noproject';window.myTasksProject='';window.myTasksDay=false;view='mytasks'}activeView=view;if(view!=='structure')$('structureView').innerHTML='';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('[data-project]').forEach(b=>b.classList.toggle('active',!['inbox','home','mytasks','people','metrics'].includes(view)&&b.dataset.project===activeProject));$('projectHeader').hidden=['inbox','home','mytasks','people','metrics'].includes(view);$('taskToolbar').hidden=view!=='tasks';$('standaloneNav').classList.toggle('active',view==='inbox');['board','overviewView','inboxView','myTasksView','roadmapView','structureView','documentsView','linksView','peopleView','homeView','metricsView'].forEach((id,i)=>{let v=['tasks','overview','inbox','mytasks','roadmap','structure','documents','links','people','home','metrics'][i];$(id).hidden=v!==view});$('myTasksNav').classList.toggle('active',view==='mytasks');$('viewFooter').textContent=({tasks:'Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности',structure:'Этапы, задачи и связи проекта · открой карточку, чтобы посмотреть историю и детали',overview:'Описание, цель, ожидаемый результат и ключевые показатели проекта',inbox:'Задачи без привязки к проектам',mytasks:'Задачи, назначенные тебе в доступных проектах',roadmap:'Этапы проекта и их прогресс · данные сохраняются в браузере',documents:'Документы проекта собраны из задач и добавленных материалов',links:'Ссылки, найденные в задачах, и добавленные вручную',people:'Сотрудники, назначенные ответственными в задачах',home:'Обзор портфеля и задач на основе текущих данных Kanban',metrics:'Фактические показатели ЭР, АКК и задатков за выбранный период'})[view];if(view==='structure')renderProjectStructure();if(view==='overview')renderOverview();if(view==='inbox')renderInbox();if(view==='mytasks')renderMyTasks();if(view==='roadmap')renderRoadmap();if(view==='metrics')renderMetrics();if(view==='documents')renderResources('documents');if(view==='links')renderResources('links');if(view==='people')renderPeople();if(view==='home')renderHomeDashboard()}
+function switchView(view){if(view==='inbox'){window.myTasksFilter='noproject';window.myTasksProject='';window.myTasksDay=false;view='mytasks'}activeView=view;if(view!=='structure')$('structureView').innerHTML='';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('[data-project]').forEach(b=>b.classList.toggle('active',!['inbox','home','mytasks','people','metrics'].includes(view)&&b.dataset.project===activeProject));$('projectHeader').hidden=['inbox','home','mytasks','people','metrics'].includes(view);$('taskToolbar').hidden=view!=='tasks';$('standaloneNav').classList.toggle('active',view==='inbox');['board','overviewView','inboxView','myTasksView','roadmapView','structureView','documentsView','linksView','peopleView','homeView','metricsView'].forEach((id,i)=>{let v=['tasks','overview','inbox','mytasks','roadmap','structure','documents','links','people','home','metrics'][i];$(id).hidden=v!==view});$('myTasksNav').classList.toggle('active',view==='mytasks');$('viewFooter').textContent=({tasks:'Перетаскивай карточки между колонками · нажми на задачу, чтобы открыть подробности',structure:'Этапы, задачи и связи проекта · открой карточку, чтобы посмотреть историю и детали',overview:'Описание, цель, ожидаемый результат и ключевые показатели проекта',inbox:'Задачи без привязки к проектам',mytasks:'Задачи, назначенные тебе в доступных проектах',roadmap:'Этапы проекта и их прогресс · данные сохраняются в браузере',documents:'Документы проекта собраны из задач и добавленных материалов',links:'Ссылки, найденные в задачах, и добавленные вручную',people:'Сотрудники, назначенные ответственными в задачах',home:'Обзор портфеля и задач на основе текущих данных Kanban',metrics:'Фактические показатели ЭР, АКК и задатков за выбранный период'})[view];if(view==='structure')renderProjectStructure();if(view==='overview')renderOverview();if(view==='inbox')renderInbox();if(view==='mytasks')renderMyTasks();if(view==='roadmap')renderRoadmap();if(view==='metrics'){renderMetrics();loadMetrics()}if(view==='documents')renderResources('documents');if(view==='links')renderResources('links');if(view==='people')renderPeople();if(view==='home')renderHomeDashboard()}
 function migrateLegacyComments(){let changed=false;const fix=t=>{if(typeof t?.comment==='string'&&t.comment.includes('\\n')){t.comment=t.comment.replace(/\\n/g,'\n\n');changed=true}};try{data.forEach(p=>(p.tasks||[]).forEach(fix));(standaloneTasks||[]).forEach(fix)}catch(e){}if(changed)save();return changed}
 function renderAll(){migrateLegacyComments();try{mergeSharedIntoData()}catch(e){console.warn('Shared merge failed',e)}renderProjects();const projectArchiveTop=$('archiveProjectTop');if(projectArchiveTop)projectArchiveTop.hidden=!!active()?.shared; $('projectName').textContent=activeProject;$('crumbName').textContent=activeProject;$('subtitle').textContent='';renderOwners();renderBoard();switchView(activeView)}
 function savePendingTaskLinks(){
@@ -6754,6 +6813,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.25-01',date:'25.12.2026',title:'Фактические показатели из CRM',items:['Экран «Метрики» загружает ЭР, АКК и задатки из BI через CRM.','Можно выбрать дату, увидеть покрытие периода и сравнить два полных периода. ЭР и АКК доступны помесячно.']},
  {v:'2026.12.24-08',date:'24.12.2026',title:'Метрики ЭР, АКК и задатков',items:['В боковом меню рядом с календарём появился отдельный экран «Метрики».','Экран подготовлен для фактической статистики по ЭР, АКК и задаткам с переключением года и периода: день, неделя, месяц, год.','Плановые ориентиры не выдаются за факт; пока источник статистики не подключён, показывается «Нет данных».']},
  {v:'2026.12.24-07',date:'24.12.2026',title:'Аккаунт: разделы сворачиваются',items:['Панель «Аккаунт» разбита на разделы: «Внешний вид», «Интеграции и Джарвис», «Безопасность и сеансы», «О приложении».','Раздел можно свернуть или развернуть, выбор запоминается. «Внешний вид» и «О приложении» по умолчанию свёрнуты.']},
  {v:'2026.12.24-06',date:'24.12.2026',title:'Группы проектов сворачиваются полностью',items:['Группу можно свернуть, даже если в ней выбран проект: скрываются все её проекты.']},
@@ -9933,6 +9993,7 @@ document.addEventListener('keydown',e=>{
     if(!busy){for(const resume of idleWaiters)resume();idleWaiters.clear()}
   }
   function resetCrm(){
+    metricsRemote=null;$('metricsView').replaceChildren();
     clearTimeout(S.pt);S.epoch++;
     window.workspaceAgenda.reset();
     document.querySelectorAll('.crm-dialog .friendly-cancel').forEach(b=>b.click());
