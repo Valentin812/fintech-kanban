@@ -28,6 +28,8 @@ try {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}) });
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   const errors = [];
+  let metricRequests = 0;
+  const y = new Date().getFullYear();
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', async route => {
     const request = route.request();
@@ -37,6 +39,14 @@ try {
     if (url.pathname === '/auth/v1/user' && request.method() === 'GET') return route.fulfill({ json: user });
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'GET') return route.fulfill({ json: [{ user_id: user.id, state }] });
     if (url.pathname === '/rest/v1/kanban_state' && request.method() === 'POST') return route.fulfill({ status: 201, body: '' });
+    if (url.pathname === '/functions/v1/crm-sync' && request.postDataJSON()?.action === 'metrics') {
+      metricRequests++;
+      return route.fulfill({ json: { facts: {
+        er: { values: { [`${y}-01`]: 4, [`${y}-02`]: 6 } },
+        akk: { values: { [`${y}-01`]: 3, [`${y}-02`]: null } },
+        deposits: { values: { [`${y}-01-01`]: 10, [`${y}-02-11`]: 0, [`${y}-02-12`]: 3 }, stale: true },
+      } } });
+    }
     if (url.pathname.startsWith('/rest/v1/') && request.method() === 'GET') return route.fulfill({ json: [] });
     return route.abort();
   });
@@ -58,12 +68,31 @@ try {
   await page.locator('#metricsNav').click();
   assert.equal(await page.locator('#metricsPeriod').inputValue(), 'month');
   assert.ok(await page.locator('#metricsView').textContent().then(text => text.includes('Плановые ориентиры из Excel не показываются как статистика')));
+  await page.evaluate(() => { projectMeta.__crm__ = { enabled: true }; });
+  await page.locator('#metricsNav').click();
+  await page.waitForFunction(() => !document.querySelector('#metricsRefresh').disabled);
+  await page.locator('#metricsDay').fill(`${y}-02-12`);
+  const values = () => page.locator('#metricsView .metrics-value').allTextContents();
+  assert.deepEqual(await values(), ['6 шт.', 'Нет данных', '3 шт.']);
+  assert.match(await page.locator('[data-metric="er"] .metrics-status').innerText(), /\+2/);
+  await page.locator('#metricsPeriod').selectOption('week');
+  assert.deepEqual(await values(), ['Нет данных', 'Нет данных', '3 шт.']);
+  await page.locator('#metricsPeriod').selectOption('day');
+  await page.locator('#metricsDay').fill(`${y}-02-11`);
+  assert.deepEqual(await values(), ['Нет данных', 'Нет данных', '0 шт.']);
+  await page.locator('#metricsPeriod').selectOption('year');
+  assert.deepEqual(await values(), ['10 шт.', '3 шт.', '13 шт.']);
+  assert.match(await page.locator('[data-metric="akk"] .metrics-status').innerText(), /1 из 12/);
+  assert.equal(metricRequests, 1);
+  await page.locator('#metricsRefresh').click();
+  await page.waitForFunction(() => !document.querySelector('#metricsRefresh').disabled);
+  assert.equal(metricRequests, 2);
   await page.setViewportSize({ width: 640, height: 800 });
   await page.locator('#mobileBar [data-mb="more"]').click();
   assert.equal(await page.locator('#metricsNav').isVisible(), true);
   assert.equal(errors.length, 0, errors.join('\n'));
   await browser.close();
-  console.log('Metrics dashboard OK: navigation, three metric cards, period persistence and no-data honesty');
+  console.log('Metrics dashboard OK: CRM load and refresh, calendar periods, missing values and comparisons');
 } finally {
   await new Promise(resolve => server.close(resolve));
 }

@@ -231,6 +231,26 @@ Deno.serve(async (req) => {
       const list = await crm("/api/products");
       return json({ products: (Array.isArray(list) ? list : []).map((p: any) => ({ id: Number(p?.id) || 0, name: String(p?.name ?? "").slice(0, 80) })).filter((p: any) => p.id).slice(0, 20) });
     }
+    if (body?.action === "metrics") {
+      // Без X-Product-Id CRM читает домашнее направление подключённой учётки.
+      const result = await crm("/api/metrics");
+      if (!Array.isArray(result?.items)) return json({ error: "CRM не вернула список метрик." }, 502);
+      const adoption = result.items.find((item: any) => item?.kind === "akk_er_adoption");
+      const tbank = result.items.find((item: any) => item?.kind === "tbank_daily");
+      const series = adoption?.analytics?.series;
+      function facts(values: unknown, monthly: boolean, source: any) {
+        const pattern = monthly ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}-\d{2}-\d{2}$/;
+        const entries = Object.entries(values && typeof values === "object" ? values : {})
+          .filter(([date]) => pattern.test(date) && (monthly || (Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date)))
+          .map(([date, count]) => [date, typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : null]);
+        return { values: Object.fromEntries(entries), stale: !!source?.lastError };
+      }
+      return json({ facts: {
+        er: facts(Array.isArray(series) && series.find((row: any) => row?.name === "ЭР")?.values, true, adoption),
+        akk: facts(adoption?.analytics?.accreditives?.values, true, adoption),
+        deposits: facts(tbank?.analytics?.parts?.deposits?.totals, false, tbank),
+      } });
+    }
     if (body?.action === "comment") {
       const id = String(body?.id ?? "");
       if (!/^\d{1,20}$/.test(id) || !product) return json({ error: "Нет задачи." }, 400);
