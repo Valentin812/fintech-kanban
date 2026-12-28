@@ -6997,6 +6997,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.28-05',date:'28.12.2026',title:'Фокус при открытии сейфа',items:['Поле мастер-пароля получает фокус сразу. После загрузки сейф больше не переводит курсор обратно во время ввода.']},
  {v:'2026.12.28-04',date:'28.12.2026',title:'Главное в «Моём дне»',items:['Первый блок показывает просроченные задачи и ближайшие сроки, ответственных, следующий пункт чек-листа и причину связи с проектом.']},
  {v:'2026.12.28-03',date:'28.12.2026',title:'Больше места для списка проектов',items:['На невысоких экранах меню скрывает подписи разделов, оставляя кнопки навигации и больше места для проектов.']},
  {v:'2026.12.28-02',date:'28.12.2026',title:'От задачи к проекту и его показателям',items:['Явные зависимости видны в «Моём дне», на доске и в карточке. Из карточки можно открыть карту связей.','Портфель показывает проекты с просрочками первыми, обзор открывается для чтения.','В метриках появились годовые графики с разрывами для пропусков и полыми точками для неполных месяцев.']},
@@ -7211,10 +7212,11 @@ $('changelogButton').onclick=()=>{$('cloudModal')?.classList.remove('show');moda
   function lock(){key=null;salt=null;dirty=false;clearTimeout(timer);$v('vaultText').value='';$v('vaultPass').value='';$v('vaultPass2').value='';$v('vaultBody').hidden=true;$v('vaultLock').hidden=false;err('')}
   function close(){lock();modal.classList.remove('show')}
   function touch(){clearTimeout(timer);if(key)timer=setTimeout(()=>{if(modal.classList.contains('show')){toast('Сейф заблокирован: долго не было действий');close()}else lock()},IDLE)}
-  function showLock(){mode=exists?'open':'create';$v('vaultBody').hidden=true;$v('vaultLock').hidden=false;$v('vaultPass2Wrap').hidden=exists;$v('vaultOpen').textContent=exists?'Открыть':'Создать сейф';$v('vaultPassLabel').textContent=exists?'Мастер-пароль':'Придумайте мастер-пароль (от 8 символов)';$v('vaultHint').textContent=exists?'Записи зашифрованы в вашем браузере. Мастер-пароль нигде не хранится и не восстанавливается.':'Мастер-пароль нигде не хранится. Если забудете его, записи нельзя будет прочитать — сброса нет.';setTimeout(()=>$v('vaultPass').focus(),30)}
+  function showLock(){mode=exists?'open':'create';$v('vaultBody').hidden=true;$v('vaultLock').hidden=false;$v('vaultPass2Wrap').hidden=exists;$v('vaultOpen').textContent=exists?'Открыть':'Создать сейф';$v('vaultPassLabel').textContent=exists?'Мастер-пароль':'Придумайте мастер-пароль (от 8 символов)';$v('vaultHint').textContent=exists?'Записи зашифрованы в вашем браузере. Мастер-пароль нигде не хранится и не восстанавливается.':'Мастер-пароль нигде не хранится. Если забудете его, записи нельзя будет прочитать — сброса нет.'}
   $v('vaultButton').onclick=async()=>{
     if(!cloudSession?.access_token){toast('Войдите в аккаунт, чтобы пользоваться сейфом');return}
     $('cloudModal')?.classList.remove('show');lock();modal.classList.add('show');$v('vaultHint').textContent='Загрузка…';$v('vaultOpen').disabled=true;
+    $v('vaultPass').focus();
     try{const row=await fetchRow();exists=!!(row&&row.payload);modal._payload=row?row.payload:'';showLock()}catch(e){$v('vaultHint').textContent='Не удалось открыть сейф: '+e.message}
     $v('vaultOpen').disabled=false};
   $v('vaultOpen').onclick=async()=>{

@@ -43,7 +43,15 @@ try {
   await page.locator('.app').waitFor({ state: 'visible' });
   const openVault = async () => { await page.evaluate(() => document.getElementById('vaultButton').click()); };
   // Создание сейфа.
-  await openVault();
+  const focus = await page.evaluate(async () => {
+    const loading = document.getElementById('vaultButton').onclick();
+    const initial = document.activeElement.id;
+    document.getElementById('vaultClose').focus();
+    await loading;
+    return [initial, document.activeElement.id];
+  });
+  assert(focus[0] === 'vaultPass', 'Opening the vault focuses the password field immediately');
+  assert(focus[1] === 'vaultClose', 'Loading the vault preserves the selected control');
   await page.locator('#vaultPass').waitFor({ state: 'visible' });
   await page.waitForFunction(() => { const b = document.getElementById('vaultOpen'); return b && !b.disabled; });
   await page.fill('#vaultPass', 'short'); await page.fill('#vaultPass2', 'short'); await page.click('#vaultOpen');
