@@ -2612,6 +2612,14 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   .ux-rel{border-inline-start:3px solid var(--ws-accent);padding:4px 8px;margin:6px 0;font-size:13px}
   .ux-graph{display:block;width:100%;height:46px;color:var(--ws-accent);margin:4px 0}
   .ux-task-signal{display:block;width:fit-content;color:var(--ws-accent);font-size:12px;font-weight:600}
+  .day-attention{max-width:960px;margin:0 0 22px;padding:16px;border:1px solid var(--line);border-top:3px solid var(--ws-accent);border-radius:12px;background:var(--ws-tint)}
+  .day-attention h3{margin:0;font-size:20px}.day-attention p{margin:4px 0 0}
+  .day-attention-list{display:grid;gap:6px;margin-top:12px}
+  .day-attention-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;background:var(--ws-surface);overflow-wrap:anywhere}
+  .day-attention-row strong,.day-attention-row small{display:block}
+  .day-attention-when{font-size:12px;font-weight:650;color:var(--ws-accent)}.day-attention-row.is-late .day-attention-when{color:var(--danger,#b44336)}
+  .day-attention-list details summary{cursor:pointer;padding:8px 0;font-weight:600}
+  @media(max-width:700px){.day-attention{padding:10px}.day-attention-row{grid-template-columns:1fr;gap:6px}.day-attention-row button{justify-self:start}}
   @media(max-width:700px){.metrics-grid:has(.ux-graph){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.metrics-grid:has(.ux-graph) .metrics-card{padding:8px;overflow-wrap:anywhere}.metrics-grid:has(.ux-graph) .metrics-description{display:none}.metrics-grid:has(.ux-graph) .metrics-value{font-size:16px;margin:6px 0}.metrics-grid:has(.ux-graph) .metrics-source span{display:none}.ux-graph{height:32px}}
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
@@ -6108,6 +6116,28 @@ function renderMyDay(el,ctx) {
     linkedProjects.set(name,taskRelationBadges(data.find(p=>p.name===name)));
   }
   const dependencies=mine.filter(t=>linkedProjects.get(t.project)?.has(String(t.id)));
+  const attention=[...new Set([...mine,...delegated])].filter(t=>taskDueDays(t)<=1)
+    .sort((a,b)=>dateKey(a.end).localeCompare(dateKey(b.end))||taskDueDays(a)-taskDueDays(b)||workspaceByDate(a,b));
+  const attentionLinks=new Map();
+  for(const name of new Set(attention.map(t=>t.project).filter(Boolean))){
+    const project=data.find(p=>p.name===name),key=projectMapKey(project);
+    for(const {link,direction,name:target} of workspaceRelations(project)){
+      if(!link.task||link.task.project!==key)continue;
+      const id=pinKey(name,link.task.id);
+      if(!attentionLinks.has(id))attentionLinks.set(id,[]);
+      attentionLinks.get(id).push(`${link.planned?'План · ':''}${direction}: ${target}${link.label?' — '+link.label:''}`);
+    }
+  }
+  const attentionRow=t=>{
+    const days=taskDueDays(t),when=days<0?'Просрочено':days===0?'Сегодня':'Завтра';
+    const owner=t.owner||ctx.owners.get(t)?.map(p=>p.name).join(', ')||'Не указан';
+    const next=t.checklist?.find(item=>!item.done&&item.text);
+    const links=attentionLinks.get(pinKey(t.project,t.id));
+    return `<article class="day-attention-row${days<0?' is-late':''}"><div><span class="day-attention-when">${when} · ${esc(t.end)} ${esc(t.crm?.dueTime||'')}</span>
+      <strong>${esc(t.title)}</strong><small>${esc(t.project||'Без проекта')} · Ответственный: ${esc(owner)}</small>
+      ${next?`<small>Следующий пункт: ${esc(next.text)}</small>`:''}${links?`<small>Связь проекта: ${esc(links.join('; '))}</small>`:''}</div>
+      <button class="btn" type="button" data-attention-project="${esc(t.project||'')}" data-attention-id="${esc(t.id)}" aria-label="Открыть задачу: ${esc(t.title)}">Открыть →</button></article>`;
+  };
   const groups = [
     ...(dependencies.length?[['dependencies','Задачи с зависимостями','Связи проектов, привязанные к вашим задачам',dependencies]]:[]),
     ['urgent','Просрочено','Назначенные вам задачи, срок которых уже прошёл',mine.filter(t=>taskPastDue(t))],
@@ -6119,6 +6149,7 @@ function renderMyDay(el,ctx) {
     ['inbox','Без проекта','Открытые личные задачи без привязки к проекту',inbox]
   ];
   const unique=new Set(groups.flatMap(g=>g[3].map(t=>pinKey(t.project,t.id))));
+  for(const t of attention)unique.add(pinKey(t.project,t.id));
   const section = ([key,title,hint,tasks]) => `<section class="myday-card myday-${key}">
     ${workspaceGroupTitle('day-'+key,title,tasks.length,'',hint)}
     ${tasks.length ? `<div class="mytask-list">${tasks.map((t,i)=>workspaceRow(t,ctx,null,key==='control'?ctx.owners.get(t).map(p=>p.name):null,i,key==='dependencies'?linkedProjects.get(t.project).get(String(t.id)):null)).join('')}</div>`:'<p class="mini">Задач в этой группе нет.</p>'}
@@ -6126,9 +6157,15 @@ function renderMyDay(el,ctx) {
   </section>`;
   el.innerHTML = `<div class="ws-heading ws-day-heading"><div><h2>Мой день</h2><div class="mini" title="Одна задача может входить в несколько групп">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})} · Уникальных задач: <span id="dayUnique"></span></div></div>
     <button class="btn" type="button" id="dayNote" aria-controls="qnPop" aria-expanded="${!$('qnPop').hidden}" title="Быстрая заметка">${wsIcon('note')}Заметка</button></div>
+    <section class="day-attention" aria-labelledby="dayAttentionTitle"><h3 id="dayAttentionTitle">Требует внимания · ${attention.length}</h3>
+      ${attention.length?`<p class="mini">Ваши задачи и поручения: просроченные, на сегодня и завтра.</p><div class="day-attention-list">${attention.slice(0,3).map(attentionRow).join('')}${attention.length>3?`<details><summary>Ещё задач: ${attention.length-3}</summary>${attention.slice(3).map(attentionRow).join('')}</details>`:''}</div>`:'<p>Нет просроченных задач и поручений со сроком сегодня или завтра.</p>'}</section>
     <section class="myday-card myday-reminders" id="myDayReminders">${workspaceGroupTitle('day-reminders','Напоминания',dayReminderCount(),'','Вас попросили обновить статус задачи.')}<div class="myday-reminder-list"></div></section>
     ${groups.map(section).join('')}<p class="mini">Одна задача может быть в нескольких группах.</p>`;
   $('myDayReminders').dayTasks=unique;
+  el.querySelector('.day-attention').onclick=e=>{
+    const button=e.target.closest('[data-attention-id]');
+    if(button)openMyDayTask(button.dataset.attentionProject,button.dataset.attentionId);
+  };
   renderDayReminders($('myDayReminders'));
   el.querySelectorAll('[data-day-more]').forEach(b=>b.onclick=()=>{
     const more = [...b.parentElement.querySelectorAll('[data-day-task][hidden]')];
@@ -6960,6 +6997,8 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.28-05',date:'28.12.2026',title:'Фокус при открытии сейфа',items:['Поле мастер-пароля получает фокус сразу. После загрузки сейф больше не переводит курсор обратно во время ввода.']},
+ {v:'2026.12.28-04',date:'28.12.2026',title:'Главное в «Моём дне»',items:['Первый блок показывает просроченные задачи и ближайшие сроки, ответственных, следующий пункт чек-листа и причину связи с проектом.']},
  {v:'2026.12.28-03',date:'28.12.2026',title:'Больше места для списка проектов',items:['На невысоких экранах меню скрывает подписи разделов, оставляя кнопки навигации и больше места для проектов.']},
  {v:'2026.12.28-02',date:'28.12.2026',title:'От задачи к проекту и его показателям',items:['Явные зависимости видны в «Моём дне», на доске и в карточке. Из карточки можно открыть карту связей.','Портфель показывает проекты с просрочками первыми, обзор открывается для чтения.','В метриках появились годовые графики с разрывами для пропусков и полыми точками для неполных месяцев.']},
  {v:'2026.12.28-01',date:'28.12.2026',title:'Индикатор выбранного раздела «Метрики»',items:['У открытых «Метрик» в боковом меню появляется такая же полоска, как у «Моего дня».']},
@@ -7173,10 +7212,11 @@ $('changelogButton').onclick=()=>{$('cloudModal')?.classList.remove('show');moda
   function lock(){key=null;salt=null;dirty=false;clearTimeout(timer);$v('vaultText').value='';$v('vaultPass').value='';$v('vaultPass2').value='';$v('vaultBody').hidden=true;$v('vaultLock').hidden=false;err('')}
   function close(){lock();modal.classList.remove('show')}
   function touch(){clearTimeout(timer);if(key)timer=setTimeout(()=>{if(modal.classList.contains('show')){toast('Сейф заблокирован: долго не было действий');close()}else lock()},IDLE)}
-  function showLock(){mode=exists?'open':'create';$v('vaultBody').hidden=true;$v('vaultLock').hidden=false;$v('vaultPass2Wrap').hidden=exists;$v('vaultOpen').textContent=exists?'Открыть':'Создать сейф';$v('vaultPassLabel').textContent=exists?'Мастер-пароль':'Придумайте мастер-пароль (от 8 символов)';$v('vaultHint').textContent=exists?'Записи зашифрованы в вашем браузере. Мастер-пароль нигде не хранится и не восстанавливается.':'Мастер-пароль нигде не хранится. Если забудете его, записи нельзя будет прочитать — сброса нет.';setTimeout(()=>$v('vaultPass').focus(),30)}
+  function showLock(){mode=exists?'open':'create';$v('vaultBody').hidden=true;$v('vaultLock').hidden=false;$v('vaultPass2Wrap').hidden=exists;$v('vaultOpen').textContent=exists?'Открыть':'Создать сейф';$v('vaultPassLabel').textContent=exists?'Мастер-пароль':'Придумайте мастер-пароль (от 8 символов)';$v('vaultHint').textContent=exists?'Записи зашифрованы в вашем браузере. Мастер-пароль нигде не хранится и не восстанавливается.':'Мастер-пароль нигде не хранится. Если забудете его, записи нельзя будет прочитать — сброса нет.'}
   $v('vaultButton').onclick=async()=>{
     if(!cloudSession?.access_token){toast('Войдите в аккаунт, чтобы пользоваться сейфом');return}
     $('cloudModal')?.classList.remove('show');lock();modal.classList.add('show');$v('vaultHint').textContent='Загрузка…';$v('vaultOpen').disabled=true;
+    $v('vaultPass').focus();
     try{const row=await fetchRow();exists=!!(row&&row.payload);modal._payload=row?row.payload:'';showLock()}catch(e){$v('vaultHint').textContent='Не удалось открыть сейф: '+e.message}
     $v('vaultOpen').disabled=false};
   $v('vaultOpen').onclick=async()=>{
