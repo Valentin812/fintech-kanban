@@ -2623,6 +2623,9 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   .drawer-next h3{margin:0 0 6px;font-size:14px}.drawer-next p{margin:0 0 8px;overflow-wrap:anywhere}
   .drawer-next form{display:flex;flex-wrap:wrap;gap:6px}.drawer-next input{flex:1;min-width:9em}
   .drawer-next [hidden]{display:none}
+  @media(min-width:701px) and (min-height:600px){
+    #drawer .draweractions{position:sticky;bottom:0;z-index:2;background:var(--ws-surface)}
+  }
   @media(max-width:700px){.day-attention{padding:10px}.day-attention-row{grid-template-columns:1fr;gap:6px}.day-attention-row button{justify-self:start}}
   @media(max-width:700px){.metrics-grid:has(.ux-graph){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.metrics-grid:has(.ux-graph) .metrics-card{padding:8px;overflow-wrap:anywhere}.metrics-grid:has(.ux-graph) .metrics-description{display:none}.metrics-grid:has(.ux-graph) .metrics-value{font-size:16px;margin:6px 0}.metrics-grid:has(.ux-graph) .metrics-source span{display:none}.ux-graph{height:32px}}
 </style></head><body>
