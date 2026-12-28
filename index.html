@@ -2604,7 +2604,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   .metrics-months tbody tr:last-child>*{border-bottom:0}
   .metrics-months small{display:block}
   .ux-section-label{grid-column:1/-1;color:var(--ws-muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px 0}
-  @media(min-width:701px) and (max-height:730px){.ux-section-label{font-size:9px;padding-block:0;line-height:1.1}}
+  @media(min-width:701px) and (max-height:800px){.ux-section-label{display:none}}
   .ws-rail .ux-section-label{display:none}
   .ux-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:12px 0}
   .ux-panel{padding:14px;border:1px solid var(--line);border-radius:var(--ws-radius,10px);background:var(--ws-surface);overflow-wrap:anywhere}
@@ -6960,6 +6960,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.28-03',date:'28.12.2026',title:'Больше места для списка проектов',items:['На невысоких экранах меню скрывает подписи разделов, оставляя кнопки навигации и больше места для проектов.']},
  {v:'2026.12.28-02',date:'28.12.2026',title:'От задачи к проекту и его показателям',items:['Явные зависимости видны в «Моём дне», на доске и в карточке. Из карточки можно открыть карту связей.','Портфель показывает проекты с просрочками первыми, обзор открывается для чтения.','В метриках появились годовые графики с разрывами для пропусков и полыми точками для неполных месяцев.']},
  {v:'2026.12.28-01',date:'28.12.2026',title:'Индикатор выбранного раздела «Метрики»',items:['У открытых «Метрик» в боковом меню появляется такая же полоска, как у «Моего дня».']},
  {v:'2026.12.25-02',date:'25.12.2026',title:'Помесячная динамика метрик',items:['Под карточками метрик видны факты ЭР, АКК и задатков за все месяцы выбранного года.','Для задатков видно, сколько дней учтено в неполном месяце; нули и пропуски отображаются по-разному.']},
