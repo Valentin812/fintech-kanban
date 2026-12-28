@@ -84,6 +84,13 @@ try {
   });
   await $('.myday-dependencies .mytask-title').first().click();
   assert.match(await $('#drawerRelations').innerText(),/Зависит от: Бета/);
+  assert.ok(await $('#drawerNextDone').isHidden());
+  await $('#drawerNextInput').fill('Сверить итог');
+  await $('#drawerNextAdd button').click();
+  assert.equal(await $('#drawerNextText').innerText(),'Сверить итог');
+  await $('#drawerNextDone').click();
+  assert.equal(await $('#drawerNextText').innerText(),'Все пункты выполнены.');
+  await $('#checklistItems [data-remove-check="0"]').click();
   await $('#closeDrawer').click();
   const attention=$('.day-attention');
   assert.equal(await $('#taskStream section').first().getAttribute('class'),'day-attention');
@@ -93,6 +100,8 @@ try {
   assert.match(await attention.locator('article').last().innerText(),/Следующий пункт: Шаг 2/);
   await attention.getByRole('button',{name:'Открыть задачу: Итоги за месяц'}).click();
   assert.equal(await $('#dTitle').innerText(),'Итоги за месяц');
+  assert.equal(await $('#drawerNextText').innerText(),'Шаг 2');
+  assert.ok(await $('#drawerNextAdd').isHidden());
   await $('#closeDrawer').click();
   await page.evaluate(()=>{projectMeta.__jarvis__.atlas.projectLinks=[];renderAll()});
   await $('.myday-tabs').getByRole('button',{name:'Календарь',exact:true}).click();
@@ -138,7 +147,9 @@ try {
   assert.match(await fill($('.myday-today .ws-quick')),/25%/);
   await $('.myday-today [data-day-task] .mytask-title').click();
   assert.equal(await $('#dTitle').textContent(),'Итоги за месяц');
-  await $('#checklistItems [data-check="1"]').check();
+  await $('#drawerNextDone').click();
+  assert.ok(await $('#checklistItems [data-check="1"]').isChecked());
+  assert.equal(await $('#drawerNextText').innerText(),'Шаг 3');
   await $('#closeDrawer').click();
   assert.match(await fill($('.myday-today .ws-quick')),/50%/,'My Day reflects checklist changes on close');
   await $('.myday-today .ws-quick').click();
