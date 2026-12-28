@@ -54,7 +54,16 @@ try {
   await page.goto(`${origin}/`);
   await page.locator('.app').waitFor({ state: 'visible' });
 
+  const navIndicator = id => page.locator(id).evaluate(button => {
+    const marker = getComputedStyle(button, '::after');
+    return marker.content !== 'none' && marker.width === '3px';
+  });
+  await page.locator('#dayNav').click();
+  assert.equal(await navIndicator('#dayNav'), true);
+  assert.equal(await navIndicator('#metricsNav'), false);
   await page.locator('#metricsNav').click();
+  assert.equal(await navIndicator('#metricsNav'), true);
+  assert.equal(await navIndicator('#dayNav'), false);
   assert.equal(await page.locator('#metricsView').isVisible(), true);
   assert.equal(await page.locator('#projectHeader').isHidden(), true);
   assert.equal(await page.locator('#metricsView .metrics-card').count(), 3);
@@ -66,6 +75,9 @@ try {
 
   await page.locator('#metricsPeriod').selectOption('month');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('fintech-kanban-metrics')).period), 'month');
+  await page.locator('#myTasksNav').click();
+  assert.equal(await navIndicator('#metricsNav'), false);
+  assert.equal(await navIndicator('#myTasksNav'), true);
   await page.locator('#metricsNav').click();
   assert.equal(await page.locator('#metricsPeriod').inputValue(), 'month');
   assert.ok(await page.locator('#metricsView').textContent().then(text => text.includes('Плановые ориентиры из Excel не показываются как статистика')));

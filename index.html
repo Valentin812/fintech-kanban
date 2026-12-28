@@ -4361,6 +4361,7 @@ function openPersonalSection(section){
 }
 function syncWorkspace(){
   const personal=activeView==='mytasks',section=personalSection();
+  $('metricsNav').setAttribute('aria-pressed',String(activeView==='metrics'));
   for(const key of ['day','mytasks','delegated']){
     const b=$(key==='mytasks'?'myTasksNav':key+'Nav');
     b.classList.toggle('active',key===section);b.setAttribute('aria-pressed',String(key===section));
@@ -6839,6 +6840,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.28-01',date:'28.12.2026',title:'Индикатор выбранного раздела «Метрики»',items:['У открытых «Метрик» в боковом меню появляется такая же полоска, как у «Моего дня».']},
  {v:'2026.12.25-02',date:'25.12.2026',title:'Помесячная динамика метрик',items:['Под карточками метрик видны факты ЭР, АКК и задатков за все месяцы выбранного года.','Для задатков видно, сколько дней учтено в неполном месяце; нули и пропуски отображаются по-разному.']},
  {v:'2026.12.25-01',date:'25.12.2026',title:'Фактические показатели из CRM',items:['Экран «Метрики» загружает ЭР, АКК и задатки из BI через CRM.','Можно выбрать дату, увидеть покрытие периода и сравнить два полных периода. ЭР и АКК доступны помесячно.']},
  {v:'2026.12.24-08',date:'24.12.2026',title:'Метрики ЭР, АКК и задатков',items:['В боковом меню рядом с календарём появился отдельный экран «Метрики».','Экран подготовлен для фактической статистики по ЭР, АКК и задаткам с переключением года и периода: день, неделя, месяц, год.','Плановые ориентиры не выдаются за факт; пока источник статистики не подключён, показывается «Нет данных».']},
