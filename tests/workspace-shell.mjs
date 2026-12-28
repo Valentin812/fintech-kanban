@@ -85,6 +85,15 @@ try {
   await $('.myday-dependencies .mytask-title').first().click();
   assert.match(await $('#drawerRelations').innerText(),/Зависит от: Бета/);
   await $('#closeDrawer').click();
+  const attention=$('.day-attention');
+  assert.equal(await $('#taskStream section').first().getAttribute('class'),'day-attention');
+  assert.deepEqual(await attention.locator('article strong').allTextContents(),['Сверить показатели','Проверить протокол','Итоги за месяц']);
+  assert.match(await attention.locator('article').first().innerText(),/Связь проекта: Зависит от: Бета — Проверка/);
+  assert.match(await attention.locator('article').nth(1).innerText(),/Ответственный: Анна, Борис/);
+  assert.match(await attention.locator('article').last().innerText(),/Следующий пункт: Шаг 2/);
+  await attention.getByRole('button',{name:'Открыть задачу: Итоги за месяц'}).click();
+  assert.equal(await $('#dTitle').innerText(),'Итоги за месяц');
+  await $('#closeDrawer').click();
   await page.evaluate(()=>{projectMeta.__jarvis__.atlas.projectLinks=[];renderAll()});
   await $('.myday-tabs').getByRole('button',{name:'Календарь',exact:true}).click();
   await $('#agenda[open] [data-day="0"]').waitFor();
