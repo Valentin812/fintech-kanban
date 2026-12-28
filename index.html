@@ -2603,6 +2603,16 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   .metrics-months th:first-child{text-align:left}
   .metrics-months tbody tr:last-child>*{border-bottom:0}
   .metrics-months small{display:block}
+  .ux-section-label{grid-column:1/-1;color:var(--ws-muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px 0}
+  @media(min-width:701px) and (max-height:730px){.ux-section-label{font-size:9px;padding-block:0;line-height:1.1}}
+  .ws-rail .ux-section-label{display:none}
+  .ux-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:12px 0}
+  .ux-panel{padding:14px;border:1px solid var(--line);border-radius:var(--ws-radius,10px);background:var(--ws-surface);overflow-wrap:anywhere}
+  .ux-panel h3{margin:0 0 6px;font-size:15px}.ux-panel p{margin:4px 0;white-space:pre-line}
+  .ux-rel{border-inline-start:3px solid var(--ws-accent);padding:4px 8px;margin:6px 0;font-size:13px}
+  .ux-graph{display:block;width:100%;height:46px;color:var(--ws-accent);margin:4px 0}
+  .ux-task-signal{display:block;width:fit-content;color:var(--ws-accent);font-size:12px;font-weight:600}
+  @media(max-width:700px){.metrics-grid:has(.ux-graph){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.metrics-grid:has(.ux-graph) .metrics-card{padding:8px;overflow-wrap:anywhere}.metrics-grid:has(.ux-graph) .metrics-description{display:none}.metrics-grid:has(.ux-graph) .metrics-value{font-size:16px;margin:6px 0}.metrics-grid:has(.ux-graph) .metrics-source span{display:none}.ux-graph{height:32px}}
 </style></head><body>
 <div class="auth-screen show" id="authScreen"><div class="auth-card"><div class="auth-brand">FinTech Kanban<span>Центр управления проектами и задачами</span></div><div class="auth-tabs"><button class="auth-tab active" id="authLoginTab" type="button">Вход</button><button class="auth-tab" id="authSignupTab" type="button">Регистрация</button></div><h2 id="authHeading">С возвращением</h2><p class="auth-description" id="authDescription">Войди, чтобы открыть свои проекты и задачи.</p><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов"></div><button class="btn primary auth-submit" id="authSubmit" type="button">Войти</button><button class="btn auth-submit" id="authReset" type="button" style="margin-top:10px">Забыли пароль?</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-foot">Ваши данные доступны только в вашей учётной записи.</div></div></div>
 <div id="workspaceMenu" popover></div>
@@ -2623,11 +2633,13 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
 <aside class="sidebar">
   <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2878f0"/><rect x="6.5" y="7" width="5" height="13" rx="1.6" fill="#fff"/><rect x="13.5" y="7" width="5" height="8" rx="1.6" fill="#fff" fill-opacity=".85"/><rect x="20.5" y="7" width="5" height="18" rx="1.6" fill="#fff" fill-opacity=".7"/></svg><span>Канбан</span><button id="navFold" type="button" aria-expanded="true" aria-label="Свернуть меню"></button></div>
   <nav class="myday-tabs" aria-label="Рабочее пространство">
+    <span class="ux-section-label">Работа</span>
     <button class="btn" type="button" id="dayNav" data-my-day="yes">Мой день <span id="dayCount" role="img" title="Напоминания" hidden></span></button>
     <button class="btn" type="button" id="calendarNav" aria-haspopup="dialog" aria-controls="agenda" title="Календарь: встречи, сроки задач и занятость коллег">Календарь</button>
-    <button class="btn" type="button" id="metricsNav" data-view="metrics" title="Статистика ЭР, АКК и задатков">Метрики</button>
     <button class="btn" type="button" id="myTasksNav" data-my-day="no">Мои задачи <span id="myTasksCount"></span></button>
     <button class="btn" type="button" id="delegatedNav" data-my-delegated="yes" title="Порученные мной"><span class="ws-nav-long">Порученные мной</span><span class="ws-nav-short">Поручения</span> <span id="delegatedCount"></span></button>
+    <span class="ux-section-label">Аналитика</span>
+    <button class="btn" type="button" id="metricsNav" data-view="metrics" title="Статистика ЭР, АКК и задатков">Метрики</button>
   </nav>
   <button class="sidebar-inbox" id="standaloneNav" data-view="inbox" hidden style="display:none">Задачи без проектов <span id="standaloneCount"></span></button>
   <div class="sidehead"><span>ПРОЕКТЫ</span><div class="side-actions"><button id="newProject" title="Создать проект" aria-label="Создать проект">＋</button><button id="exportBtn" title="Экспорт данных">↥</button><button id="importBtn" title="Импорт задач из JSON">↧</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="projectToTask" title="Преобразовать выбранный проект в задачу">⇢</button><button id="deleteProject" title="Удалить выбранный проект" aria-label="Удалить выбранный проект"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 10v6M14 10v6"/></svg></button></div></div>
@@ -2678,6 +2690,7 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
 <div class="modal" id="cloudChoiceModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudChoiceTitle"><h3 id="cloudChoiceTitle">Данные уже есть в облаке</h3><p id="cloudChoiceDescription" class="mini" style="margin:0 0 16px;line-height:1.6">Выбери, какую версию проектов и задач использовать. Это заменит данные только на выбранной стороне.</p><div style="display:grid;gap:10px"><button class="btn primary" id="cloudUseRemote" style="padding:12px;text-align:left">Загрузить из облака <span style="display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:4px">Открыть облачную версию на этом устройстве</span></button><button class="btn" id="cloudUseLocal" style="padding:12px;text-align:left">Сохранить текущие данные в облако <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Заменить облачную версию данными этого браузера</span></button><button class="btn" id="cloudStartClean" hidden style="padding:12px;text-align:left">Начать с чистого Kanban <span style="display:block;font-size:12px;color:#788397;margin-top:4px">Создать пустую доску без демонстрационных задач</span></button><button class="btn" id="cloudChoiceCancel">Не сейчас</button></div></div></div><div class="modal" id="cloudModal"><div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><h3 id="cloudTitle">Аккаунт</h3><div id="cloudAccountSummary" class="cloud-account-summary" hidden></div><p id="cloudIntro" class="mini">Войди в аккаунт, чтобы открыть свою доску на любом устройстве. Изменения синхронизируются автоматически.</p><div class="field" id="cloudEmailField"><label for="cloudEmail">Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="you@example.com"></div><div class="field" id="cloudPasswordField"><label for="cloudPassword">Пароль</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов"></div><div id="cloudStatus" class="mini" style="min-height:20px;margin:8px 0;color:#64748b"></div><div class="cloud-actions"><button class="btn primary" id="cloudLogin">Войти</button><button class="btn" id="cloudSignup">Создать аккаунт</button></div><div class="cloud-extra-actions"><section class="cloud-action-group" id="cloudIntegrationGroup"><div class="cloud-group-title">Интеграции</div><button class="btn" id="telegramLinkButton" hidden>Подключить Telegram</button><button class="btn" id="crmConnectButton" type="button">Подключить внешнюю CRM</button></section><section class="cloud-action-group cloud-security-group" id="cloudSecurityGroup"><div class="cloud-group-title">Безопасность и сеансы</div><button class="btn" id="cloudLogout" hidden>Выйти на этом устройстве</button><button class="btn danger" id="cloudLogoutAll" hidden>Завершить сеансы на других устройствах</button></section><section class="cloud-action-group" id="cloudAdminGroup" hidden><div class="cloud-group-title">Администрирование</div><button class="btn" id="adminUsersButton">Пользователи</button></section></div><div id="telegramLinkStatus" class="mini" style="margin-top:10px;overflow-wrap:anywhere"></div></div></div><div class="modal" id="adminModal"><div class="modalcard admin-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="admin-head"><h3 id="adminTitle">Пользователи</h3><button class="close" id="adminClose" aria-label="Закрыть">×</button></div><p class="mini admin-note">Заблокированный пользователь не сможет войти и отправлять уведомления. Его доска сохраняется, разблокировать можно в любой момент. Назначать и снимать администраторов может только владелец.</p><div id="adminStatus" class="mini admin-status"></div><div id="adminUsersList" class="admin-users"></div></div></div><div class="overlay" id="overlay"></div><aside class="drawer" id="drawer"><div class="drawerhead"><div style="flex:1"><div class="drawer-project-row"><div class="crumb" id="dProject"></div><button class="btn drawer-project-select" id="standaloneToProject" type="button" hidden>Выбрать проект…</button><button class="btn" id="requestTaskStatus" type="button" hidden>Запросить статус</button></div><h2 id="dTitle" contenteditable="plaintext-only" spellcheck="false" title="Нажмите, чтобы изменить название" role="textbox" aria-label="Название задачи"></h2></div><button class="close" id="closeDrawer">×</button></div>
 <div class="twocol"><div class="field"><label>Колонка</label><select id="dStatus"><option>Очередь</option><option>В работе</option><option>На анализе</option><option>Готово</option></select></div><div class="field owner-field"><label>Ответственный</label><input id="dOwner" placeholder="ФИО"><div id="dOwnerSuggestions" class="mention-menu" hidden></div><div class="mention-help">Начни вводить имя и выбери участника из списка. Можно указать несколько человек через запятую; @ тоже работает.</div></div></div>
 <div class="twocol"><div class="field"><label>Дата начала</label><input id="dStart" placeholder="дд.мм.гггг"></div><div class="field"><label>Срок</label><input id="dEnd" placeholder="дд.мм.гггг"></div></div>
+<section id="drawerRelations" class="ux-panel" hidden></section>
 <div class="field priority-field"><label for="dPriority">Приоритет</label><select id="dPriority"></select></div>
 <div class="field"><label>Описание</label><textarea id="dDescription" placeholder="Описание задачи"></textarea></div>
 <div id="dRelatedTasks" hidden></div>
@@ -3046,6 +3059,11 @@ function renderBoard(){statuses=projectStatuses().filter(s=>s!=='Готово');
  $('board').innerHTML=statuses.map(st=>{let arr=filtered.filter(t=>t.status===st);if(sort==='source')arr.sort((a,b)=>(a.order??Number.MAX_SAFE_INTEGER)-(b.order??Number.MAX_SAFE_INTEGER));return `<div class="column" data-status="${st}"><div class="colhead"><span class="col-grip" title="Перетащите мышью, чтобы переставить колонку" aria-hidden="true">⠿</span><span class="dot"></span><button class="colname-edit" data-rename-status="${st}" title="Переименовать колонку">${esc(statusLabel(st))} </button><span class="colcount">${arr.length}</span>${arr.length?`<button class="plus" data-add="${st}" title="Добавить задачу">+</button>`:''}${defaultStatuses().includes(st)?'':`<button class="plus delete-status" data-delete-status="${esc(st)}" title="Удалить пустую колонку">×</button>`}</div><div class="cards" data-drop="${st}">${arr.map(t=>`<article class="task ${selectedId===t.id?'selected':''}" draggable="true" data-id="${t.id}"><div class="task-order-controls"><span class="task-grip" title="Перетащите карточку, чтобы изменить порядок">⠿</span></div><div class="tasktitle">${t.crm&&t.important&&taskPriority(t)!==5?'<span title="Важная для меня">🔥</span> ':''}${esc(t.title)}</div>${t.owner?`<div class="meta"><span>${esc(t.owner)}</span></div>`:''}${p.tasks.some(x=>String(x.parent||'')===String(t.id))?`<div class="subtask-list">${p.tasks.filter(x=>String(x.parent||'')===String(t.id)).map(x=>`<button class="subtask-link" data-open-subtask="${x.id}">↳ ${esc(x.title)}${x.owner?`<span class="subtask-meta" data-sub-owner>${esc(x.owner)}</span>`:''}${x.end?`<span class="subtask-meta ${!taskClosed(x)&&taskPastDue(x)?'late':''}" data-sub-due>до ${dueLabel(x)}</span>`:''}</button>`).join('')}</div>`:''}<button class="subtask-add" data-add-subtask="${t.id}">＋ подзадача</button><div class="meta">${priorityButton(t)}${t.end?`<span class="date ${isDayTaskOpen(t)&&taskPastDue(t)?'late':''}">до ${dueLabel(t)}</span>`:''}<span class="owner"><button class="pin-btn${isPinned(activeProject,t.id)?' on':''}" type="button" data-pin-task="${t.id}" aria-pressed="${isPinned(activeProject,t.id)}" aria-label="${isPinned(activeProject,t.id)?'Открепить задачу':'Закрепить задачу в «Моих задачах»'}" title="${isPinned(activeProject,t.id)?'Открепить':'Закрепить в «Моих задачах»'}">📌</button>${t.comment?`<button class="comment-peek-btn" type="button" data-comment-peek="${t.id}" aria-label="Комментарии: ${commentEntries(t.comment).length}" title="">💬 ${commentEntries(t.comment).length}</button>`:''}</span></div></article>`).join('')||'<div class="empty">Нет задач</div>'}</div><button class="add" data-add="${st}">＋ Добавить задачу</button></div>`}).join('')+`<button class="add-status" id="addStatus">＋ Добавить колонку</button>`;
 document.querySelectorAll('[data-add-subtask]').forEach(b=>b.onclick=e=>{e.stopPropagation();const parentId=Number(b.dataset.addSubtask);const parent=active().tasks.find(t=>t.id===parentId);if(!parent)return;const row=document.createElement('div');row.className='subtask-inline-editor';row.innerHTML='<input type="text" class="subtask-inline-input" placeholder="Название подзадачи…" autocomplete="off"><button type="button" class="subtask-inline-save">Добавить</button><button type="button" class="subtask-inline-cancel" aria-label="Отмена" title="Отмена">×</button>';b.insertAdjacentElement('beforebegin',row);b.hidden=true;const input=row.querySelector('input');let closed=false;const finish=()=>{if(closed)return;closed=true;document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',globalEsc,true);row.remove();b.hidden=false;};const outside=e=>{if(!row.contains(e.target)){if(input.value.trim())create();else finish();}};const globalEsc=e=>{if(e.key==='Escape'&&row.isConnected){e.preventDefault();e.stopPropagation();finish();}};document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',globalEsc,true);const create=()=>{const title=input.value.trim();if(!title){input.focus();return;}const child={id:Math.max(0,...data.flatMap(p=>p.tasks.map(t=>Number(t.id)||0)))+1,title,start:todayRu(),end:'',status:parent.status,description:'',owner:'',comment:'',link:'',mt:'',parent:String(parent.id)};finish();active().tasks.push(child);save();renderAll();};row.querySelector('.subtask-inline-save').onclick=create;row.querySelector('.subtask-inline-cancel').onclick=finish;input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();create();}if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();finish();}});row.querySelector('.subtask-inline-save').addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();finish();}});input.focus();});
 document.querySelectorAll('[data-open-subtask]').forEach(b=>{b.draggable=false;b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const childId=Number(b.dataset.openSubtask);openTask(childId);},true)});
+const relationBadges=taskRelationBadges(p);
+for(const card of $('board').querySelectorAll('article.task[data-id]')){
+  const labels=relationBadges.get(card.dataset.id);
+  if(labels)card.querySelector('.tasktitle').insertAdjacentHTML('afterend',`<small class="ux-task-signal">${esc(labels.join(' · '))}</small>`);
+}
 document.querySelectorAll('[data-id]').forEach(el=>{
  const priority=el.querySelector('.priority-button');
  if(priority)priority.onclick=e=>{
@@ -3149,13 +3167,84 @@ function projectPriority(p){
   const n=projectMeta.__projectPriorities__?.[projectMapKey(p)];
   return priorityLevels.includes(n)?n:0;
 }
-function renderOverview(){
+// Тип связи относится к проектам. Привязанная задача объясняет связь,
+// но не означает, что другая задача завершена или блокирует запуск.
+function workspaceRelations(project){
+  const links=projectMeta.__jarvis__?.atlas?.projectLinks;
+  if(!project||!Array.isArray(links)||!links.length)return [];
+  const key=projectMapKey(project);
+  if(!key)return [];
+  const visible=new Map(data.filter(p=>projectMapKey(p)).map(p=>[projectMapKey(p),p]));
+  const rows=[];
+  for(const link of links){
+    if(!link||link.from===link.to||!['needs','shared','flow'].includes(link.type))continue;
+    const outgoing=link.from===key;
+    if(!outgoing&&link.to!==key)continue;
+    const other=visible.get(outgoing?link.to:link.from);
+    const name=other?.name||(outgoing&&!link.to&&link.external);
+    if(!name)continue;
+    const direction=link.type==='needs'?(outgoing?'Зависит от':'От проекта зависит'):
+      link.type==='flow'?(outgoing?'Передаёт данные в':'Получает данные из'):'Связан с';
+    rows.push({link,name,direction,other});
+  }
+  return rows;
+}
+function relationSummary({link,name,direction,other},index){
+  const url=atlasUrl(link.source);
+  return `<div class="ux-rel">${link.planned?'План · ':''}${direction}: ${other?`<button class="smallbtn" data-related-project="${index}">${esc(name)} →</button>`:`<strong>${esc(name)}</strong>`}${link.label?' · '+esc(link.label):''}${url?` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Источник ↗</a>`:''}</div>`;
+}
+function wireRelatedProjects(root,relations){
+  root.querySelectorAll('[data-related-project]').forEach(button=>button.onclick=()=>{
+    const project=relations[Number(button.dataset.relatedProject)]?.other;
+    if(!project||!data.includes(project))return;
+    if($('drawer').classList.contains('open'))closeDrawerSafely();
+    if($('drawer').classList.contains('open'))return;
+    activeProject=project.name;switchView('overview');renderAll();
+  });
+}
+function taskRelationBadges(project){
+  const byTask=new Map();
+  for(const {link,name,direction} of workspaceRelations(project)){
+    if(link.planned||link.type!=='needs'||!link.task||link.task.project!==projectMapKey(project))continue;
+    const id=String(link.task.id);
+    if(!byTask.has(id))byTask.set(id,[]);
+    byTask.get(id).push(direction+': '+name);
+  }
+  return byTask;
+}
+function renderOverview(edit=false){
   const m=getMeta(),project=active();
   const fields=[['projectDescription','Описание проекта','Что делаем, для кого и в каком контуре?'],['projectEssence','Суть и цель','Какую проблему решаем и зачем?'],['expectedResult','Ожидаемый результат','Что должно измениться после реализации?'],['keyMetrics','Ключевые показатели','Например: выручка, количество операций, охват сети, конверсия, затраты.'],['currentFocus','Текущий фокус','На чём команда сосредоточена сейчас?']];
-  $('overviewView').innerHTML=`<div class="overview-head"><div><h3>Обзор проекта</h3><div class="mini">Паспорт проекта «${esc(activeProject)}». Заполни ключевую информацию — она сохранится в этом браузере.</div></div><button class="btn primary" id="saveProjectOverview">Сохранить обзор</button></div>
+  if(!edit){
+    const node=atlasModel([],false,true).products.find(n=>n.row?.p?.name===project.name);
+    const late=node?.open.filter(a=>taskPastDue(a.t)).length||0;
+    const links=workspaceRelations(project);
+    const boundTasks=new Map();
+    for(const edges of node?.edges.values()||[]){
+      for(const {a} of edges)if(a.bound)boundTasks.set(a.projectLink,a.bound);
+    }
+    const info=(title,value)=>`<section class="ux-panel"><h3>${title}</h3><p>${esc(value||'Не указано')}</p></section>`;
+    $('overviewView').innerHTML=`<div class="overview-head"><div><h3>Обзор проекта</h3><div class="mini">${esc(project.name)}</div></div><button class="btn" id="editProjectOverview">Редактировать обзор</button></div>
+      <div class="ux-summary">${info('Цель',m.projectEssence||m.projectDescription)}${info('Текущий фокус',m.currentFocus)}${info('Ближайший этап',node?.nextMilestone?`${node.nextMilestone.title} · ${atlasDateText(node.nextMilestone.day)}`:'Нет предстоящего этапа с датой')}</div>
+      <section class="ux-panel"><h3>Что требует внимания</h3><p>Просроченных задач: ${late}</p>${links.map((r,i)=>{
+        const bound=boundTasks.get(r.link);
+        return relationSummary(r,i)+(bound?`<button class="smallbtn" data-relation-task="${i}">Задача: ${esc(bound.title)} →</button>`:'');
+      }).join('')||'<p class="mini">Явные связи пока не указаны.</p>'}<button class="btn" id="overviewRelations">Связи проекта →</button></section>
+      <div class="ux-summary">${info('Ожидаемый результат',m.expectedResult)}${info('Ключевые показатели',m.keyMetrics)}${m.projectDescription&&m.projectEssence?info('Описание',m.projectDescription):''}</div>`;
+    $('editProjectOverview').onclick=()=>renderOverview(true);
+    wireRelatedProjects($('overviewView'),links);
+    $('overviewView').querySelectorAll('[data-relation-task]').forEach(b=>b.onclick=()=>{
+      const task=boundTasks.get(links[Number(b.dataset.relationTask)].link);
+      openMyDayTask(task.project,task.t.id);
+    });
+    $('overviewRelations').onclick=()=>openProjectGraph(project);
+    return;
+  }
+  $('overviewView').innerHTML=`<div class="overview-head"><div><h3>Редактирование обзора</h3><div class="mini">Паспорт проекта «${esc(activeProject)}»</div></div><button class="btn" id="cancelProjectOverview">Назад</button><button class="btn primary" id="saveProjectOverview">Сохранить обзор</button></div>
     <label for="projectPriority">Мой приоритет проекта</label> <select class="btn" id="projectPriority"><option value="0">Не указан</option>${priorityOptions}</select>
     <div class="overview-grid">${fields.map(([key,label,placeholder])=>`<label class="overview-field"><span>${label}</span><textarea data-overview-field="${key}" placeholder="${placeholder}">${esc(m[key])}</textarea></label>`).join('')}</div><div class="overview-note">Задачи, сроки и материалы остаются в своих разделах. Здесь хранится общий контекст проекта.</div>`;
   const select=$('projectPriority');
+  $('cancelProjectOverview').onclick=()=>renderOverview();
   select.value=String(projectPriority(project));
   select.onchange=()=>{
     if(active()!==project)return;
@@ -4260,7 +4349,7 @@ function resetWorkspace(){
   workspace.board=false;workspace.aside=null;workspace.folded.clear();
   clearTimeout(autosaveTimer);drawerSnapshot=null;selectedId=selectedStandaloneId=null;
   $('drawer').classList.remove('open');$('overlay').classList.remove('show');
-  $('newComment').value='';$('dRelatedTasks').replaceChildren();$('crmInfo')?.remove();
+  $('newComment').value='';$('dRelatedTasks').replaceChildren();$('drawerRelations').replaceChildren();$('drawerRelations').hidden=true;$('crmInfo')?.remove();
   closeStandaloneTaskCreate();$('standaloneProject').replaceChildren();
   document.querySelectorAll('.move-modal-backdrop').forEach(el=>el.querySelector('.move-modal-cancel')?.click());
   $('workspaceMenu').hidePopover();$('workspaceMenu').onclick=null;
@@ -6014,7 +6103,13 @@ function renderMyDay(el,ctx) {
   const myUnassigned=all.filter(t=>!t.crm&&t.delegatedBy===cloudSession?.user?.id&&!t.owner&&!t.assigneeId&&!t.assignees?.length&&isDayTaskOpen(t)&&!hidden.has(pinKey(t.project,t.id)));
   const priorities=[...new Set([...mine,...inbox,...myUnassigned])].filter(t=>taskPriority(t)>=4)
     .sort((a,b)=>taskPriority(b)-taskPriority(a)||workspaceByDate(a,b));
+  const linkedProjects=new Map();
+  for(const name of new Set(mine.map(t=>t.project).filter(Boolean))){
+    linkedProjects.set(name,taskRelationBadges(data.find(p=>p.name===name)));
+  }
+  const dependencies=mine.filter(t=>linkedProjects.get(t.project)?.has(String(t.id)));
   const groups = [
+    ...(dependencies.length?[['dependencies','Задачи с зависимостями','Связи проектов, привязанные к вашим задачам',dependencies]]:[]),
     ['urgent','Просрочено','Назначенные вам задачи, срок которых уже прошёл',mine.filter(t=>taskPastDue(t))],
     ['today','Сегодня','Ваши задачи до конца сегодняшнего дня',mine.filter(t=>taskDueDays(t)===0)],
     ['new','Новое мне','Сначала непросмотренные задачи из CRM (синяя точка) и изменения (оранжевая), затем задачи в очереди. Срок не обязателен.',dayIncoming(ctx)],
@@ -6026,7 +6121,7 @@ function renderMyDay(el,ctx) {
   const unique=new Set(groups.flatMap(g=>g[3].map(t=>pinKey(t.project,t.id))));
   const section = ([key,title,hint,tasks]) => `<section class="myday-card myday-${key}">
     ${workspaceGroupTitle('day-'+key,title,tasks.length,'',hint)}
-    ${tasks.length ? `<div class="mytask-list">${tasks.map((t,i)=>workspaceRow(t,ctx,null,key==='control'?ctx.owners.get(t).map(p=>p.name):null,i)).join('')}</div>`:'<p class="mini">Задач в этой группе нет.</p>'}
+    ${tasks.length ? `<div class="mytask-list">${tasks.map((t,i)=>workspaceRow(t,ctx,null,key==='control'?ctx.owners.get(t).map(p=>p.name):null,i,key==='dependencies'?linkedProjects.get(t.project).get(String(t.id)):null)).join('')}</div>`:'<p class="mini">Задач в этой группе нет.</p>'}
     ${tasks.length>5?`<button type="button" class="btn" data-day-more>Показать ещё · ${tasks.length-5}</button>`:''}
   </section>`;
   el.innerHTML = `<div class="ws-heading ws-day-heading"><div><h2>Мой день</h2><div class="mini" title="Одна задача может входить в несколько групп">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})} · Уникальных задач: <span id="dayUnique"></span></div></div>
@@ -6091,7 +6186,7 @@ function workspaceDate(t,due,done){
     workspaceDateFormat.format(date).replace(/\.$/,''):t.end;
   return (!done&&due===0?'Сегодня':!done&&due===1?'Завтра':short)+(t.crm?.dueTime?', '+t.crm.dueTime:'');
 }
-function workspaceRow(t,ctx,reminders,people,dayIndex){
+function workspaceRow(t,ctx,reminders,people,dayIndex,relations){
   const day=dayIndex!==undefined,board=workspace.board&&!day;
   const project=t.project,id=esc(t.id),pr=esc(project),key=pinKey(project,t.id),done=taskClosed(t);
   const due=taskDueDays(t),late=!done&&due<0,urgent=!done&&due<=0;
@@ -6118,7 +6213,8 @@ function workspaceRow(t,ctx,reminders,people,dayIndex){
       <div class="mytask-meta${day?' mini':''}"><span class="ws-project" title="${pr||'Без проекта'}" style="--ws-color:${workspaceColor(project)}">${pr||'Без проекта'}</span>
         ${(day||people)&&t.crm?.id?`<span class="crm-badge">CRM №${esc(t.crm.id)}</span>`:''}
         ${rem?`<span class="mytask-badge-reminder" title="Просят отчитаться${reminderSender(rem)?': '+esc(reminderSender(rem)):''}">${wsIcon('bell')}Просят отчитаться</span>`:''}
-        ${t.source==='telegram'?'<span>из Telegram</span>':''}
+         ${t.source==='telegram'?'<span>из Telegram</span>':''}
+         ${relations?.length?`<span class="ux-task-signal">${esc(relations.join(' · '))}</span>`:''}
         ${done&&t.completedAt?`<span>завершено ${esc(fmtDone(t.completedAt))}</span>`:''}
         ${day&&!people&&t.crm?.requester?`<span class="ws-others ws-requester" title="От ${esc(t.crm.requester)}">От ${esc(t.crm.requester)}</span>`:''}
         ${others.length&&(day||!people||others.length>1||board)?`<span class="ws-others" title="${esc(others.join(', '))}">${people?'Ответственный':'вместе с'}: ${esc(others.join(', '))}</span>`:''}
@@ -6490,18 +6586,27 @@ function renderHomeDashboard(){
  const due=new Map(openTasks.map(t=>[t,taskDueDays(t,now)]));
  const overdue=openTasks.filter(t=>due.get(t)<0),soon=openTasks.filter(t=>due.get(t)>=0&&due.get(t)<=7);
  const dueTasks=[...overdue,...soon].sort((a,b)=>due.get(a)-due.get(b)||dateKey(a.end).localeCompare(dateKey(b.end))).slice(0,8);
- const projectStats=data.map(p=>{const tasks=(p.tasks||[]).filter(t=>!t.parent&&!t.crm?.gone);const done=tasks.filter(taskClosed).length;return {name:p.name,total:tasks.length,done,pct:tasks.length?Math.round(done/tasks.length*100):0,open:tasks.length-done}}).sort((a,b)=>b.open-a.open).slice(0,8);
+ const projectStats=data.map(p=>{
+   const tasks=(p.tasks||[]).filter(t=>!t.parent&&!t.crm?.gone);
+   const done=tasks.filter(taskClosed).length,late=tasks.filter(t=>isDayTaskOpen(t)&&taskPastDue(t)).length;
+   return {name:p.name,total:tasks.length,done,pct:tasks.length?Math.round(done/tasks.length*100):0,open:tasks.length-done,late};
+ }).sort((a,b)=>b.late-a.late||b.open-a.open);
  const escTxt=x=>esc(String(x||''));
  const dayLabel=t=>due.get(t)<0?'Просрочено':due.get(t)===0?'Сегодня':new Date(dateKey(t.end)+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
- el.innerHTML=`<div class="home-welcome"><div><h2>Главная</h2><p>Обзор проектов и ближайших задач</p></div><div class="home-actions"><button class="btn" id="homeOpenProjects">Все проекты</button><button class="btn primary" id="homeQuickTask">＋ Новая задача</button></div></div><div class="home-stats"><div class="home-stat"><div class="home-stat-label">Проекты</div><div class="home-stat-value">${data.length}</div><div class="home-stat-note">В текущем портфеле</div></div><div class="home-stat"><div class="home-stat-label">Активные задачи</div><div class="home-stat-value">${openTasks.length}</div><div class="home-stat-note">По всем проектам</div></div><div class="home-stat"><div class="home-stat-label">Срок на 7 дней</div><div class="home-stat-value">${soon.length}</div><div class="home-stat-note">Незавершённые задачи</div></div><div class="home-stat home-stat-action" role="button" tabindex="0" data-home-overdue title="Показать просроченные задачи"><div class="home-stat-label">Просрочено</div><div class="home-stat-value">${overdue.length}</div><div class="home-stat-note">По всем проектам</div></div></div><div class="home-columns"><div><section class="home-panel"><div class="home-panel-head"><div><h3>Сроки и фокус</h3><small>Просроченные и ближайшие задачи</small></div><button class="smallbtn" id="homeShowAllTasks">Все задачи</button></div>
+ el.innerHTML=`<div class="home-welcome"><div><h2>Все проекты</h2><p>Обзор портфеля и ближайших задач</p></div><div class="home-actions"><button class="btn" id="homeOpenProjects">Карта проектов</button><button class="btn primary" id="homeQuickTask">＋ Новая задача</button></div></div><div class="home-stats"><div class="home-stat"><div class="home-stat-label">Проекты</div><div class="home-stat-value">${data.length}</div><div class="home-stat-note">В текущем портфеле</div></div><div class="home-stat"><div class="home-stat-label">Активные задачи</div><div class="home-stat-value">${openTasks.length}</div><div class="home-stat-note">По всем проектам</div></div><div class="home-stat"><div class="home-stat-label">Срок на 7 дней</div><div class="home-stat-value">${soon.length}</div><div class="home-stat-note">Незавершённые задачи</div></div><div class="home-stat home-stat-action" role="button" tabindex="0" data-home-overdue title="Показать просроченные задачи"><div class="home-stat-label">Просрочено</div><div class="home-stat-value">${overdue.length}</div><div class="home-stat-note">По всем проектам</div></div></div><div class="home-columns"><div><section class="home-panel"><div class="home-panel-head"><div><h3>Сроки и фокус</h3><small>Просроченные и ближайшие задачи</small></div><button class="smallbtn" id="homeShowAllTasks">Все задачи</button></div>
  ${dueTasks.length?dueTasks.map(t=>`<div class="home-task" data-home-task="${escTxt(t.id)}" data-home-project="${escTxt(t.project)}"><span class="home-task-dot ${due.get(t)<0?'overdue':'soon'}"></span><div class="home-task-main"><div class="home-task-title">${escTxt(t.title)}</div><div class="home-task-meta">${escTxt(t.project||'Без проекта')} · ${escTxt(t.owner||'Без ответственного')}</div></div><div class="home-task-date">${escTxt([dayLabel(t),t.crm?.dueTime].filter(Boolean).join(' · '))}</div></div>`).join(''):'<div class="home-empty">Нет просроченных задач и сроков на ближайшую неделю 🎉</div>'}</section></div>
- <div><section class="home-panel"><div class="home-panel-head"><div><h3>Портфель проектов</h3><small>По количеству незавершённых задач</small></div></div>${projectStats.length?projectStats.map(p=>`<div class="home-project-row" data-home-project-row="${escTxt(p.name)}"><div class="home-project-top"><div class="home-project-name">${escTxt(p.name)}</div><span class="pill">${p.pct}%</span></div><div class="home-project-meta">${p.done} из ${p.total} задач завершено · ${p.open} открыто</div><div class="home-progress"><span style="width:${p.pct}%"></span></div></div>`).join(''):'<div class="home-empty">Пока нет проектов</div>'}</section><section class="home-panel"><div class="home-panel-head"><h3>Быстрый переход</h3></div><div class="home-task" id="homeOpenInbox"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Задачи без проекта</div><div class="home-task-meta">${inbox.length} задач</div></div><span>→</span></div><div class="home-task" id="homeOpenTeam"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Участники команды</div><div class="home-task-meta">Список ответственных</div></div><span>→</span></div><div class="home-task" id="homeOpenRoadmap"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Дорожная карта</div><div class="home-task-meta">Этапы выбранного проекта</div></div><span>→</span></div></section></div></div>`;
- $('homeOpenProjects').onclick=()=>{const first=data[0];if(first){activeProject=first.name;renderAll();switchView('tasks')}};
+ <div><section class="home-panel"><div class="home-panel-head"><div><h3>Портфель проектов</h3><small>Сначала проекты с просроченными задачами</small></div></div>${projectStats.length?projectStats.map(p=>`<div class="home-project-row" data-home-project-row="${escTxt(p.name)}"><div class="home-project-top"><div class="home-project-name">${escTxt(p.name)}</div><span class="pill">${p.pct}%</span></div><div class="home-project-meta">${p.done} из ${p.total} задач завершено · ${p.open} открыто</div><div class="home-progress"><span style="width:${p.pct}%"></span></div></div>`).join(''):'<div class="home-empty">Пока нет проектов</div>'}</section><section class="home-panel"><div class="home-panel-head"><h3>Быстрый переход</h3></div><div class="home-task" id="homeOpenInbox"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Задачи без проекта</div><div class="home-task-meta">${inbox.length} задач</div></div><span>→</span></div><div class="home-task" id="homeOpenTeam"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Участники команды</div><div class="home-task-meta">Список ответственных</div></div><span>→</span></div><div class="home-task" id="homeOpenRoadmap"><span class="home-task-dot"></span><div class="home-task-main"><div class="home-task-title">Дорожная карта</div><div class="home-task-meta">Этапы выбранного проекта</div></div><span>→</span></div></section></div></div>`;
+  $('homeOpenProjects').onclick=()=>openPortfolio();
  $('homeQuickTask').onclick=openStandaloneTaskCreate;
  $('homeShowAllTasks').onclick=()=>{window.myTasksProject='';window.myTasksFilter='all';openPersonalSection('mytasks')};
  $('homeOpenInbox').onclick=()=>{window.myTasksProject='';window.myTasksFilter='noproject';openPersonalSection('mytasks')};
  $('homeOpenTeam').onclick=()=>switchView('people');$('homeOpenRoadmap').onclick=()=>switchView('roadmap');
- el.querySelectorAll('[data-home-project-row]').forEach(row=>row.onclick=()=>{activeProject=row.dataset.homeProject;renderAll();switchView('tasks')});
+  el.querySelectorAll('[data-home-project-row]').forEach((row,i)=>{
+    if(projectStats[i].late)row.querySelector('.home-project-meta').append(` · Просрочено: ${projectStats[i].late}`);
+    row.onclick=()=>{activeProject=row.dataset.homeProject;renderAll();switchView('overview')};
+    row.setAttribute('role','button');row.tabIndex=0;
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}};
+  });
  el.querySelectorAll('[data-home-task]').forEach((row,i)=>row.onclick=()=>openMyDayTask(dueTasks[i].project,dueTasks[i].id));
 }
 const METRIC_SOURCES={
@@ -6527,6 +6632,19 @@ function metricTotal(values,monthly,range){
  const counts=Object.entries(values||{}).filter(([date,count])=>date>=from&&date<=to&&Number.isSafeInteger(count)&&count>=0);
  const expected=monthly?(from===to?1:12):range.days;
  return {value:counts.length?counts.reduce((sum,[,count])=>sum+count,0):null,complete:counts.length===expected,coverage:counts.length+' из '+expected+(monthly?' мес.':' дн.')};
+}
+function metricYearTrend(values,monthly,year){
+ const totals=Array.from({length:12},(_,i)=>metricTotal(values,monthly,metricRange(`${year}-${String(i+1).padStart(2,'0')}-01`,'month')));
+ if(totals.every(t=>t.value===null))return '';
+ const max=Math.max(1,...totals.map(t=>t.value||0));
+ let path='',dots='';
+ totals.forEach((total,i)=>{
+   if(total.value===null)return;
+   const x=5+i*20,y=40-35*total.value/max;
+   path+=`${i&&totals[i-1].value!==null?'L':'M'}${x} ${y} `;
+   dots+=`<circle cx="${x}" cy="${y}" r="2.6" stroke="currentColor" fill="${total.complete?'currentColor':'var(--ws-surface)'}"/>`;
+ });
+ return `<svg class="ux-graph" viewBox="0 0 230 45" aria-hidden="true"><path d="${path}" stroke="currentColor" fill="none" stroke-width="2"/>${dots}</svg><small class="mini">Янв — дек · ${year}</small>`;
 }
 function renderMetricMonths(facts,year){
  const metrics=Object.entries(METRIC_SOURCES);
@@ -6589,14 +6707,16 @@ function renderMetrics(){
    if(current.complete&&prior.complete){const delta=current.value-prior.value;note+=' К прошлому периоду: '+(delta>0?'+':'')+delta+'.'}
   }
   if(source?.stale)note+=' Последнее обновление источника не удалось.';
-  return `<article class="metrics-card" data-metric="${key}"><h3>${m.title}</h3><div class="metrics-description mini">${m.description}</div><div class="metrics-value ${value===null?'is-empty':''}">${value===null?'Нет данных':value.toLocaleString('ru-RU')+' '+m.unit}</div><div class="metrics-status">${esc(note)}</div><div class="metrics-source"><span>${m.source}</span><a href="${m.url}" target="_blank" rel="noopener noreferrer">Источник</a></div></article>`;
+   const loading=connected&&!remote?.facts&&!remote?.error;
+   const display=value!==null?value.toLocaleString('ru-RU')+' '+m.unit:loading?'Загрузка…':remote?.error?'Ошибка загрузки':!supported?'Только по месяцам':'Нет данных';
+   return `<article class="metrics-card" data-metric="${key}"><h3>${m.title}</h3><div class="metrics-description mini">${m.description}</div><div class="metrics-value ${value===null?'is-empty':''}">${display}</div><div class="metrics-status">${esc(note)}</div>${values?metricYearTrend(values,monthly,selectedYear):''}<div class="metrics-source"><span>${m.source}</span><a href="${m.url}" target="_blank" rel="noopener noreferrer">Источник</a></div></article>`;
  }
  root.innerHTML=
    '<div class="metrics-head"><div><h2>Метрики</h2><div class="mini">ЭР, АКК и задатки · фактические значения за выбранный период</div></div><div class="metrics-controls"><label for="metricsYear">Год</label><select id="metricsYear">'+years.map(y=>'<option value="'+y+'" '+(y===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select><label for="metricsPeriod">Период</label><select id="metricsPeriod"><option value="day" '+(period==='day'?'selected':'')+'>День</option><option value="week" '+(period==='week'?'selected':'')+'>Неделя</option><option value="month" '+(period==='month'?'selected':'')+'>Месяц</option><option value="year" '+(period==='year'?'selected':'')+'>Год</option></select><button class="btn" type="button" id="metricsRefresh">↻ Обновить</button></div></div>'+
    `<p>${period==='year'?'':`<label>Дата в периоде <input type="date" id="metricsDay" min="${selectedYear}-01-01" max="${selectedYear}-12-31" value="${day}"></label> · `}Факт за ${metricPeriodLabel(period)}: ${range.from} — ${range.to}</p>`+
    '<div class="metrics-grid">'+Object.entries(METRIC_SOURCES).map(([key,m])=>card(key,m)).join('')+'</div>'+
    (remote?.facts?renderMetricMonths(remote.facts,selectedYear):'')+
-   '<div class="metrics-note"><strong>Факт отдельно от плана</strong><span class="mini">Плановые ориентиры из Excel не показываются как статистика. Сумма учитывает только известные значения. Динамика показана для двух полностью заполненных периодов.</span></div>'+
+   '<div class="metrics-note"><strong>Факт отдельно от плана</strong><span class="mini">Плановые ориентиры из Excel не показываются как статистика. Графики за год: разрыв — нет данных, полая точка — неполный месяц. У каждого показателя свой масштаб. Разница рассчитана только для двух полностью заполненных периодов.</span></div>'+
   '<dl class="metrics-definition"><div><dt>Что такое метрика</dt><dd>Правило, по которому считается показатель: название, единица измерения, период и источник.</dd></div><div><dt>Что такое статистика</dt><dd>Фактическое значение метрики за день, неделю, месяц или год.</dd></div></dl>';
  const update=()=>{const p=$('metricsPeriod').value,y=Number($('metricsYear').value);try{localStorage.setItem('fintech-kanban-metrics',JSON.stringify({period:p,year:y,day:$('metricsDay')?.value||day}))}catch{};renderMetrics()};
  $('metricsPeriod').onchange=update;$('metricsYear').onchange=update;
@@ -6840,6 +6960,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.28-02',date:'28.12.2026',title:'От задачи к проекту и его показателям',items:['Явные зависимости видны в «Моём дне», на доске и в карточке. Из карточки можно открыть карту связей.','Портфель показывает проекты с просрочками первыми, обзор открывается для чтения.','В метриках появились годовые графики с разрывами для пропусков и полыми точками для неполных месяцев.']},
  {v:'2026.12.28-01',date:'28.12.2026',title:'Индикатор выбранного раздела «Метрики»',items:['У открытых «Метрик» в боковом меню появляется такая же полоска, как у «Моего дня».']},
  {v:'2026.12.25-02',date:'25.12.2026',title:'Помесячная динамика метрик',items:['Под карточками метрик видны факты ЭР, АКК и задатков за все месяцы выбранного года.','Для задатков видно, сколько дней учтено в неполном месяце; нули и пропуски отображаются по-разному.']},
  {v:'2026.12.25-01',date:'25.12.2026',title:'Фактические показатели из CRM',items:['Экран «Метрики» загружает ЭР, АКК и задатки из BI через CRM.','Можно выбрать дату, увидеть покрытие периода и сравнить два полных периода. ЭР и АКК доступны помесячно.']},
@@ -8538,6 +8659,12 @@ function fmtDone(iso){const d=new Date(iso);return isNaN(d)?'':doneDateFormat.fo
     (t.extraLinks||[]).forEach((x,i)=>items.push({kind:'link',key:String(i),title:x.title||x.url,url:x.url}));
     (t.documents||[]).forEach((x,i)=>items.push({kind:'doc',key:String(i),title:x.title||x.url,url:x.url}));
     const project=selectedStandaloneId===null?active():null;
+    const panel=$('drawerRelations');
+    const related=workspaceRelations(project).filter(({link})=>link.task?.project===projectMapKey(project)&&String(link.task.id)===String(t.id));
+    panel.hidden=!related.length;
+    panel.innerHTML=related.length?`<h3>Связи задачи</h3>${related.map(relationSummary).join('')}<button type="button" class="btn">К связям проекта →</button>`:'';
+    wireRelatedProjects(panel,related);
+    if(related.length)panel.lastElementChild.onclick=()=>{closeDrawerSafely();if(!$('drawer').classList.contains('open'))openProjectGraph(project)};
     const key=pinKey(project?.name||'',t.id);
     for(const p of project?.shared?[project]:personal()){
       const meta=projectMeta[p.name];
@@ -10973,7 +11100,7 @@ document.addEventListener('keydown',e=>{
     $('globalSearch').placeholder=mobile?'Поиск':'Поиск задач и проектов';
     const host=mobile?$('mobileTools'):$('workspaceTools');
      host.append($('productMapButton'),$('topicsNav'),$('teamTopButton'),$('qnTopButton').parentElement);
-     if(mobile)host.append($('metricsNav'));else $('calendarNav').after($('metricsNav'));
+      (mobile?host:document.querySelector('.myday-tabs')).append($('metricsNav'));
     (mobile?host:$('workspaceAccount')).append($('cloudButton'));
     if(mobile)host.append($('meetingsTopButton'));
     else document.body.classList.remove('mb-top-open','mb-projects-open');

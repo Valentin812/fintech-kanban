@@ -74,6 +74,18 @@ try {
   };
   assert.equal(await $('#dayNav').getAttribute('aria-pressed'),'true');
   assert.equal(await $('#taskStream h2').textContent(),'Мой день');
+  await page.evaluate(()=>{
+    projectMeta.Альфа.mapId='alpha';
+    projectMeta.Бета={...projectMeta.Бета,mapId:'beta'};
+    projectMeta.__jarvis__={...projectMeta.__jarvis__,atlas:{projectLinks:[
+      {from:'alpha',to:'beta',type:'needs',label:'Проверка',task:{project:'alpha',id:1}},
+    ]}};
+    renderAll();
+  });
+  await $('.myday-dependencies .mytask-title').first().click();
+  assert.match(await $('#drawerRelations').innerText(),/Зависит от: Бета/);
+  await $('#closeDrawer').click();
+  await page.evaluate(()=>{projectMeta.__jarvis__.atlas.projectLinks=[];renderAll()});
   await $('.myday-tabs').getByRole('button',{name:'Календарь',exact:true}).click();
   await $('#agenda[open] [data-day="0"]').waitFor();
   await page.keyboard.press('Escape');
@@ -441,6 +453,10 @@ try {
   await $('#agenda[open]').waitFor();
   await page.keyboard.press('Escape');
   assert.ok(await $('#board').isVisible(),'Opening the calendar from a project preserves the board');
+  await page.setViewportSize({width:1230,height:820});
+  await $('#homeNav').click();
+  await $('[data-home-project-row]').first().click();
+  assert.equal(await $('#editProjectOverview').isVisible(),true);
   assert.deepEqual(requests,[]);
   assert.deepEqual(errors,[]);
   console.log('Workspace OK: navigation, deadlines, board drag, undo, actions, notes, meetings, search and responsive panels');

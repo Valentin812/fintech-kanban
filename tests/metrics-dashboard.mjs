@@ -90,6 +90,8 @@ try {
   const months = page.locator('.metrics-months tbody tr');
   const monthCells = i => months.nth(i).locator('td').allTextContents();
   assert.equal(await months.count(), 12);
+  assert.equal(await page.locator('[data-metric="er"] .ux-graph circle').count(), 3);
+  assert.equal(await page.locator('[data-metric="deposits"] .ux-graph circle:not([fill="currentColor"])').count(), 2);
   assert.equal(await months.first().locator('th').innerText(), 'январь');
   assert.equal(await months.last().locator('th').innerText(), 'декабрь');
   assert.deepEqual(await monthCells(0), ['4', '3', '10 (1 из 31 дн.)']);
@@ -97,11 +99,11 @@ try {
   assert.deepEqual(await monthCells(2), ['0', 'Нет данных', 'Нет данных']);
   assert.match(await page.locator('[data-metric="er"] .metrics-status').innerText(), /\+2/);
   await page.locator('#metricsPeriod').selectOption('week');
-  assert.deepEqual(await values(), ['Нет данных', 'Нет данных', '3 шт.']);
+  assert.deepEqual(await values(), ['Только по месяцам', 'Только по месяцам', '3 шт.']);
   assert.equal(await months.count(), 12);
   await page.locator('#metricsPeriod').selectOption('day');
   await page.locator('#metricsDay').fill(`${y}-02-11`);
-  assert.deepEqual(await values(), ['Нет данных', 'Нет данных', '0 шт.']);
+  assert.deepEqual(await values(), ['Только по месяцам', 'Только по месяцам', '0 шт.']);
   await page.locator('#metricsPeriod').selectOption('year');
   assert.deepEqual(await values(), ['10 шт.', '3 шт.', '13 шт.']);
   assert.match(await page.locator('[data-metric="akk"] .metrics-status').innerText(), /1 из 12/);
