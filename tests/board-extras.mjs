@@ -99,6 +99,7 @@ try {
 
   const projectTasksBefore=await page.evaluate(()=>JSON.stringify(active().tasks));
   await page.locator('#tabs [data-view="overview"]').click();
+  await page.getByRole('button', { name: 'Редактировать обзор', exact: true }).click();
   const projectLevel=page.getByLabel('Мой приоритет проекта');
   assert(await projectLevel.inputValue()==='0','Older projects have no explicit priority');
   await projectLevel.selectOption('4');
