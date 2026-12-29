@@ -2623,6 +2623,9 @@ body:is([data-theme=herbarium],[data-theme=observatory]) .atlas-milestone{displa
   .drawer-next h3{margin:0 0 6px;font-size:14px}.drawer-next p{margin:0 0 8px;overflow-wrap:anywhere}
   .drawer-next form{display:flex;flex-wrap:wrap;gap:6px}.drawer-next input{flex:1;min-width:9em}
   .drawer-next [hidden]{display:none}
+  #workspaceMenu .ws-date-form{display:grid;gap:7px;padding:8px;max-width:250px}
+  .ws-date-form input{font:inherit;color:var(--ink);background:var(--ws-surface);padding:7px;border:1px solid var(--line);border-radius:6px}
+  #workspaceMenu .ws-date-form button{width:auto}.ws-date-actions{display:flex;gap:4px}
   @media(min-width:701px) and (min-height:600px){
     #drawer .draweractions{position:sticky;bottom:0;z-index:2;background:var(--ws-surface)}
   }
@@ -6281,7 +6284,7 @@ function workspaceRow(t,ctx,reminders,people,dayIndex,relations){
         ${ctx.hidden.has(key)?'<span>Скрыта</span>':''}
       </div>
     </div>
-    ${t.end?`<button type="button" class="ws-due${late?' mytask-late':urgent?' ws-today':''}" data-row-action="due" title="${late?'Просрочено · ':''}${esc(t.end)}">${wsIcon('calendar')}${urgent?`<span class="ws-urgent">Горит${late?', просрочено':''}: </span>`:''}${esc(workspaceDate(t,due,done))}</button>`:''}
+    ${t.end?`<button type="button" class="ws-due${late?' mytask-late':urgent?' ws-today':''}" data-row-action="due" ${locked?'disabled':''} title="${late?'Просрочено · ':''}${esc(t.end)}${locked?'':' · Изменить срок'}">${wsIcon('calendar')}${urgent?`<span class="ws-urgent">Горит${late?', просрочено':''}: </span>`:''}${esc(workspaceDate(t,due,done))}</button>`:''}
     ${priorityButton(t)}
     ${board?state:`<div class="ws-state">${state}</div>`}
     <button type="button" class="ws-more" data-row-action="more" aria-label="Действия: ${title}" aria-haspopup="true">${wsIcon('dots')}</button>
@@ -6338,6 +6341,24 @@ function workspaceRowAction(row,command,trigger){
   if(command==='complete'){changeWorkspaceStatus(row,taskClosed(task)?'Очередь':'Готово');return}
   if(command==='request'){sendDayStatusRequest(task,project);return}
   if(command==='move'){openMoveTaskModal(task.id,project);return}
+  if(command==='due'){
+    if(task.crm?.gone||task.crm?.cancelled)return;
+    const menu=$('workspaceMenu'),previous=task.end;
+    menu.onclick=null;
+    menu.innerHTML=`<form class="ws-date-form"><label for="wsNewDue"><strong>Изменить срок</strong></label><span class="mini">${esc(task.title)}</span><input type="date" id="wsNewDue" required>${task.crm?'<small>Срок изменится только в Канбане.</small>':''}<div class="ws-date-actions"><button type="submit">Сохранить</button><button type="button">Отмена</button></div></form>`;
+    const form=menu.querySelector('form'),input=form.querySelector('input');
+    input.value=previous?dateKey(previous):'';
+    form.querySelector('[type=button]').onclick=()=>{menu.hidePopover();trigger.focus()};
+    form.onsubmit=e=>{
+      e.preventDefault();menu.hidePopover();
+      const current=workspaceTarget(row).task;
+      if(current!==task||current.end!==previous||current.crm?.gone||current.crm?.cancelled){toast('Задача изменилась. Выберите срок ещё раз.');return}
+      const end=input.value.split('-').reverse().join('.');
+      if(end===previous)return;
+      current.end=end;save();refreshAfterTaskChange();toast('Новый срок: '+end);
+    };
+    showWorkspaceMenu(menu,trigger);input.focus();return;
+  }
   if(command==='pin'){const on=togglePin(name,task.id);toast(on?'Задача закреплена':'Задача откреплена');renderMyTasks();return}
   if(command==='project'){
     if(!project)openMoveTaskModal(task.id);
@@ -6360,7 +6381,7 @@ function workspaceRowAction(row,command,trigger){
       menu.innerHTML=statuses.map((s,i)=>`<button type="button" data-status-index="${i}" ${task.status===s?'disabled':''}>${esc(workspaceStatus(name,s))}${task.status===s?' ✓':''}</button>`).join('');
     }else{
       const state=row.querySelector('.mytask-status');
-      menu.innerHTML=item('open','Открыть карточку')+item('comment','Комментарий')+item('due','Изменить срок')+
+      menu.innerHTML=item('open','Открыть карточку')+item('comment','Комментарий')+(task.crm?.gone||task.crm?.cancelled?'':item('due','Изменить срок'))+
         (!state.offsetWidth&&!task.crm?.gone&&!task.crm?.cancelled?item('status',esc(state.title)):'')+
         item('project',project?'Открыть проект':'Выбрать проект')+
         (project&&!project.shared?item('move','Сменить проект'):'')+
@@ -6379,7 +6400,6 @@ function workspaceRowAction(row,command,trigger){
   }
   openMyDayTask(name,task.id);
   if(command==='comment')$('newComment').focus();
-  if(command==='due')$('dEnd').focus();
 }
 function renderAssignedByMe(el,ctx){
  const projects=data.map(p=>p.name);
@@ -7018,6 +7038,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.29-01',date:'29.12.2026',title:'Перенос срока прямо в списке задач',items:['Нажмите на дату в строке задачи, выберите новый срок и сохраните. Для задачи без даты используйте «… → Изменить срок».']},
  {v:'2026.12.28-06',date:'28.12.2026',title:'Следующий шаг в карточке задачи',items:['Под названием видны ответственный, срок и первый невыполненный пункт. Его можно отметить на месте или добавить пункт, если открытых шагов нет.']},
  {v:'2026.12.28-05',date:'28.12.2026',title:'Фокус при открытии сейфа',items:['Поле мастер-пароля получает фокус сразу. После загрузки сейф больше не переводит курсор обратно во время ввода.']},
  {v:'2026.12.28-04',date:'28.12.2026',title:'Главное в «Моём дне»',items:['Первый блок показывает просроченные задачи и ближайшие сроки, ответственных, следующий пункт чек-листа и причину связи с проектом.']},
