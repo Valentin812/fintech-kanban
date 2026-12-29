@@ -180,8 +180,9 @@ try {
     saved(state => state.projectMeta.Main?.statusOrder?.[0] === 'На анализе'),
     page.locator('.column[data-status="На анализе"] .col-grip').dragTo(page.locator('.column[data-status="Очередь"]'), { targetPosition: { x: 10, y: 60 } }),
   ]);
-  assert(JSON.stringify(await order()) === JSON.stringify(['На анализе', 'Очередь', 'В работе']), `Column drag should reorder: ${await order()}`);
-  assert(JSON.stringify((writes.at(-1)?.state?.projectMeta?.Main?.statusOrder || []).filter((s) => s !== 'Готово')) === JSON.stringify(['На анализе', 'Очередь', 'В работе']), 'Dragged order should be saved');
+  const expectedOrder = ['На анализе', 'Очередь', 'В работе', 'На контроль'];
+  assert(JSON.stringify(await order()) === JSON.stringify(expectedOrder), `Column drag should reorder: ${await order()}`);
+  assert(JSON.stringify((writes.at(-1)?.state?.projectMeta?.Main?.statusOrder || []).filter((s) => s !== 'Готово')) === JSON.stringify(expectedOrder), 'Dragged order should be saved');
   assert(await page.evaluate(() => data[0].tasks.length) === 4, 'Dragging a column must not move or lose tasks');
 
   // Cards still move between columns by drag and drop.
