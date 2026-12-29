@@ -225,7 +225,8 @@ try {
   await sync(b.page);
   await sync(a.page);
   const orderA = await a.page.evaluate(() => { activeProject = 'Team'; return projectStatuses(); });
-  assert(orderA.indexOf('Готово') < orderA.indexOf('На анализе'), `Owner should see the new column order: ${orderA}`);
+  const expectedOrder = ['Очередь', 'В работе', 'На анализе', 'Готово', 'На контроль', 'Ревью'];
+  assert(JSON.stringify(orderA) === JSON.stringify(expectedOrder), `Owner should see the new column order: ${orderA}`);
 
   // An undo while a shared update is in flight must be sent to the other member.
   await b.page.locator('#myTasksNav').click();
