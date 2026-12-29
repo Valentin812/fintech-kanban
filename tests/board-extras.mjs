@@ -129,7 +129,7 @@ try {
 
   // 1. Columns can be reordered and the order is saved per project.
   const columnOrder = () => page.locator('#board .column').evaluateAll((cols) => cols.map((c) => c.dataset.status));
-  assert(JSON.stringify(await columnOrder()) === JSON.stringify(['Очередь', 'В работе', 'На анализе']), 'Unexpected initial column order (no «Готово» column)');
+  assert(JSON.stringify(await columnOrder()) === JSON.stringify(['Очередь', 'В работе', 'На анализе', 'На контроль']), 'Unexpected initial column order (no «Готово» column)');
   assert(await page.locator('#board .col-move-btn, #board [data-move-status]').count() === 0, 'Columns are reordered with the mouse only — no arrow buttons');
   const headerBox = async (st) => page.locator(`.column[data-status="${st}"]`).boundingBox();
   let box = await headerBox('На анализе');
@@ -143,7 +143,7 @@ try {
   await page.locator('.column[data-status="На анализе"] .col-grip').dragTo(page.locator('.column[data-status="Очередь"]'), { targetPosition: { x: 8, y: 20 } });
   box = await headerBox('В работе');
   await page.locator('.column[data-status="Очередь"] .col-grip').dragTo(page.locator('.column[data-status="В работе"]'), { targetPosition: { x: Math.round(box.width) - 8, y: 20 } });
-  const reordered = ['На анализе', 'В работе', 'Очередь'];
+  const reordered = ['На анализе', 'В работе', 'Очередь', 'На контроль'];
   assert(JSON.stringify(await columnOrder()) === JSON.stringify(reordered), `Columns were not reordered: ${await columnOrder()}`);
   await page.waitForTimeout(1200);
   assert(JSON.stringify((writes.at(-1)?.state?.projectMeta?.['Extras project']?.statusOrder || []).filter((s) => s !== 'Готово')) === JSON.stringify(reordered), 'Column order must be saved to the cloud');
@@ -151,7 +151,10 @@ try {
   assert(await page.locator('label', { hasText: 'Колонка' }).first().isVisible(), 'Task drawer should call the field «Колонка»');
   const options = await page.locator('#dStatus option').evaluateAll((o) => o.map((x) => x.value));
   assert(JSON.stringify(options) === JSON.stringify(reordered), `Task drawer should list columns in board order: ${options}`);
+  await page.locator('#dStatus').selectOption('На контроль');
   await page.locator('#closeDrawer').click();
+  await page.locator('.column[data-status="На контроль"] article.task[data-id="5"]').waitFor();
+  assert(await page.evaluate(()=>projectStatuses({extraStatuses:['На контроль']}).filter(s=>s==='На контроль').length===1),'Existing custom control column is not duplicated');
   assert(await page.locator('#addStatus', { hasText: 'Добавить колонку' }).count() === 1, 'Add button should say «Добавить колонку»');
 
   // 2. Comments can be previewed without opening the card.
