@@ -3487,15 +3487,15 @@ async function downloadBoard(path,stop,full=!stop){
 }
 // Повторяем только чтение при временном сбое, не отправляя пароль или изменения ещё раз.
 async function readOnEntry(path,split,initial){
- const read=()=>split?downloadBoard(path):cloudRequest(path,{method:'GET',priority:'high',cache:'no-store',signal:AbortSignal.timeout(10000)});
+ const read=(timeout=10000)=>split?downloadBoard(path):cloudRequest(path,{method:'GET',priority:'high',cache:'no-store',signal:AbortSignal.timeout(timeout)});
  const epoch=cloudEpoch;
  try{return await (initial||read())}catch(err){
   if(epoch!==cloudEpoch||err.reauth||!temporaryReadError(err))throw err;
   if(split&&entryTimeout(err))return split();
-  authMessage(split?'Связь прервалась. Повторяем загрузку доски…':'Повторяем проверку входа…');
+   authMessage(split?'Связь прервалась. Повторяем загрузку доски…':'Повторяем проверку входа. Ждём ответа сервера до 30 секунд…');
   await new Promise(resolve=>setTimeout(resolve,600));
   if(epoch!==cloudEpoch)throw err;
-  try{return await read()}catch(retry){
+  try{return await read(30000)}catch(retry){
    if(split&&epoch===cloudEpoch&&(retry instanceof TypeError||entryTimeout(retry)))return split();
    throw retry;
   }
@@ -3779,7 +3779,8 @@ async function cloudAutoRestore(verify=true){
   retryWithParts=stage==='загрузить доску'&&(!!err.section||entryTimeout(err));
   const reason=err.invalidBoard||err.unsupported?err.message:entryTimeout(err)?'Время ожидания истекло.':
    err.status?'Сервер ответил кодом '+err.status+'.':err instanceof TypeError&&stage!=='открыть загруженную доску'?'Связь прервалась.':'';
-  authMessage(`Не удалось ${stage}. ${reason}${err.section?' Раздел: '+err.section+'.':''} Повтори загрузку без пароля.`);
+  const networkHint=stage==='проверить вход'&&entryTimeout(err)?' Сервер входа не ответил вовремя. Если используете VPN, попробуйте другой сервер VPN.':'';
+  authMessage(`Не удалось ${stage}. ${reason}${networkHint}${err.section?' Раздел: '+err.section+'.':''} Повтори загрузку без пароля.`);
   $('authResume').hidden=false;
  }finally{clearTimeout(previewTimer);controller.abort()}
 }
@@ -7038,6 +7039,7 @@ h.addEventListener('dblclick',clear);h.addEventListener('keydown',e=>{if(e.key!=
 new ResizeObserver(()=>{if(!app.classList.contains('side-sized'))syncHandle()}).observe(side);})();
 
 const CHANGELOG=[
+ {v:'2026.12.30-02',date:'30.12.2026',title:'Вход при медленном соединении',items:['Если первая проверка сеанса не удалась из-за временной ошибки связи, повторная попытка ждёт ответа до 30 секунд.']},
  {v:'2026.12.30-01',date:'30.12.2026',title:'Быстрые задачи в Telegram',items:['Напишите «Быстрая задача: …», чтобы отправить задачу без проекта и подтверждения. Голосом можно сказать «создай быструю задачу …» или «запиши заметку …».']},
  {v:'2026.12.29-03',date:'29.12.2026',title:'Перенос срока прямо в списке задач',items:['Нажмите на дату в строке задачи, выберите новый срок и сохраните. Для задачи без даты используйте «… → Изменить срок».']},
  {v:'2026.12.29-02',date:'29.12.2026',title:'Новая колонка «На контроль»',items:['Открытую задачу можно перевести в «На контроль» из карточки или списка задач.']},
