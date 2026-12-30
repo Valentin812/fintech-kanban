@@ -35,6 +35,7 @@ try {
   const account = new Promise(resolve => { releaseAccount = resolve; });
   const rest = new Promise(resolve => { releaseRest = resolve; });
   const delayedFull = new Promise(resolve => { releaseFull = resolve; });
+  let slowAuthReads = 0;
   let mode = 'partial', fullReads = 0, versionReads = 0, pages = 0, telegramReads = 0, largePackets = 0, packetReads = 0;
   let stamp = '2026-12-16T08:13:00.123456+00:00', board = structuredClone(initial);
   await page.addInitScript(s => {
@@ -47,6 +48,10 @@ try {
     if (url.origin !== api) return route.abort();
     const ok = json => route.fulfill({ json });
     if (url.pathname === '/auth/v1/user') {
+      if (mode === 'slow-auth') {
+        if (++slowAuthReads === 1) return route.fulfill({ status: 503, json: {} });
+        await new Promise(resolve => setTimeout(resolve, 11000));
+      }
       if (mode === 'hold') await account;
       if (mode === 'wrong-account') return ok({ ...session.user, id: crypto.randomUUID() });
       return ok(session.user);
@@ -160,6 +165,12 @@ try {
   assert.equal(versionReads, 1);
   assert.equal(fullReads, 2, 'An unchanged board needs no second full transfer');
   assert.deepEqual((await state()).standaloneTasks, initial.standaloneTasks);
+  mode = 'slow-auth';
+  await page.reload();
+  await page.locator('#authStatus', { hasText: 'Повторяем проверку входа' }).waitFor();
+  assert.ok(await app.isHidden());
+  await app.waitFor({ timeout: 18000 });
+  assert.equal(slowAuthReads, 2);
 
   stamp = '2026-12-16T08:13:00.123457+00:00';
   board.standaloneTasks[0].title = 'Изменено в облаке';
