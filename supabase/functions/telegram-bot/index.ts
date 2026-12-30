@@ -62,6 +62,7 @@ const HELP_TEXT =
   "• Срок: «до 25.10», «до 25.10.2026», «сегодня», «завтра» или «послезавтра».\n" +
   "• Проект: добавь #название, например #Автооплата.\n" +
   "• Быстрая заметка (дело на пару часов): /заметка текст или «заметка: текст».\n" +
+  "• «Быстрая задача: перезвонить Ивану завтра» — сразу отправлю в «Мои задачи» без проекта и подтверждения. Голосом: «создай быструю задачу перезвонить Ивану завтра».\n" +
   "• «1 задача: …» — всё сообщение станет одной задачей (первая строка — название, остальное — описание).\n" +
   "• «Задачи: …», «3 задачи …», нумерация или список с «-» — каждая строка отдельной задачей. «Заметки: …» — отдельными заметками.\n" +
   "• Несколько строк без этих слов — Джарвис спросит кнопками: одна задача, несколько или заметки.\n" +
@@ -163,9 +164,14 @@ export function parseNoteCommand(raw: string): string | null {
   const text = String(raw ?? "").trim();
   const cmd = text.match(/^\/(?:заметка|заметки|note|n)(?:@\w+)?(?:\s+([\s\S]*))?$/i);
   if (cmd) return cleanNoteText(cmd[1] ?? "");
-  const word = text.match(/^(?:быстрая\s+заметка|заметка|note)\s*[:：—-]\s*([\s\S]+)$/i);
+  const word = text.match(/^(?:(?:быстрая\s+заметка|заметка|note)\s*[:：—-]\s*|(?:создай|добавь|запиши)\s+заметку(?:\s*[:：—,-]\s*|\s+|$))([\s\S]*)$/i);
   if (word) return cleanNoteText(word[1]);
   return null;
+}
+
+export function quickTaskBody(raw: string): string | null {
+  const match = raw.trim().match(/^(?:быстрая\s+задача|(?:создай|добавь|поставь)\s+быструю\s+задачу)(?:\s*[:：—,-]\s*|\s+|$)([\s\S]*)$/i);
+  return match ? match[1].trim() : null;
 }
 
 export function parseTaskText(raw: string): ParsedTask {
@@ -618,7 +624,7 @@ export type MessageKind =
   | { kind: "ask"; lines: number };
 export function classifyMessage(raw: string): MessageKind {
   const text = String(raw ?? "").replace(/\r\n?/g, "\n").trim();
-  const one = text.match(/^(?:(?:1|одна|одну)\s+задач[ауи]?\s*[:：—-]?|задача\s*[:：—])\s*(\S[\s\S]*)$/i);
+  const one = text.match(/^(?:(?:1|одна|одну)\s+задач[ауи]?\s*[:：—-]?|задача\s*[:：—]|(?:создай|добавь|поставь|заведи)\s+задачу(?:\s*[:：—,-]|\s+))\s*(\S[\s\S]*)$/i);
   if (one) return { kind: "one", body: one[1].trim() };
   const notes = text.match(/^(?:быстрые\s+)?заметки\s*[:：—-]\s*(\S[\s\S]*)$/i);
   if (notes) { const items = splitItems(notes[1]); return items.length ? { kind: "notes", items } : { kind: "plain" }; }
@@ -996,7 +1002,8 @@ async function createDrafts(
   }
   const drafts = data as DraftRow[];
   const prefix = drafts.length === 1 && kind === "tasks" ? "p" : "b";
-  const direct = kind === "tasks" && choices.length > 0 && drafts.some((r) => !r.project_hint) && wantsProject(drafts.map((r) => `${r.title} ${r.description}`).join(" "));
+  const direct = kind === "tasks" && choices.length > 0 && (drafts.some((r) => r.project_hint && !matchProject(r.project_hint, names).name) ||
+    (drafts.some((r) => !r.project_hint) && wantsProject(drafts.map((r) => `${r.title} ${r.description}`).join(" "))));
   await sendMessage(chatId, draftText(drafts, names), {
     reply_markup: { inline_keyboard: draftKeyboard(prefix, drafts[0].id, drafts, direct ? "projects" : "main") },
   });
@@ -1010,6 +1017,25 @@ async function saveTask(
   options: { attachment?: Attachment | null; askProject?: boolean } = {},
 ) {
   await createDrafts(chatId, userId, "tasks", [task], { attachment: options.attachment ?? null });
+}
+
+async function sendQuickTask(chatId: number, userId: string, body: string, attachment: Attachment | null = null) {
+  if (!body) {
+    await sendMessage(chatId, "Что сделать? Например: «Быстрая задача: перезвонить Ивану завтра».");
+    return;
+  }
+  const task = taskFromText(body);
+  const { error } = await db.from("telegram_inbox").insert({
+    user_id: userId, title: task.title, description: task.description, due: task.due,
+    project_hint: "", status: "ready", choices: [], attachment,
+  });
+  if (error) {
+    await sendMessage(chatId, "Не удалось отправить задачу. Попробуй ещё раз позже.");
+    return;
+  }
+  await sendMessage(chatId, `📥 Отправлено в «Мои задачи»: ${task.title}${task.due ? `\nСрок: ${task.due}` : ""}`, {
+    reply_markup: { inline_keyboard: [[{ text: "Открыть Канбан", url: APP_URL }]] },
+  });
 }
 
 const DIALOG_TTL_MS = 12 * 60 * 60_000;
@@ -1200,6 +1226,12 @@ async function handleTaskMessage(chatId: number, providerUserId: string, text: s
     await sendMessage(chatId, mute ? "Понял, молчу сутки. Напиши что-нибудь, когда захочешь продолжить." : "Хорошо, напомню позже — не раньше чем через 12 часов.");
     return;
   }
+  const quick = quickTaskBody(text);
+  if (quick !== null) {
+    const user = await authorize(chatId, providerUserId);
+    if (user) await sendQuickTask(chatId, user, quick);
+    return;
+  }
   const noteText = parseNoteCommand(text);
   if (noteText !== null) {
     const noteUser = await authorize(chatId, providerUserId);
@@ -1336,6 +1368,17 @@ async function handleVoiceMessage(chatId: number, providerUserId: string, fileId
     return;
   }
   const spoken = caption ? `${caption}\n${transcript}` : transcript;
+  const quick = quickTaskBody(spoken);
+  if (quick !== null) {
+    await sendQuickTask(chatId, userId, quick, quick ? await storeTaskFile(userId, file, "voice") : null);
+    return;
+  }
+  const note = parseNoteCommand(spoken);
+  if (note !== null) {
+    if (note) await createDrafts(chatId, userId, "notes", [note]);
+    else await sendMessage(chatId, "Добавь текст после слова «Заметка:».");
+    return;
+  }
   // Голос без явного «создай задачу» — реплика в диалог, а не новая задача.
   if (!explicitCreateIntent(spoken)) {
     if (await handleDialog(chatId, userId, transcript)) return;
@@ -1343,7 +1386,8 @@ async function handleVoiceMessage(chatId: number, providerUserId: string, fileId
     return;
   }
   const cleanSpoken = spoken.replace(/^\s*(создай|создать|добавь|добавить|поставь|поставить|заведи|завести)\s+(?:задач[аиуей]*|заметку)\s*[:：-]?\s*/i, "");
-  const parsed = parseTaskText(cleanSpoken || spoken);
+  const cls = classifyMessage(cleanSpoken || spoken);
+  const parsed = taskFromText(cls.kind === "one" ? cls.body : cleanSpoken || spoken);
   const description = [parsed.description, `Расшифровка голосового:\n${transcript}`].filter(Boolean)
     .filter((v, i, a) => a.indexOf(v) === i).join("\n\n").slice(0, 4000);
   const attachment = await storeTaskFile(userId, file, "voice");

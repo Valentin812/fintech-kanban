@@ -77,6 +77,14 @@ assert.equal(note('/заметка@my_bot проверить'), 'провери�
 assert.equal(note('Заметки по встрече завтра'), null);
 assert.equal(note('Позвонить в банк'), null);
 assert.equal(note('/help'), null);
+assert.equal(note('Запиши заметку банк пока не подтвердил тариф'), 'банк пока не подтвердил тариф');
+assert.equal(note('Создай заметку: тариф завтра\nСпросить на встрече'), 'тариф завтра\nСпросить на встрече');
+const {quickTaskBody} = await import(pathToFileURL(file).href);
+assert.equal(quickTaskBody('Быстрая задача: перезвонить Ивану завтра'), 'перезвонить Ивану завтра');
+assert.equal(quickTaskBody('Создай быструю задачу перезвонить Ивану'), 'перезвонить Ивану');
+assert.equal(quickTaskBody('Быстрая задача:'), '');
+assert.equal(quickTaskBody('Что у меня на завтра?'), null);
+assert.deepEqual(cls('Создай задачу сверить тарифы завтра #Задатки'), {kind:'one',body:'сверить тарифы завтра #Задатки'});
 console.log('Telegram note command OK');
 
 // A numbered list is several items; the heading «Быстрые заметки» makes them notes.
